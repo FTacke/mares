@@ -355,7 +355,7 @@ def test_the_case_run_draws_x1_into_graphics_next_to_the_other_figures(tmp_path)
     result = process_case(roots_for(folders), StorageRef("INTAKE", f"network_v1/pilots/{SYNTHETIC_CODE}"), formats=("png", "svg"))
     assert result.status == "COMPLETED"
     names = {p.name for p in (case / "graphics").iterdir()}
-    assert names == expected_files(SYNTHETIC_CODE, ("png", "svg")) and len(names) == 22
+    assert names == expected_files(SYNTHETIC_CODE, ("png", "svg"), optional=False) and len(names) == 22
     assert {f"{SYNTHETIC_CODE}_X1_geografische_verteilung.png", f"{SYNTHETIC_CODE}_X1_geografische_verteilung.svg"} <= names
     assert not (case / "experimental").exists()
     sources = result.record["map_sources"]

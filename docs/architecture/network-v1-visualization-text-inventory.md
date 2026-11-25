@@ -210,6 +210,24 @@ ermittelt über alle Kontakte des Falls, nicht je Grafik.
 | Fußzeile | A.3 (alle Kontakte des Falls) | – |
 | Nicht in der Grafik | nicht zuordenbare Wohnorte, nicht dargestellte Gruppen | A.9 („Was G5 auslässt“) |
 
+### G6 · Lokale Begegnungsräume und persönliches Netzwerk (`g6`, `local_contexts.py`; Legende `bottom`; nur mit Modul D)
+
+Ergänzt am 2026-11-25 ([`ADR-0029`](../decisions/ADR-0029_2026-11-25_netzwerk-v1-instrument-v1-2-modul-d-und-g6.md)).
+Bei v1.2-Fällen gilt außerdem: G3/G4/G5 zeigen die Legende `Zugehörigkeit: 1 stark – 3 gering` mit drei Punkten, P2
+eine Zeile `Zwischenwert 2,5` (nur wenn vorhanden), P5 die Spalte `Persönlicher Rückhalt / Fürsorge` (`SchemeV12`, `base.py`).
+
+| Element | Aktueller sichtbarer Wortlaut | Herkunft / Bedingung |
+|---|---|---|
+| Titel | `Lokale Begegnungsräume und persönliches Netzwerk` | `TITLES["G6"]` |
+| Raum, Zeile 1 | Aktivität wie erhoben (fett), umbrochen | `activity` |
+| Raum, Zeile 2 | `ca. {n} Teilnehmende` bzw. `Teilnehmendenzahl: keine Angabe` | `participants_text` |
+| Raum, Textzeilen | `Herkunft (berichtet): …`, `Sprachen: …`, `Austausch: …`; fehlend `keine Angabe`; bei Gruppenbezug `Gruppenbezug: C02 (teilweise)` | `text_blocks` |
+| Raum, Kontakte | `berichtete Teilnahme:` über den Knoten; ohne Kontakte `keine Kontakte aus Tabelle A genannt`; unter Knoten klein die C-IDs | `g6` |
+| Mehrfachteilnahme | `in mehreren Begegnungsräumen genannt:` | nur wenn vorhanden |
+| Legende | `Erhobener Kontakt (A-ID) · Beziehungstyp` (gezeigte Typen); `Darstellung`: `Begegnungsraum (schematisch; Form und Größe nicht maßstäblich)`, `Größe grob nach ca.-Zahl: bis 10 · 11–30 · über 30 Teilnehmende`, bei Bedarf `berichtete Teilnahme (Kontakt in mehreren Räumen)`, `C01 … = persönliche Gruppe des Kontakts (Tabelle C)` | `legend_sections` |
+| Hinweis | `Genannte Kontakte = berichtete Teilnahme; keine Aussage über weitere Teilnehmende oder Bekanntschaften.` | wenn Kontakte gezeigt werden |
+| Fußzeile | A.3 | – |
+
 ### P1 · Wohnortbereich und persönliche Nähe (`p1`, `matrices.py:54`; Legende `bottom`)
 
 | Element | Aktueller sichtbarer Wortlaut | Herkunft / Bedingung |

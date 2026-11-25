@@ -18,7 +18,9 @@ from matplotlib.transforms import Bbox
 from mares.network_v0.figures.style import rc
 from mares.network_v1 import codes
 from mares.network_v1.case import read_case
-from mares.network_v1.figures import FIGURES
+from mares.network_v1.figures import FIGURES as ALL_FIGURES
+
+FIGURES = [s for s in ALL_FIGURES if s.code != "G6"]  # case 002 has no module D (G6: test_network_v1_v1_2.py)
 from mares.network_v1.figures import base
 from mares.network_v1.figures.base import (
     HEAT_NEUTRAL, RELATION_COLORS, Context, case_badge, draw_legend, heat_cell, heat_fill, relation_entries,

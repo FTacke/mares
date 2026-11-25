@@ -12,7 +12,13 @@
 ``group_memberships.csv``   table C, members: ``group_id;contact_id``
 ``alter_connections.csv``   table C, single pairs: ``contact_a;contact_b;status;source;comment`` (status 1, 0, ?)
 ``places.csv``              explicit placements of German places: ``residence_place;area;basis``
+``local_contexts.csv``      optional, instrument v1.2 only: table D (local encounter spaces): ``context_id;activity;
+                            participants_approx;origins_reported;languages_reported;interaction_reported;contact_ids;
+                            group_refs;comment``
 ==========================  ======================================================================================
+
+The instrument version (``metadata.survey.instrument_version``, :func:`~.codes.instrument_of`) decides the code lists
+that differ between the printed sheets (belonging 1-5 or 1-3, intermediate contact frequencies, module D).
 
 Reading never corrects anything: raw text is kept next to the parsed value (:class:`~.codes.Cell`), and every
 problem becomes a :class:`Finding`. Whether the case is usable is decided by :mod:`.validate`.
@@ -50,7 +56,11 @@ TABLES: dict[str, tuple[str, ...]] = {
     "group_memberships.csv": ("group_id", "contact_id"),
     "alter_connections.csv": ("contact_a", "contact_b", "status", "source", "comment"),
 }
-OPTIONAL_TABLES: dict[str, tuple[str, ...]] = {"places.csv": ("residence_place", "area", "basis")}
+OPTIONAL_TABLES: dict[str, tuple[str, ...]] = {
+    "places.csv": ("residence_place", "area", "basis"),
+    "local_contexts.csv": ("context_id", "activity", "participants_approx", "origins_reported", "languages_reported",
+                           "interaction_reported", "contact_ids", "group_refs", "comment"),
+}
 # Columns and files of the v0 package format: their presence means a v0 package was given to v1.
 V0_COLUMNS = frozenset({"table_ring_near_value", "relation_codes", "contact_frequency_code", "media_codes", "language_codes",
                         "language_mode_code", "function_codes", "source_block", "source_local_id", "source_case_label"})
@@ -118,6 +128,23 @@ class Statement:
     ref: str
 
 
+@dataclass(frozen=True)
+class LocalContext:
+    """One local encounter space of module D (v1.2). Not a group of table C: the named contacts are reported
+    participants, which says nothing about who knows whom; the number of participants is an approximate statement."""
+
+    id: str
+    activity: str
+    participants: Cell  # approximate number ('ca. N')
+    origins: Cell  # reported origins, free text, no shares
+    languages: Cell  # reported languages, free text
+    interaction: str  # reported exchange, free text
+    contact_ids: Cell  # A-IDs named as participants
+    group_refs: Cell  # C-IDs with extent (full | partial | unknown), never expanded
+    comment: str
+    ref: str
+
+
 @dataclass
 class Case:
     folder: Path
@@ -129,7 +156,13 @@ class Case:
     statements: list[Statement] = field(default_factory=list)
     context: list[tuple[str, str, str, str]] = field(default_factory=list)  # (field, value, comment, ref)
     places: dict[str, PlaceResolution] = field(default_factory=dict)
+    local_contexts: list[LocalContext] = field(default_factory=list)
+    has_local_contexts_table: bool = False
     findings: list[Finding] = field(default_factory=list)
+
+    @property
+    def instrument(self) -> codes.Instrument:
+        return codes.instrument_of(self.metadata)
 
     @property
     def code(self) -> str:
@@ -223,6 +256,8 @@ def read_case(folder: Path) -> Case:
         findings.append(Finding(ERROR, "file_missing", "metadata.json fehlt", "metadata.json"))
     case = Case(folder, metadata, findings=findings)
 
+    instrument = codes.instrument_of(metadata)
+    case.has_local_contexts_table = (data / "local_contexts.csv").is_file()
     tables: dict[str, list[tuple[str, dict[str, str]]]] = {}
     for name, columns in {**TABLES, **OPTIONAL_TABLES}.items():
         path = data / name
@@ -240,8 +275,8 @@ def read_case(folder: Path) -> Case:
             label=row["label"],
             closeness=codes.read_closeness(row["closeness"]),
             relation_type=codes.read_multi(row["relation_type"], codes.RELATION_TYPE),  # the main type; several only if recorded so
-            contact_frequency=codes.read_single(row["contact_frequency"], codes.CONTACT_FREQUENCY),
-            functions=codes.read_multi(row["functions"], codes.FUNCTIONS, exclusive=codes.FUNCTION_NONE),
+            contact_frequency=codes.read_frequency(row["contact_frequency"], instrument),
+            functions=codes.read_multi(row["functions"], instrument.functions, exclusive=codes.FUNCTION_NONE),
             birth_country=row["birth_country"],
             birth_country_iso3=row["birth_country_iso3"].upper(),
             residence_place=row["residence_place"],
@@ -269,7 +304,7 @@ def read_case(folder: Path) -> Case:
             id=row["group_id"],
             label=row["label"],
             status=codes.read_group_status(row["connection_status"]),
-            belonging=codes.read_single(row["belonging"], codes.BELONGING),
+            belonging=codes.read_single(row["belonging"], instrument.belonging),
             comment=row["comment"],
             ref=ref,
         ))
@@ -279,6 +314,19 @@ def read_case(folder: Path) -> Case:
         case.statements.append(Statement(
             a=row["contact_a"], b=row["contact_b"], status=codes.read_single(row["status"], codes.CONNECTION),
             source=row["source"], comment=row["comment"], ref=ref,
+        ))
+    for ref, row in tables["local_contexts.csv"]:
+        case.local_contexts.append(LocalContext(
+            id=row["context_id"],
+            activity=row["activity"],
+            participants=codes.read_count(row["participants_approx"]),
+            origins=codes.read_multi(row["origins_reported"], None),
+            languages=codes.read_multi(row["languages_reported"], None),
+            interaction=row["interaction_reported"],
+            contact_ids=codes.read_multi(row["contact_ids"], None),
+            group_refs=codes.read_group_refs(row["group_refs"]),
+            comment=row["comment"],
+            ref=ref,
         ))
     for ref, row in tables["context.csv"]:
         case.context.append((row["field"], row["value"], row["comment"], ref))

@@ -111,12 +111,67 @@ GROUP_STATUS = {
 BELONGING = {"1": "Sehr stark", "2": "Stark", "3": "Mittel", "4": "Wenig", "5": "Überhaupt nicht"}
 CONNECTION = {"1": "Kontakt bestätigt", "0": "Kein Kontakt bestätigt", "?": "Unklar oder nicht erhoben"}
 
+# ---------------------------------------------------------------- instrument versions -------------------------
+# The sheet exists in two printed versions. A case names its version in ``metadata.survey.instrument_version``; every
+# other value (test cases, older pilots) is read with the v1 rules. Values of one version are never recoded into the
+# other: a v1 belonging 3 ('Mittel' on five steps) is not a v1.2 belonging 3 ('Gering' on three steps).
+INSTRUMENT_V1 = "INS-netzwerk-tabelle@v1"
+INSTRUMENT_V1_2 = "INS-netzwerk-tabelle@v1.2"
+
+# v1.2: belonging on three steps (stark/mucho · mittel/moderadamente · gering/poco).
+BELONGING_V1_2 = {"1": "Stark", "2": "Mittel", "3": "Gering"}
+# v1.2: contact frequency with intermediate values 1.5 ... 4.5 -- a decision of the project lead of 2026-11-25 that
+# supplements the printed v1.2 sheet (an answer between two steps, e.g. written '2,3' on the sheet, is 2.5).
+CONTACT_FREQUENCY_V1_2 = {
+    "1": CONTACT_FREQUENCY["1"], "1.5": "zwischen (fast) täglich und wöchentlich",
+    "2": CONTACT_FREQUENCY["2"], "2.5": "zwischen wöchentlich und mehrmals monatlich",
+    "3": CONTACT_FREQUENCY["3"], "3.5": "zwischen mehrmals monatlich und etwa monatlich",
+    "4": CONTACT_FREQUENCY["4"], "4.5": "zwischen etwa monatlich und wenige Male/Jahr",
+    "5": CONTACT_FREQUENCY["5"],
+}
+# v1.2: function 1 names care explicitly (apoyo personal o cuidados); v1 keeps its own wording.
+FUNCTIONS_V1_2 = {**FUNCTIONS, "1": "Persönlicher Rückhalt / Fürsorge"}
+
+# Module D of v1.2 (local encounter spaces): the documented state of the module in ``metadata.module_d_status``.
+MODULE_D_STATUS = {
+    "reported": "Begegnungsräume genannt",
+    "no_contexts_could_be_named": "keine Begegnungsräume konnten genannt werden",
+}
+# Extent of an explicit group reference of an encounter space: a reference is never expanded to all members.
+GROUP_EXTENT = {"full": "vollständig", "partial": "teilweise", "unknown": "Umfang unbekannt"}
+
+
+@dataclass(frozen=True)
+class Instrument:
+    """The coding rules that differ between the printed versions of the sheet."""
+
+    version: str
+    belonging: dict[str, str]
+    contact_frequency: dict[str, str]
+    functions: dict[str, str]
+    module_d: bool  # table D (local encounter spaces) is part of the sheet
+
+    @property
+    def belonging_levels(self) -> int:
+        return len(self.belonging)
+
+
+V1 = Instrument(INSTRUMENT_V1, BELONGING, CONTACT_FREQUENCY, FUNCTIONS, False)
+V1_2 = Instrument(INSTRUMENT_V1_2, BELONGING_V1_2, CONTACT_FREQUENCY_V1_2, FUNCTIONS_V1_2, True)
+
+
+def instrument_of(metadata: dict) -> Instrument:
+    """v1.2 only when the case says so; anything else keeps the v1 rules (unchanged for all earlier cases)."""
+    survey = metadata.get("survey") if isinstance(metadata.get("survey"), dict) else {}
+    return V1_2 if survey.get("instrument_version") == INSTRUMENT_V1_2 else V1
+
 # ---------------------------------------------------------------- closing block of table C (ABSCHLUSS) ---------
 CONTACT_NAMING = {"completed": "abgeschlossen", "ended_early": "vorzeitig beendet"}
 CONNECTIONS_CLARIFIED = {"complete": "vollständig geklärt", "partial": "teilweise ungeklärt"}
 
 CONTACT_ID = re.compile(r"A\d{2,}")
 GROUP_ID = re.compile(r"C\d{2,}")
+LOCAL_CONTEXT_ID = re.compile(r"D\d{2,}")
 _SEPARATORS = re.compile(r"\s*[,;]\s*")
 _RANGE = re.compile(r"([1-4])\s*[-–]\s*([1-4])")
 
@@ -219,6 +274,55 @@ def format_closeness(value: float) -> str:
 def closeness_label(value: float) -> str:
     """German spelling in figures: ``2,5``."""
     return format_closeness(value).replace(".", ",")
+
+
+def read_frequency(raw: str | None, instrument: Instrument = V1) -> Cell:
+    """Contact frequency: a code 1-5; with v1.2 also 1,5 ... 4,5 (decimal comma or point, kept as raw text, the value
+    normalised to ``2.5``). Under v1 an intermediate value stays an invalid code."""
+    text = (raw or "").strip()
+    if instrument is V1_2 and _missing(text) is None and "|" not in text:
+        normal = text.replace(",", ".")
+        if normal.endswith(".0"):
+            normal = normal[:-2]
+        if normal in instrument.contact_frequency:
+            return Cell(text, (normal,))
+    return read_single(text, instrument.contact_frequency)
+
+
+_APPROX = re.compile(r"(?:ca\.?|circa|~|≈)?\s*(\d+)", re.IGNORECASE)
+
+
+def read_count(raw: str | None) -> Cell:
+    """An approximate number of participants (module D): ``25``, ``ca. 25`` or ``~25``; kept as an approximate
+    statement even when written as a whole number. NS/KA/NA or empty: no number."""
+    text = (raw or "").strip()
+    missing = _missing(text)
+    if missing is not None:
+        return Cell(text, missing=missing)
+    match = _APPROX.fullmatch(text)
+    if not match or int(match[1]) < 1:
+        return Cell(text, error=f"ungefähre Teilnehmendenzahl {text!r} ungültig (eine ganze Zahl ≥ 1, z. B. 25 oder ca. 25)")
+    return Cell(text, (str(int(match[1])),))
+
+
+def read_group_refs(raw: str | None) -> Cell:
+    """Groups named for an encounter space (module D): ``C02:full, C03:partial, C04`` -- the extent is ``full``,
+    ``partial`` or ``unknown`` (a bare ID). Values are ``C02:full`` ...; a reference is never expanded to members."""
+    text = (raw or "").strip()
+    if not text:
+        return Cell(text)
+    if "|" in text:
+        return Cell(text, error=f"'|' ist der Trenner des v0-Paketformats, nicht von network_v1: {text!r}")
+    values = []
+    for item in _SEPARATORS.split(text):
+        gid, _, extent = item.partition(":")
+        gid, extent = gid.strip(), (extent.strip() or "unknown")
+        if not GROUP_ID.fullmatch(gid) or extent not in GROUP_EXTENT:
+            return Cell(text, error=f"Gruppenbezug {item!r} ungültig (C01, C01:full, C01:partial, C01:unknown)")
+        values.append(f"{gid}:{extent}")
+    if len({v.split(':')[0] for v in values}) != len(values):
+        return Cell(text, error=f"doppelte Gruppe in {text!r}")
+    return Cell(text, tuple(values))
 
 
 def read_group_status(raw: str | None) -> Cell:

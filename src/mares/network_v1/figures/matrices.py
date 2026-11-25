@@ -57,8 +57,11 @@ def p1(ctx: Context):
 
 
 def p2(ctx: Context):
-    return _area_point_figure(
-        ctx, code="P2", y_title=ctx.scheme.frequency_title, rows=ctx.scheme.frequency_rows(), row_of=ctx.scheme.frequency_key)
+    rows = ctx.scheme.frequency_rows()
+    if ctx.scheme.frequency_optional:  # intermediate values (v1.2): a row only when a shown contact has the value
+        present = {ctx.scheme.frequency_key(ctx.case.contact(cid)) for cid in ctx.resolved()}
+        rows = [r for r in rows if r[0] not in ctx.scheme.frequency_optional or r[0] in present]
+    return _area_point_figure(ctx, code="P2", y_title=ctx.scheme.frequency_title, rows=rows, row_of=ctx.scheme.frequency_key)
 
 
 def _matrix_counts(ctx: Context, values_of) -> tuple[Counter, Counter, Counter]:

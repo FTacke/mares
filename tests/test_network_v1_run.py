@@ -36,7 +36,7 @@ def test_a_case_run_writes_graphics_to_the_case_and_everything_else_to_the_works
     result = process_case(roots, StorageRef("INTAKE", f"network_v1/pilots/{SYNTHETIC_CODE}"))
     assert result.status == "COMPLETED"
     graphics = folders["intake"] / "network_v1" / "pilots" / SYNTHETIC_CODE / "graphics"
-    assert {p.name for p in graphics.iterdir()} == expected_files(SYNTHETIC_CODE, ("png",))
+    assert {p.name for p in graphics.iterdir()} == expected_files(SYNTHETIC_CODE, ("png",), optional=False)
     assert listing(graphics.parent / "data") == before  # input untouched
     run = folders["workspace"] / "runs" / result.run_id
     assert {"run_record.json", "validation_report.json", "validation_report.md", "figures_index.json", "derived/contacts.csv", "derived/pairs.csv"} <= set(listing(run))
@@ -90,7 +90,7 @@ def test_student_pilot_cases_are_processed_but_never_empirical(folders):
     roots = roots_for(folders)
     result = process_case(roots, StorageRef("INTAKE", "network_v1/student_pilot/001_sp"))
     assert result.status == "COMPLETED" and result.record["case"]["empirical"] is False
-    assert {p.name for p in (case / "graphics").iterdir()} == expected_files("001_sp", ("png",))
+    assert {p.name for p in (case / "graphics").iterdir()} == expected_files("001_sp", ("png",), optional=False)
     assert [ref.rel for ref, _ in list_cases(roots, "INTAKE")] == ["network_v1/student_pilot/001_sp"]
     assert not empirical_cases(roots, "INTAKE")
     set_metadata(case, empirical_analysis_eligible=True)  # even if someone sets the flag, the corpus keeps it out

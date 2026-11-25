@@ -738,10 +738,10 @@ def group_label_lines(ctx: Context, group) -> tuple[str, str | None]:
 LABEL_H_ONE = 0.22  # a label without belonging line
 
 
-def _label_width(first: str, second: str | None) -> float:
+def _label_width(first: str, second: str | None, levels: int = 5) -> float:
     if second is None:
         return text_width(first, LEGEND_PT, bold=True) + 0.1
-    line2 = scale_width() + 0.08 + text_width(second, LEGEND_PT - 0.6, bold=True)
+    line2 = scale_width(levels) + 0.08 + text_width(second, LEGEND_PT - 0.6, bold=True)
     return max(text_width(first, LEGEND_PT, bold=True), line2) + 0.1
 
 
@@ -818,7 +818,7 @@ def place_labels(ctx: Context, positions: dict[str, tuple[float, float]], hulls:
     groups = sorted((g for g in ctx.case.groups if g.id in hulls), key=lambda g: -len(ctx.case.members(g.id)))
     for g in groups:
         lines = label_lines(g)
-        w, h = _label_width(*lines), (LABEL_H if lines[1] is not None else LABEL_H_ONE)
+        w, h = _label_width(*lines, ctx.scheme.belonging_levels), (LABEL_H if lines[1] is not None else LABEL_H_ONE)
         hull = hulls[g.id]
         best, best_cost = None, None
         for box, rank in label_candidates(hull, w, h):
@@ -958,7 +958,7 @@ def draw_g3(ax, ctx: Context, geometry: G3Geometry, *, colors: dict[str, str], n
             continue
         y = box[1] + 0.1
         x = box[0] + 0.05
-        x += ordinal_dots(ax, x, y, g.belonging.value) + 0.08
+        x += ordinal_dots(ax, x, y, g.belonging.value, ctx.scheme.belonging_levels) + 0.08
         ax.text(x, y, second, ha="left", va="center", fontsize=LEGEND_PT - 0.6, color=INK if g.belonging.value else MUTED,
                 fontweight="bold" if g.belonging.value else "normal", style="normal" if g.belonging.value else "italic", zorder=7)
 
@@ -972,11 +972,12 @@ def belonging_sections(ctx: Context, *, ring: bool) -> list[tuple]:
     tail = [ties] if ties[1] else []  # an empty section is not drawn
     if not ctx.scheme.belonging:
         return tail
-    scale = [("scale", "Zugehörigkeit: 1 sehr stark – 5 überhaupt nicht", "2")]
+    levels = ctx.scheme.belonging_levels
+    scale = [("scale", ctx.scheme.belonging_legend, "2" if levels == 5 else ("2", levels))]
     missing = sorted({g.belonging.missing for g in ctx.case.groups if not g.belonging.value}, key=list(MISSING_SHORT).index)
     if missing:  # only the short codes that occur, with an empty scale
         named = " · ".join(f"{MISSING_SHORT[m]} = {codes.MISSING_LABELS[m].split(' (')[0]}" for m in missing)
-        scale.append(("scale", named, None))
+        scale.append(("scale", named, None if levels == 5 else (None, levels)))
     return [(None, scale)] + tail
 
 

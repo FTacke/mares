@@ -4,7 +4,8 @@
 nachgeschärft nach [`ADR-0007`](../decisions/ADR-0007_2026-10-31_netzwerk-v1-g1-g3.md), G1/G3 abgeschlossen nach
 [`ADR-0008`](../decisions/ADR-0008_2026-10-31_netzwerk-v1-g1-sektoren-g3-beschriftung.md), Karte X1 als neunte Standardgrafik seit
 [`ADR-0016`](../decisions/ADR-0016_2026-11-05_netzwerk-v1-x1-kanonisch.md), 2026-11-05; G4 und G5 nach Geburtsland als zehnte und elfte
-seit [`ADR-0022`](../decisions/ADR-0022_2026-11-06_netzwerk-v1-g4-g5-kanonisch.md), 2026-11-06); fachlich nicht validiert.** Code:
+seit [`ADR-0022`](../decisions/ADR-0022_2026-11-06_netzwerk-v1-g4-g5-kanonisch.md), 2026-11-06; Instrument v1.2, Modul D und G6 seit
+[`ADR-0029`](../decisions/ADR-0029_2026-11-25_netzwerk-v1-instrument-v1-2-modul-d-und-g6.md), 2026-11-25); fachlich nicht validiert.** Code:
 [`src/mares/network_v1/`](../../src/mares/network_v1/__init__.py). Abgrenzung zu v0: [`network-versions.md`](network-versions.md).
 Begründung: [`ADR-0005`](../decisions/ADR-0005_2026-10-31_netzwerk-v0-v1.md), Gestaltung:
 [`ADR-0006`](../decisions/ADR-0006_2026-10-31_netzwerk-v1-gestaltung.md).
@@ -39,6 +40,7 @@ eine Kopfzeile. Beispiel: [`examples/synthetic/network_v1/002_test_synthetic/`](
 | `groups.csv`, `group_memberships.csv`, `alter_connections.csv` | Tabelle C (§2.3) |
 | `context.csv` | Kontextbogen (§2.6) |
 | `places.csv` | optional: ausdrückliche Einordnung deutscher Orte (§3) |
+| `local_contexts.csv` | optional, nur Instrument v1.2: Modul D, lokale Begegnungsräume (§2.8) |
 
 `<Fall>/graphics/` enthält ausschließlich die fertigen Standardgrafiken (§6), je Format genau eine Datei je Grafik. Ältere
 Ein Fallordner enthält nur `data/` und `graphics/`; experimentelle Ausgaben haben derzeit keinen Ort im Fallordner (die früheren
@@ -107,8 +109,45 @@ Kein fehlender Wert wird zu 0 oder „nein“. `NS`/`KA`/`NA` stehen allein, nie
 
 Langformat `field; value; comment`; eine Mehrfachantwort ist **eine Zeile je Antwort**. Felder (vorläufig, bis der Bogen vorliegt):
 `origin_country`, `age`, `stay_duration`, `migration_context`*, `residence_place`, `marburg_relation`*, `occupation`*, `housing`,
-`daily_languages`*, `language_use:<Lebensbereich>`, `language_confidence:<Sprache>` (* mehrfach zulässig). Werte bleiben, wie
-erhoben; Skalen des Bogens werden nicht erfunden. Kontextdaten gehen in keine Standardgrafik ein.
+`daily_languages`*, `language_use:<Lebensbereich>`*, `language_confidence:<Sprache>` (* mehrfach zulässig). Für den gedruckten
+Kontextbogen v1 kommen hinzu: `grew_up_country`, `grew_up_place`, `germany_since`, `residence_country`, `residence_since`,
+`interviewer_note`, `source_note`*. `housing` ist mehrfach zulässig. Listen enthalten nur markierte Optionen; eine nicht
+markierte Option ist keine verneinte Antwort. Werte bleiben, wie erhoben; Skalen des Bogens werden nicht erfunden.
+Kontextdaten gehen in keine Standardgrafik ein.
+
+### 2.7 Instrument v1.2 ([`ADR-0029`](../decisions/ADR-0029_2026-11-25_netzwerk-v1-instrument-v1-2-modul-d-und-g6.md))
+
+Ein Fall mit `survey.instrument_version: INS-netzwerk-tabelle@v1.2` wird nach den v1.2-Codelisten gelesen
+(`codes.Instrument`). Jeder andere Wert bedeutet v1. Alle übrigen Regeln dieses Dokuments gelten unverändert.
+
+| Feld | v1 | v1.2 |
+|---|---|---|
+| `belonging` | 1 sehr stark … 5 überhaupt nicht | **1 stark (mucho) · 2 mittel (moderadamente) · 3 gering (poco)**; 4/5 sind Fehler |
+| `contact_frequency` | 1–5 | 1–5 und **Zwischenwerte 1,5 · 2,5 · 3,5 · 4,5** (Entscheidung 2026-11-25; Rohtext bleibt, z. B. Bogen „2,3“ = 2,5 mit Kommentar) |
+| `functions` 1 | Persönlicher Rückhalt / Rat | **Persönlicher Rückhalt / Fürsorge** (apoyo personal o cuidados) |
+| Modul D | – (ein Eintrag ist ein Fehler) | `local_contexts.csv` und `metadata.module_d_status` (§2.8) |
+
+Werte werden nie zwischen den Versionen umcodiert. Grafiken lesen die Skalen aus dem Profil des Falls (`base.scheme_for`):
+G3/G4/G5 zeigen bei v1.2 drei Punkte mit der Legende „Zugehörigkeit: 1 stark – 3 gering“. P2 zeigt eine Zeile
+„Zwischenwert 2,5“ nur, wenn ein Kontakt sie hat. P5 heißt in der ersten Spalte „Persönlicher Rückhalt / Fürsorge“.
+
+### 2.8 Modul D – `local_contexts.csv` (nur v1.2)
+
+`context_id; activity; participants_approx; origins_reported; languages_reported; interaction_reported; contact_ids; group_refs; comment`
+
+| Feld | Regel |
+|---|---|
+| `context_id` | `D01`, `D02`, … je Fall |
+| `participants_approx` | ungefähre Zahl (`25`, `ca. 25`); bleibt eine ungefähre Angabe, auch ganzzahlig. Leer/NS/KA/NA = keine Angabe (Hinweis) |
+| `origins_reported`, `languages_reported` | Listen wie berichtet (Freitext). Herkunft ist berichtete Herkunft, keine Staatsangehörigkeit, keine Anteile |
+| `interaction_reported` | Freitext, quellennah |
+| `contact_ids` | genannte A-IDs = **berichtete Teilnahme**. Keine Aussage über Bekanntschaft; keine Paare, keine Kanten |
+| `group_refs` | `C02:full`, `C02:partial` oder `C02` (= `unknown`). Wird **nie** zu Mitgliedschaften expandiert |
+
+`metadata.module_d_status`: `reported` (mindestens ein Eintrag) oder `no_contexts_could_be_named` (keine Einträge; kein
+Datenverlust und kein Nachweis fehlender Aktivitäten). Fehlt der Status bei einem v1.2-Fall, warnt die Prüfung und Modul D
+gilt als nicht erhoben. Die graue Beispielzeile des Bogens ist nie ein Datensatz. Ein D-Raum ist keine Gruppe von
+Tabelle C. Ein Run legt die Tabelle zusätzlich als `derived/local_contexts.csv` ab.
 
 ## 3. Geografische Zuordnung ([`places.py`](../../src/mares/network_v1/places.py))
 
@@ -218,13 +257,14 @@ Begründung: [`ADR-0018`](../decisions/ADR-0018_2026-11-05_netzwerk-v1-redaktion
   - P5: Ein Kontakt erscheint in jeder seiner Funktionsspalten.
   - X1: Panels mit eigenem Maßstab; Kontakte schematisch neben dem Ortspunkt; „und Umgebung“ nach dem Ortsverzeichnis (§6.1).
 
-## 6. Die elf Standardgrafiken ([`figures/`](../../src/mares/network_v1/figures/__init__.py))
+## 6. Die Standardgrafiken ([`figures/`](../../src/mares/network_v1/figures/__init__.py))
 
-Fehlen die Daten einer Grafik, entsteht keine Datei; der Lauf nennt den Grund (`figures_index.json`). Die Grafikfunktionen lesen
+Elf Grafiken für jeden Fall, dazu G6 für Fälle mit Modul D (§6.3). Fehlen die Daten einer Grafik, entsteht keine Datei;
+der Lauf nennt den Grund (`figures_index.json`: `skipped`, bei G6 `not_applicable`). Die Grafikfunktionen lesen
 Skalen, Kategorien, Farben und Bereichsnamen aus einem **Versionsprofil** (`base.Scheme`; für v1 die hier beschriebenen Werte); `network_v0`
 nutzt dieselben Funktionen G1, G2, P1–P5, G3 und X1 mit seinem eigenen Profil ([`network-module.md`](network-module.md) §7.1). Gemeinsame Bausteine: Punktmatrix
 (P1, P2, P5: gleiche Punkt- und Beschriftungsgröße, Kontakte einer Zelle nebeneinander und in Zeilen, nie überlappend) und Heatmap (P3, P4).
-Reihenfolge im Register: G1, G2, P1, P2, P3, P4, P5, G3, X1, G4, G5. Alle sichtbaren Texte der elf Grafiken mit Herkunft und Bedingung:
+Reihenfolge im Register: G1, G2, P1, P2, P3, P4, P5, G3, X1, G4, G5, G6. Alle sichtbaren Texte der elf Grafiken mit Herkunft und Bedingung:
 [`network-v1-visualization-text-inventory.md`](network-v1-visualization-text-inventory.md) (Iststand, Grundlage der redaktionellen Prüfung).
 
 | Code | Datei | Darstellung | Legende |
@@ -240,6 +280,8 @@ Reihenfolge im Register: G1, G2, P1, P2, P3, P4, P5, G3, X1, G4, G5. Alle sichtb
 | X1 | `X1_geografische_verteilung` | Karte: wo die Kontakte leben – Panels Amerika · Europa (ohne Deutschland) · Deutschland (weitere Regionen), jeweils nur mit Kontakten, Ortspunkt an der wahren Lage, die Kontakte daneben nach Beziehungstyp gefärbt, keine Verbindungslinien; Einzelheiten §6.1 | bottom |
 | G4 | `G4_gruppen_geburtsland` | die Gruppenkarte von G3 unverändert (Kontakte, Gruppen, Verbindungen, Positionen, Umrisse, Beschriftung), Knotenfarbe = Geburtsland, im Knoten A-ID und ISO-Kürzel; Einzelheiten §6.2 | bottom |
 | G5 | `G5_lokale_gruppen_geburtsland` | dieselbe Darstellung für die Kontakte mit Wohnortbereich Marburg (Stadt) oder übriges Mittelhessen (Filter, kein Positionsprinzip), kompakt angeordnet; ein Hinweis „Lokaler Ausschnitt: n von N Kontakten (Marburg und Mittelhessen).“; Einzelheiten §6.2 | bottom |
+
+| G6 | `G6_lokale_begegnungsraeume` | nur mit Modul D (v1.2): lokale Begegnungsräume als schematische Flächen mit den genannten Kontakten; Einzelheiten §6.3 | bottom |
 
 Ausgelegt und an den Testfällen geprüft für 22 und 32 Kontakte mit 5–6 Gruppen; für 30–40 Kontakte vorgesehen, mit mehr nicht geprüft.
 
@@ -330,6 +372,34 @@ unverändert; G4 und G5 nutzen dieselbe Gruppenlogik.
 - **Dateien:** `<Fall>/graphics/<Fall>_G4_gruppen_geburtsland.{png,svg}` und `<Fall>_G5_lokale_gruppen_geburtsland.{png,svg}`, wie
   alle Standardgrafiken.
 
+### 6.3 G6 – Lokale Begegnungsräume und persönliches Netzwerk
+
+Code: [`figures/local_contexts.py`](../../src/mares/network_v1/figures/local_contexts.py), Begründung
+[`ADR-0029`](../decisions/ADR-0029_2026-11-25_netzwerk-v1-instrument-v1-2-modul-d-und-g6.md).
+
+- **Bedingung:** mindestens ein Eintrag in `local_contexts.csv`, gleich ob mit A-/C-Bezug. Sonst keine Datei und kein
+  Platzhalter. Register und Run-Record vermerken `not_applicable` mit Grund: „Modul D ist nicht Teil des Instruments
+  dieses Falls (v1)“, „keine Begegnungsräume genannt (Modul D: no_contexts_could_be_named)“ oder „Modul D nicht erhoben“.
+  Eine G6-Datei, die nicht mehr zutrifft, verschiebt der Lauf nach `WORKSPACE:runs/<RUN-ID>/superseded_graphics/`
+  (`superseded_files` im Register).
+- **D-Raum:** eine weich begrenzte, abgerundete, gestrichelte, helle Fläche; sie ist bewusst kein Kreis und kein
+  Gruppenumriss. Bis zu drei Räume stehen in einer Reihe; ihre Lage bedeutet nichts.
+  - Größe in drei Klassen nach der ungefähren Zahl: **bis 10 · 11–30 · über 30**. Breite 0,74 · 0,87 · 1,0 der Spalte,
+    dazu 0 · 0,3 · 0,6 Zoll Höhe. Ohne Zahl hat der Raum die mittlere Größe.
+  - Die Klassen sind eine gestalterische Konvention, keine Analysekategorie und nicht maßstäblich.
+- **Text je Raum:** Aktivität (fett), `ca. N Teilnehmende` bzw. „Teilnehmendenzahl: keine Angabe“, „Herkunft (berichtet):
+  …“, „Sprachen: …“, „Austausch: …“, bei Bedarf „Gruppenbezug: C02 (teilweise)“; lange Texte werden umbrochen.
+- **Kontakte:** Die genannten A-IDs stehen als Knoten im Raum („berichtete Teilnahme:“), Farbe = Beziehungstyp, darunter
+  klein ihre C-Gruppen. Ein Raum ohne Kontakte zeigt „keine Kontakte aus Tabelle A genannt“. Ein Kontakt in mehreren
+  Räumen steht einmal unter den Räumen, mit punktierter Zuordnungslinie zu jedem. Eine C-Gruppe wird nie als Ganzes in
+  einen Raum gesetzt.
+- **Nicht gezeichnet:** Punkte oder Figuren für Teilnehmende, Anteile, Flaggen, Ego, Linien zwischen Kontakten.
+- **Legende:** „Erhobener Kontakt (A-ID) · Beziehungstyp“ (nur die gezeigten Typen); „Begegnungsraum (schematisch; Form und
+  Größe nicht maßstäblich)“; die Größenklassen; bei Bedarf „berichtete Teilnahme (Kontakt in mehreren Räumen)“ und
+  „C01 … = persönliche Gruppe des Kontakts (Tabelle C)“.
+- **Hinweis:** „Genannte Kontakte = berichtete Teilnahme; keine Aussage über weitere Teilnehmende oder Bekanntschaften.“
+- **Datei:** `<Fall>/graphics/<Fall>_G6_lokale_begegnungsraeume.{png,svg}`.
+
 ## 7. Testfälle und empirische Fälle
 
 | Fall | `case_type` | `provenance` | `empirical_analysis_eligible` | Herkunft |
@@ -352,6 +422,15 @@ Die Fälle werden wie alle anderen geprüft und gerendert, die Kennzeichnung obe
 `FALL · STUDENT_PILOT MT`), nie eine Testrahmung. Fallübergreifende Auswertungen des Korpus sind nicht gebaut. Stand 2026-11-09: vier
 Fälle (`001_mt`, `002_ls`, `003_gh`, `004_jz`); der Einwilligungsstatus steht je Fall in `survey.consent`.
 
+**Empirische v1.2-Fälle** (seit 2026-11-25, [`ADR-0029`](../decisions/ADR-0029_2026-11-25_netzwerk-v1-instrument-v1-2-modul-d-und-g6.md)):
+`network_v1/cases/001_ls_01`, `002_ls_02`, `003_mt_01`, `004_mt_02`, `005_jz_01`. Es sind Informant:innenfälle, nicht die
+gleichnamigen studentischen Testfälle. Kennzeichen in den Grafiken ist das Dateikürzel (`FALL · LS_01`).
+- `case_type: regular`, `empirical_analysis_eligible: false`: Die wissenschaftliche Freigabe und die Prüfung der
+  Einwilligung stehen aus.
+- `survey` nennt Instrument, Kontextbogen, Formularcode, Kürzel der erhebenden Person und die SHA-256 von Quelle und
+  Übergabedatei.
+- Die Übergabe ist unter `INTAKE:inbox/` erhalten.
+
 **Weg vom Pilot zum regulären Fall.** Ein echter v1-Pilot entsteht unter `pilots/<NNN_kurzname>/` mit `case_type: pilot`,
 `provenance: survey`, vollständigem `survey`-Block (Design `network_v1`, Instrument-Version, Erhebungsdatum, Datenherkunft),
 `data_quality` und `limitations`; ob er empirisch auswertbar ist, entscheidet eine Person (`empirical_analysis_eligible`). Reguläre
@@ -367,5 +446,6 @@ Erhebungen liegen unter `cases/` mit `case_type: regular` und demselben Datenmod
 .venv\Scripts\python -m mares.networks v1 install-test-cases --root INTAKE [--v0-package INTAKE:inbox/<Lieferung>/contents]
 ```
 
-Fälle nur aus `INTAKE` oder `PRIMARY`. `render` ersetzt in `graphics/` genau die elf Standarddateien des Falls und löscht nichts; fremde Dateien
+Fälle nur aus `INTAKE` oder `PRIMARY`. `render` ersetzt in `graphics/` genau die Standarddateien des Falls und löscht nichts
+(eine nicht mehr zutreffende G6 wird in den Run-Ordner verschoben, §6.3); fremde Dateien
 werden im Run-Record gemeldet. `install-test-cases` ersetzt nur Testfälle. Exit-Status 0 erledigt, 2 Prüffehler, 1 nicht startbar.

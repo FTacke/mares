@@ -1,4 +1,4 @@
-"""Processing a network_v1 case: read -> validate -> derive -> eleven standard figures.
+"""Processing a network_v1 case: read -> validate -> derive -> the standard figures (eleven; G6 with module D).
 
 Locations (logical references only):
 
@@ -6,8 +6,9 @@ Locations (logical references only):
   ``BACKUP``, ``EXCHANGE`` or ``WORKSPACE``
 * the map sources of X1: the place directory ``ROOT:network_v1/reference/gazetteer.csv`` in the root of the case and
   the basemap ``WORKSPACE:cache/basemaps/...`` (read only; if one is missing, X1 is skipped with the reason)
-* the finished figures: the case's ``graphics/`` -- the eleven standard files and nothing else; a re-run replaces exactly
-  these files and never deletes anything
+* the finished figures: the case's ``graphics/`` -- the standard files and nothing else; a re-run replaces exactly
+  these files and never deletes anything. A figure that no longer applies (G6 after module D lost its entries) is moved
+  out of ``graphics/`` into the run folder (``superseded_graphics/``), so it never looks current
 * everything technical (validation report, derived tables, figure register, run record): ``WORKSPACE/runs/<RUN-ID>/``
 
 A case with validation errors gets no figures. Test cases are processed like any case; whether a case may enter
@@ -19,6 +20,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import shutil
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -33,7 +35,7 @@ from mares.network_v0.run import _RunFolder, _software, _utc  # version-neutral 
 from . import DATASET_VERSION, codes
 from .case import Case, is_empirical, read_case
 from .figures import FIGURES, expected_files, render
-from .figures.base import Context, Geo
+from .figures.base import Context, Geo, file_name, scheme_for
 from .figures.maps import BASEMAP, BASEMAP_SOURCE, GAZETTEER, X1Error, read_basemap, read_gazetteer
 from .gazetteer import GEONAMES_CACHE, complete_gazetteer
 from .places import AREA_LABELS, PRIMARY_LABELS
@@ -149,6 +151,34 @@ def derived_tables(case: Case, validation: Validation) -> dict[str, str]:
     }
 
 
+def local_contexts_table(case: Case) -> str:
+    """Module D as recorded, one row per encounter space (participants are reported, groups are never expanded)."""
+    rows = [[d.id, d.activity, d.participants.value or "", d.participants.raw, ", ".join(d.contact_ids.values),
+             ", ".join(d.group_refs.values)] for d in case.local_contexts]
+    return _csv(["context_id", "activity", "participants_approx", "participants_raw", "contact_ids", "group_refs"], rows)
+
+
+def set_aside_not_applicable(graphics: Path, case_code: str, figures: list[dict], out: _RunFolder) -> list[str]:
+    """Move the files of figures that do not apply to the case any more (``not_applicable``) from ``graphics/`` into
+    the run folder: nothing is deleted, and an outdated figure never stands among the current ones."""
+    moved = []
+    specs = {s.code: s for s in FIGURES}
+    for entry in figures:
+        if entry["status"] != "not_applicable":
+            continue
+        spec = specs[entry["code"]]
+        for ext in ("png", "svg"):
+            name = file_name(case_code, spec.code, spec.name, ext)
+            source = graphics / name
+            if source.is_file():
+                target = out.path(f"superseded_graphics/{name}")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(source), str(target))
+                moved.append(name)
+        entry["superseded_files"] = [n for n in moved if n.startswith(f"{case_code}_{spec.code}_")]
+    return moved
+
+
 def _report_md(case: Case, validation: Validation) -> str:
     lines = [f"# Prüfbericht network_v1 · {case.code or case.folder.name}", "", f"Status: **{validation.status}** · "
              f"{len(validation.errors)} Fehler · {len(validation.warnings)} Warnungen · {len(validation.notes)} Hinweise", ""]
@@ -189,8 +219,11 @@ def process_case(
     if validation.status != FAILED:
         for rel, text in derived_tables(case, validation).items():
             out.write_text(rel, text)
+        if case.local_contexts:
+            out.write_text("derived/local_contexts.csv", local_contexts_table(case))
         graphics = roots.resolve(case_ref.child("graphics"), writable=True)
-        figures = render(Context(case, validation.derived, geo), graphics, formats)
+        figures = render(Context(case, validation.derived, geo, scheme_for(case)), graphics, formats)
+        set_aside_not_applicable(graphics, case.code, figures, out)
         allowed = expected_files(case.code, ("png", "svg"))
         foreign = sorted(p.name for p in graphics.iterdir() if p.name not in allowed)
         out.write_text("figures_index.json", json.dumps({
@@ -213,7 +246,10 @@ def process_case(
         "inputs": [{"ref": case_ref.child("data", p.name).to_dict(), "sha256": sha256_file(p), "size": p.stat().st_size} for p in data_files],
         "validation": validation.to_dict()["counts"] | {"status": validation.status},
         "coverage": validation.derived.coverage.to_dict() if validation.derived else None,
-        "figures": [{k: f[k] for k in ("code", "status", "reason", "files", "details") if k in f} for f in figures],
+        "instrument_rules": case.instrument.version,  # the code lists applied (v1 unless the case names v1.2)
+        "module_d": {"status": case.metadata.get("module_d_status"), "local_contexts": len(case.local_contexts)}
+        if case.instrument.module_d else None,
+        "figures": [{k: f[k] for k in ("code", "status", "reason", "files", "details", "superseded_files") if k in f} for f in figures],
         "foreign_files_in_graphics": foreign,
         "map_sources": geo.sources or {"missing": geo.missing},
         "software": _software(),

@@ -29,9 +29,10 @@ def ctx(tmp_path_factory):
     return context(synthetic_source(), tmp_path_factory.mktemp("geo"))
 
 
-def test_exactly_eleven_standard_figures():
-    assert [s.code for s in FIGURES] == ["G1", "G2", "P1", "P2", "P3", "P4", "P5", "G3", "X1", "G4", "G5"]
-    assert [s.name for s in FIGURES[-2:]] == ["gruppen_geburtsland", "lokale_gruppen_geburtsland"]
+def test_eleven_standard_figures_and_g6_for_module_d():
+    assert [s.code for s in FIGURES] == ["G1", "G2", "P1", "P2", "P3", "P4", "P5", "G3", "X1", "G4", "G5", "G6"]
+    assert [s.name for s in FIGURES[-3:]] == ["gruppen_geburtsland", "lokale_gruppen_geburtsland", "lokale_begegnungsraeume"]
+    assert [s.code for s in FIGURES if s.absent == "not_applicable"] == ["G6"]
 
 
 def test_file_names_are_stable_and_ascii():
@@ -45,8 +46,9 @@ def test_render_writes_only_the_eleven_files_and_is_reproducible(ctx, tmp_path):
     first = render(ctx, tmp_path / "a")
     second = render(ctx, tmp_path / "b")
     names = sorted(p.name for p in (tmp_path / "a").iterdir())
-    assert names == sorted(expected_files(ctx.code, ("png",)))
-    assert all(e["status"] == "rendered" for e in first)
+    assert names == sorted(expected_files(ctx.code, ("png",), optional=False))
+    assert all(e["status"] == "rendered" for e in first if e["code"] != "G6")
+    assert next(e for e in first if e["code"] == "G6")["status"] == "not_applicable"
     for name in names:
         assert (tmp_path / "a" / name).read_bytes() == (tmp_path / "b" / name).read_bytes()
     assert [e["files"] for e in first] == [e["files"] for e in second]
@@ -86,7 +88,7 @@ def test_no_labels_of_persons_in_any_figure(tmp_path):
         row["label"] = f"Pseudonym-Xq{i:02d}"
     write_rows(case, "contacts.csv", rows)
     named = context(case, tmp_path)
-    for spec in FIGURES:
+    for spec in (s for s in FIGURES if s.code != "G6"):  # case 002 has no module D
         with rc():
             figure = spec.draw(named)
         texts = " ".join(t.get_text() for t in figure.findobj(Text))
@@ -97,7 +99,7 @@ def test_no_labels_of_persons_in_any_figure(tmp_path):
 
 def test_the_coverage_of_pairs_stays_in_the_data_not_in_the_figures(ctx):
     assert ctx.derived.coverage.unknown == 454  # unchanged derivation; reported in run record and validation report
-    for spec in FIGURES:
+    for spec in (s for s in FIGURES if s.code != "G6"):  # case 002 has no module D
         with rc():
             texts = " ".join(t.get_text() for t in spec.draw(ctx).findobj(Text))
         assert "unbekannt 454" not in texts and "Kontaktpaare" not in texts, spec.code

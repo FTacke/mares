@@ -28,7 +28,8 @@ CASE_CODE = re.compile(r"[0-9]{3}[a-z0-9_]*")
 CONTACT_DATA = re.compile(r"@|\+?\d[\d /-]{6,}")  # an e-mail address or a phone number in a label
 
 # Context sheet: field names follow the areas of the sheet. ``language_use`` and ``language_confidence`` take a
-# qualifier (``language_use:arbeit``, ``language_confidence:deutsch``). Values are kept as recorded.
+# qualifier (``language_use:arbeit``, ``language_confidence:deutsch``). Values are kept as recorded. The second block
+# are fields of the printed context sheet v1 (used with instrument v1.2).
 CONTEXT_FIELDS = {
     "origin_country": "Herkunft (Land)",
     "age": "Alter",
@@ -41,8 +42,15 @@ CONTEXT_FIELDS = {
     "daily_languages": "Sprachen im Alltag",
     "language_use": "Sprachverwendung nach Lebensbereichen",
     "language_confidence": "subjektive sprachliche Sicherheit",
+    "grew_up_country": "aufgewachsen in (Land)",
+    "grew_up_place": "aufgewachsen in (Ort)",
+    "germany_since": "in Deutschland seit",
+    "residence_country": "aktueller Wohnort (Land)",
+    "residence_since": "am aktuellen Wohnort seit",
+    "interviewer_note": "Notiz der erhebenden Person",
+    "source_note": "Anmerkung zur Quelle",
 }
-CONTEXT_MULTI = {"migration_context", "daily_languages", "occupation", "marburg_relation"}
+CONTEXT_MULTI = {"migration_context", "daily_languages", "occupation", "marburg_relation", "housing", "language_use", "source_note"}
 CONTEXT_QUALIFIED = {"language_use", "language_confidence"}
 
 
@@ -348,6 +356,47 @@ def _context(case: Case, out: list[Finding]) -> None:
         out.append(Finding(WARNING, "context_missing", "der Kontextbogen ist leer", "context.csv"))
 
 
+def _local_contexts(case: Case, out: list[Finding]) -> None:
+    """Module D (v1.2): the documented state of the module and the table of local encounter spaces. A space is never a
+    group: named contacts are participants, a named group keeps its extent and is not expanded to its members."""
+    status = case.metadata.get("module_d_status")
+    if not case.instrument.module_d:
+        if case.local_contexts or status is not None:
+            out.append(Finding(ERROR, "module_d_version", "Modul D (lokale Begegnungsräume) gehört zum Instrument v1.2 "
+                               f"({codes.INSTRUMENT_V1_2}); dieser Fall ist nicht als v1.2 erhoben", "local_contexts.csv"))
+        return
+    if status is None:
+        if case.metadata.get("case_type") in ("pilot", "regular"):
+            out.append(Finding(WARNING, "module_d_status_missing", "metadata.module_d_status fehlt (reported | "
+                               "no_contexts_could_be_named); ohne Angabe gilt Modul D als nicht erhoben", "metadata.json"))
+    elif status not in codes.MODULE_D_STATUS:
+        out.append(Finding(ERROR, "module_d_status", f"module_d_status {status!r} ungültig ({', '.join(codes.MODULE_D_STATUS)})", "metadata.json"))
+    elif status == "reported" and not case.local_contexts:
+        out.append(Finding(ERROR, "module_d_status", "module_d_status: reported, aber local_contexts.csv enthält keinen Eintrag", "metadata.json"))
+    elif status == "no_contexts_could_be_named" and case.local_contexts:
+        out.append(Finding(ERROR, "module_d_status", "module_d_status: no_contexts_could_be_named, aber local_contexts.csv enthält "
+                           "Einträge", "metadata.json"))
+    known, groups = set(case.contact_ids), {g.id for g in case.groups}
+    for cid, n in Counter(d.id for d in case.local_contexts).items():
+        if n > 1:
+            out.append(Finding(ERROR, "duplicate_local_context", f"Begegnungsraum-ID {cid} kommt {n}-mal vor", "local_contexts.csv"))
+    for d in case.local_contexts:
+        if not codes.LOCAL_CONTEXT_ID.fullmatch(d.id):
+            out.append(Finding(ERROR, "local_context_id", f"Begegnungsraum-ID {d.id!r} ungültig (D01, D02, …)", d.ref))
+        _cells(d.ref, d.id, {"participants_approx": d.participants, "origins_reported": d.origins,
+                             "languages_reported": d.languages, "contact_ids": d.contact_ids, "group_refs": d.group_refs}, out)
+        if not d.activity:
+            out.append(Finding(WARNING, "local_context_activity", f"{d.id}: Aktivität nicht benannt", d.ref))
+        for cid in d.contact_ids.values if d.contact_ids.recorded else ():
+            if cid not in known:
+                out.append(Finding(ERROR, "unknown_contact", f"{d.id}: unbekannter Kontakt {cid!r}", d.ref))
+        for ref in d.group_refs.values if d.group_refs.recorded else ():
+            if ref.split(":")[0] not in groups:
+                out.append(Finding(ERROR, "unknown_group", f"{d.id}: unbekannte Gruppe {ref.split(':')[0]!r}", d.ref))
+        if not d.participants.recorded and d.participants.error is None:
+            out.append(Finding(NOTE, "local_context_count_missing", f"{d.id}: keine ungefähre Teilnehmendenzahl", d.ref))
+
+
 def validate(case: Case) -> Validation:
     findings = list(case.findings)
     _metadata(case, findings)
@@ -362,4 +411,5 @@ def validate(case: Case) -> Validation:
     _connections(case, derived, findings)
     _closing(case, derived, findings)
     _context(case, findings)
+    _local_contexts(case, findings)
     return Validation(findings, derived)

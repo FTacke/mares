@@ -168,7 +168,7 @@ def local_context(ctx: Context) -> Context:
         pairs={k: p for k, p in ctx.derived.pairs.items() if k[0] in keep and k[1] in keep},
         coverage=ctx.derived.coverage,
     )
-    return Context(case, derived, ctx.geo)
+    return Context(case, derived, ctx.geo, ctx.scheme)
 
 
 def _label_lines(view_ctx: Context, full: Context):

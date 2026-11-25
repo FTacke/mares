@@ -292,7 +292,7 @@ def test_g4_and_g5_are_standard_figures_in_graphics(tmp_path):
     assert result.status == "COMPLETED"
     graphics = folders["intake"] / "network_v1" / "pilots" / SYNTHETIC_CODE / "graphics"
     names = {p.name for p in graphics.iterdir()}
-    assert names == expected_files(SYNTHETIC_CODE, ("png", "svg")) and len(names) == 22
+    assert names == expected_files(SYNTHETIC_CODE, ("png", "svg"), optional=False) and len(names) == 22
     assert {f"{SYNTHETIC_CODE}_G4_gruppen_geburtsland.png", f"{SYNTHETIC_CODE}_G5_lokale_gruppen_geburtsland.svg"} <= names
     assert not (graphics.parent / "experimental").exists()
     record = result.record

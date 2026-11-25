@@ -1,7 +1,8 @@
-"""The fixed set of eleven standard figures of network_v1 -- no more, no automatic combinations.
+"""The fixed set of standard figures of network_v1 -- eleven for every case, a twelfth (G6, module D of instrument
+v1.2) for cases with recorded local encounter spaces; no automatic combinations.
 
-A figure whose data are missing is not drawn; its entry carries the reason instead (``skipped``), so nothing
-pretends to show what was not surveyed.
+A figure whose data are missing is not drawn; its entry carries the reason instead (``skipped``; for G6, whose module is
+not part of every survey, ``not_applicable``), so nothing pretends to show what was not surveyed.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from mares.network_v0.figures.style import rc, save_figure
 from ..places import Area
 from .base import TITLES, Context, file_name
 from .birth_country import g4, g4_missing, g5, g5_details, g5_missing
+from .local_contexts import g6, g6_details, g6_missing
 from .maps import x1
 from .matrices import p1, p2, p3, p4, p5
 from .networks import g1, g2, g3
@@ -30,6 +32,7 @@ class FigureSpec:
     draw: Callable
     missing: Callable[[Context], str | None]  # reason why the figure cannot be drawn, or None
     details: Callable[[Context], dict] | None = None  # extra facts for the register (e.g. what a filtered view leaves out)
+    absent: str = "skipped"  # register status when not drawn: 'skipped' (data missing) or 'not_applicable' (module absent)
 
 
 def _no(ctx: Context, test, reason: str) -> str | None:
@@ -71,6 +74,8 @@ FIGURES: tuple[FigureSpec, ...] = (
                "A: Geburtsland"), g4, g4_missing),
     FigureSpec("G5", "lokale_gruppen_geburtsland", TITLES["G5"], ("C: Gruppen, Mitglieder, Zugehörigkeit", "C: bestätigte Verbindungen",
                "A: Geburtsland", "A: Wohnort, Wohnland"), g5, g5_missing, g5_details),
+    FigureSpec("G6", "lokale_begegnungsraeume", TITLES["G6"], ("D: lokale Begegnungsräume", "A: Beziehungstyp",
+               "C: Gruppenmitgliedschaften"), g6, g6_missing, g6_details, absent="not_applicable"),
 )
 FORMATS = ("png", "svg")
 
@@ -92,7 +97,7 @@ def _save(figure, stem: Path, formats: tuple[str, ...]) -> list[Path]:
 
 
 def render(ctx: Context, target: Path, formats: tuple[str, ...] = ("png",)) -> list[dict]:
-    """Draw the eleven figures into ``target`` (the case's ``graphics/``); returns one entry per figure."""
+    """Draw the standard figures into ``target`` (the case's ``graphics/``); returns one entry per figure."""
     if not formats or not set(formats) <= set(FORMATS):
         raise ValueError(f"formats must be a non-empty subset of {', '.join(FORMATS)}")
     target.mkdir(parents=True, exist_ok=True)
@@ -103,7 +108,7 @@ def render(ctx: Context, target: Path, formats: tuple[str, ...] = ("png",)) -> l
             entry["details"] = spec.details(ctx)
         reason = spec.missing(ctx)
         if reason:
-            entries.append({**entry, "status": "skipped", "reason": reason, "files": []})
+            entries.append({**entry, "status": spec.absent, "reason": reason, "files": []})
             continue
         with rc():
             figure = spec.draw(ctx)
@@ -113,5 +118,6 @@ def render(ctx: Context, target: Path, formats: tuple[str, ...] = ("png",)) -> l
     return entries
 
 
-def expected_files(case_code: str, formats: tuple[str, ...]) -> set[str]:
-    return {file_name(case_code, s.code, s.name, f) for s in FIGURES for f in formats}
+def expected_files(case_code: str, formats: tuple[str, ...], *, optional: bool = True) -> set[str]:
+    """The standard file names of a case; ``optional=False`` leaves out figures that only some surveys have (G6)."""
+    return {file_name(case_code, s.code, s.name, f) for s in FIGURES if optional or s.absent == "skipped" for f in formats}

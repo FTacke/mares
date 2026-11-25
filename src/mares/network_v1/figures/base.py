@@ -118,6 +118,7 @@ TITLES = {  # the visible title of every figure; the code (G1 ...) stays in regi
     "X1": "Geografische Verteilung des persönlichen Netzwerks",
     "G4": "Gruppenstruktur nach Geburtsland",
     "G5": "Lokale Gruppenstruktur nach Geburtsland",
+    "G6": "Lokale Begegnungsräume und persönliches Netzwerk",
 }
 MISSING_LABEL = "keine Angabe"  # a missing answer, in every figure (never counted as 'no')
 BRACKET_LABEL = "Marburg und Mittelhessen"  # above the first two residence areas (G2, P1-P4)
@@ -155,6 +156,9 @@ class Scheme:
 
     version = "network_v1"
     belonging = True  # groups carry a recorded belonging (scale in G3)
+    belonging_levels = 5  # steps of the belonging scale (dots in G3, G4, G5)
+    belonging_legend = "Zugehörigkeit: 1 sehr stark – 5 überhaupt nicht"
+    frequency_optional: frozenset = frozenset()  # P2 rows shown only when a contact has them (intermediate values of v1.2)
     closeness_title = "Persönliche Nähe"
     frequency_title = "Kontakthäufigkeit"
     bracket = BRACKET_LABEL  # above the first two residence areas
@@ -275,6 +279,31 @@ class Scheme:
 V1 = Scheme()
 
 
+class SchemeV12(Scheme):
+    """Instrument v1.2 of network_v1: belonging on three steps, contact frequency with intermediate values (1,5 ... 4,5;
+    shown as rows of P2 only when they occur), function 1 with care. Everything else as v1; values are never recoded
+    between the versions."""
+
+    belonging_levels = 3
+    belonging_legend = "Zugehörigkeit: 1 stark – 3 gering"
+    frequency_optional = frozenset(k for k in codes.CONTACT_FREQUENCY_V1_2 if "." in k)
+
+    def frequency_rows(self) -> list[tuple[str, str]]:
+        return [(k, f"Zwischenwert {k.replace('.', ',')}" if k in self.frequency_optional else label)
+                for k, label in codes.CONTACT_FREQUENCY_V1_2.items()]
+
+    def function_label(self, key: str) -> str:
+        return "Persönlicher\nRückhalt / Fürsorge" if key == "1" else super().function_label(key)
+
+
+V1_2 = SchemeV12()
+
+
+def scheme_for(case: Case) -> Scheme:
+    """The figure profile of a network_v1 case: by its instrument version (v1 unless the case names v1.2)."""
+    return V1_2 if case.instrument is codes.V1_2 else V1
+
+
 # ------------------------------------------------------------------------------------------------ case context ---
 @dataclass(frozen=True)
 class Geo:
@@ -369,9 +398,15 @@ def _swatch_width(kind: str) -> float:
     return {"ramp": 5 * 0.2 + 0.08, "text": 0.0, "scale": scale_width() + 0.04}.get(kind, SWATCH_W)
 
 
+def _entry_swatch(entry: tuple) -> float:
+    """Swatch width of a legend entry; a scale with a given number of steps is as wide as its dots."""
+    kind, _label, payload = entry
+    return scale_width(payload[1]) + 0.04 if kind == "scale" and isinstance(payload, tuple) else _swatch_width(kind)
+
+
 def _entry_width(entry: tuple) -> float:
-    kind, label, _ = entry
-    swatch = _swatch_width(kind)
+    kind, label, payload = entry
+    swatch = _entry_swatch(entry)
     return swatch + (0.06 if swatch else 0) + text_width(label, LEGEND_PT)
 
 
@@ -423,8 +458,9 @@ def _swatch(ax: Axes, kind: str, x: float, y: float, payload) -> None:
         for i, color in enumerate(payload):
             ax.add_patch(Wedge((cx, y), 0.085, 90 + 360 * i / n, 90 + 360 * (i + 1) / n, width=0.025, facecolor=color,
                                edgecolor="none", clip_on=False, zorder=4))
-    elif kind == "scale":
-        ordinal_dots(ax, x + 0.02, y, payload, clip=False)
+    elif kind == "scale":  # payload: the filled value, or (value, number of steps)
+        value, n = payload if isinstance(payload, tuple) else (payload, 5)
+        ordinal_dots(ax, x + 0.02, y, value, n, clip=False)
     elif kind == "split":
         split_node(ax, cx, y, payload, 0.066, zorder=3, clip=False)
     elif kind == "ramp":
@@ -444,7 +480,7 @@ def draw_legend(ax: Axes, sections, mode: str) -> None:
                 if what == "title":
                     ax.text(x, y, label, fontsize=LEGEND_PT, fontweight="bold", color=INK, va="center", ha="left")
                     continue
-                swatch = _swatch_width(kind)
+                swatch = _entry_swatch(entry)
                 _swatch(ax, kind, x, y, payload)
                 ax.text(x + swatch + (0.06 if swatch else 0), y, label, fontsize=LEGEND_PT, color=MUTED if kind == "text" else INK,
                         va="center", ha="left")
@@ -462,7 +498,7 @@ def draw_legend(ax: Axes, sections, mode: str) -> None:
             lines = label.count("\n") + 1
             block = LEGEND_ROW_H + (lines - 1) * 0.16
             centre = y - block / 2
-            swatch = _swatch_width(kind)
+            swatch = _entry_swatch((kind, label, payload))
             _swatch(ax, kind, 0.0, centre, payload)
             ax.text(swatch + (0.06 if swatch else 0), centre, label, fontsize=LEGEND_PT, color=MUTED if kind == "text" else INK,
                     va="center", ha="left", linespacing=1.25)
