@@ -71,7 +71,7 @@ def test_g1_rings_are_the_table_value_not_a_map_position(ctx):
         if value is not None:
             assert math.hypot(*positions[c.id]) == pytest.approx(6 - value)  # 5 innermost ... 1 outermost
     with rc():
-        shown = texts(standard.V1_FIGURES[0].draw(ctx))
+        shown = texts(next(s for s in standard.V1_FIGURES if s.code == "G1").draw(ctx))
     assert "Tabellenwert der Erhebung,\nnicht die Kartenposition" in shown
 
 

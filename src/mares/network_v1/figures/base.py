@@ -119,6 +119,7 @@ TITLES = {  # the visible title of every figure; the code (G1 ...) stays in regi
     "G4": "Gruppenstruktur nach Geburtsland",
     "G5": "Lokale Gruppenstruktur nach Geburtsland",
     "G6": "Lokale Begegnungsräume und persönliches Netzwerk",
+    "K1": "Kontextprofil",
 }
 MISSING_LABEL = "keine Angabe"  # a missing answer, in every figure (never counted as 'no')
 BRACKET_LABEL = "Marburg und Mittelhessen"  # above the first two residence areas (G2, P1-P4)
@@ -517,9 +518,11 @@ class Page:
     notes: list[str] = field(default_factory=list)
 
 
-def page(ctx: Context, code: str, *, main_w: float, main_h: float, legend: str, sections, notes: Sequence[str] = ()) -> Page:
+def page(ctx: Context, code: str, *, main_w: float, main_h: float, legend: str, sections, notes: Sequence[str] = (),
+         footer: str | None = None) -> Page:
     """The common page of every figure: title of ``code`` from :data:`TITLES`, badge, main area, legend, notes, footer.
-    ``legend`` is ``side`` (right of the main area) or ``bottom`` (below it)."""
+    ``legend`` is ``side`` (right of the main area) or ``bottom`` (below it). ``footer`` replaces the common footer line
+    (K1: no number of contacts, but sheet versions and survey date)."""
     notes = [n for n in notes if n][:2]
     notes_h = len(notes) * NOTE_LINE_H + (0.04 if notes else 0)
     if legend == "side":
@@ -558,7 +561,7 @@ def page(ctx: Context, code: str, *, main_w: float, main_h: float, legend: str, 
     for i, note in enumerate(reversed(notes)):
         figure.text(MARGIN_X / width, (FOOTER_H + 0.02 + i * NOTE_LINE_H) / height, note, fontsize=NOTE_PT, color=INK,
                     ha="left", va="bottom")
-    figure.text(MARGIN_X / width, 0.1 / height, footer_line(ctx), fontsize=FOOT_PT, color=MUTED, ha="left", va="bottom")
+    figure.text(MARGIN_X / width, 0.1 / height, footer or footer_line(ctx), fontsize=FOOT_PT, color=MUTED, ha="left", va="bottom")
     return Page(figure, main, main_w, main_h, legend_ax, notes)
 
 
