@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import enum
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 class Missing(enum.Enum):
@@ -112,11 +112,17 @@ BELONGING = {"1": "Sehr stark", "2": "Stark", "3": "Mittel", "4": "Wenig", "5": 
 CONNECTION = {"1": "Kontakt bestätigt", "0": "Kein Kontakt bestätigt", "?": "Unklar oder nicht erhoben"}
 
 # ---------------------------------------------------------------- instrument versions -------------------------
-# The sheet exists in two printed versions. A case names its version in ``metadata.survey.instrument_version``; every
+# The sheet exists in three versions. A case names its version in ``metadata.survey.instrument_version``; every
 # other value (test cases, older pilots) is read with the v1 rules. Values of one version are never recoded into the
 # other: a v1 belonging 3 ('Mittel' on five steps) is not a v1.2 belonging 3 ('Gering' on three steps).
 INSTRUMENT_V1 = "INS-netzwerk-tabelle@v1"
 INSTRUMENT_V1_2 = "INS-netzwerk-tabelle@v1.2"
+# v1.3 (revision decided 2026-11-30): e-mail as communication form 7; the context sheet of the revision records gender
+# and the stay perspective; table C may name a shared meeting place of a group. The identifiers are provisional until
+# the revised instruments are filed under templates/ (ADR-0031).
+INSTRUMENT_V1_3 = "INS-netzwerk-tabelle@v1.3"
+CONTEXT_FORM_V1 = "INS-kontextbogen@v1"
+CONTEXT_FORM_V1_3 = "INS-kontextbogen@v1.3"
 
 # v1.2: belonging on three steps (stark/mucho · mittel/moderadamente · gering/poco).
 BELONGING_V1_2 = {"1": "Stark", "2": "Mittel", "3": "Gering"}
@@ -131,6 +137,15 @@ CONTACT_FREQUENCY_V1_2 = {
 }
 # v1.2: function 1 names care explicitly (apoyo personal o cuidados); v1 keeps its own wording.
 FUNCTIONS_V1_2 = {**FUNCTIONS, "1": "Persönlicher Rückhalt / Fürsorge"}
+
+# v1.3: e-mail as its own communication form; codes 1-6 unchanged. Earlier versions have no code 7 -- an e-mail there is
+# at most a free text under 6 'Sonstiges' and is never recoded.
+COMMUNICATION_FORMS_V1_3 = {**COMMUNICATION_FORMS, "7": "E-Mail"}
+
+# Context sheet of the v1.3 revision: gender (self-identification) and the stay perspective in Germany (personal plans,
+# not a legal status). An explicitly declined answer is a value of its own, never the same as a missing row.
+GENDER = {"woman": "Frau", "man": "Mann", "other": "anders", "prefer_not_to_say": "möchte nicht antworten"}
+STAY_PERSPECTIVE = {"temporary": "vorübergehend", "long_term": "langfristig / dauerhaft", "undecided": "noch unentschieden"}
 
 # Module D of v1.2 (local encounter spaces): the documented state of the module in ``metadata.module_d_status``.
 MODULE_D_STATUS = {
@@ -150,6 +165,11 @@ class Instrument:
     contact_frequency: dict[str, str]
     functions: dict[str, str]
     module_d: bool  # table D (local encounter spaces) is part of the sheet
+    communication_forms: dict[str, str] = field(default_factory=lambda: COMMUNICATION_FORMS)
+
+    @property
+    def intermediate_frequencies(self) -> bool:
+        return any("." in k for k in self.contact_frequency)
 
     @property
     def belonging_levels(self) -> int:
@@ -158,12 +178,14 @@ class Instrument:
 
 V1 = Instrument(INSTRUMENT_V1, BELONGING, CONTACT_FREQUENCY, FUNCTIONS, False)
 V1_2 = Instrument(INSTRUMENT_V1_2, BELONGING_V1_2, CONTACT_FREQUENCY_V1_2, FUNCTIONS_V1_2, True)
+V1_3 = Instrument(INSTRUMENT_V1_3, BELONGING_V1_2, CONTACT_FREQUENCY_V1_2, FUNCTIONS_V1_2, True, COMMUNICATION_FORMS_V1_3)
+INSTRUMENTS = {i.version: i for i in (V1, V1_2, V1_3)}
 
 
 def instrument_of(metadata: dict) -> Instrument:
-    """v1.2 only when the case says so; anything else keeps the v1 rules (unchanged for all earlier cases)."""
+    """The version the case names (v1.2, v1.3); anything else keeps the v1 rules (unchanged for all earlier cases)."""
     survey = metadata.get("survey") if isinstance(metadata.get("survey"), dict) else {}
-    return V1_2 if survey.get("instrument_version") == INSTRUMENT_V1_2 else V1
+    return INSTRUMENTS.get(survey.get("instrument_version"), V1)
 
 # ---------------------------------------------------------------- closing block of table C (ABSCHLUSS) ---------
 CONTACT_NAMING = {"completed": "abgeschlossen", "ended_early": "vorzeitig beendet"}
@@ -280,7 +302,7 @@ def read_frequency(raw: str | None, instrument: Instrument = V1) -> Cell:
     """Contact frequency: a code 1-5; with v1.2 also 1,5 ... 4,5 (decimal comma or point, kept as raw text, the value
     normalised to ``2.5``). Under v1 an intermediate value stays an invalid code."""
     text = (raw or "").strip()
-    if instrument is V1_2 and _missing(text) is None and "|" not in text:
+    if instrument.intermediate_frequencies and _missing(text) is None and "|" not in text:
         normal = text.replace(",", ".")
         if normal.endswith(".0"):
             normal = normal[:-2]

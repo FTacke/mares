@@ -77,6 +77,17 @@ residence_country; residence_country_iso3; comment`
 ### 2.3 Tabelle C – Gruppen und Verbindungen
 
 - `groups.csv`: `group_id` (`C01`, …); `label` (selbst gewählt); `connection_status` T alle verbunden · P teilweise · N keine Verbindungen · NS weiß nicht; `belonging` 1 sehr stark … 5 überhaupt nicht – **nur Egos Zugehörigkeit zur Gruppe**, keine Stärke einer Kontakt-Kontakt-Beziehung.
+- **Gemeinsamer Begegnungsort** (optional, seit [`ADR-0031`](../decisions/ADR-0031_2026-11-30_netzwerk-v1-revision-v1-3-begegnungsorte-und-leere-kategorien.md)):
+  `groups.csv` darf zusätzlich die Spalten `meeting_place; meeting_country_iso3; meeting_setting; meeting_basis` tragen.
+  - Sie stehen nur, wenn der Bogen den Ort ausdrücklich nennt („Bezeichnung (ggf. Ort)“).
+  - `label` bleibt die vollständige Originalangabe. `meeting_place` ist der geografische Ort, `meeting_setting` eine
+    benannte Einrichtung oder ein sozialer Kontext, `meeting_basis` die Herkunft der Angabe.
+  - Der Ort wird wie ein Wohnort eingeordnet (§3), ist aber **kein Wohnort**: Er bestätigt nicht die regelmäßige
+    Anwesenheit jedes Mitglieds.
+  - Nie abgeleitet, weder aus Beziehungstyp, Gruppenname, Egos Wohn- oder Studienort noch aus den Wohnorten der
+    Mitglieder.
+  - Fälle ohne diese Spalten bleiben gültig. Ein Begegnungsort einzelner Kontakte außerhalb von Gruppen bleibt im
+    Kommentar der Kontaktzeile; eine eigene Spalte dafür gibt es nicht.
 - `group_memberships.csv`: `group_id; contact_id`; Mehrfachmitgliedschaft erlaubt.
 - `alter_connections.csv`: `contact_a; contact_b; status; source; comment` mit `status` 1 bestätigt · 0 kein Kontakt · ? unbekannt; `source` z. B. die Gruppe, zu der die Aussage gemacht wurde. Hierher gehören die Ausnahmen bei P und die „Weiteren Verbindungen“ des Bogens.
 - `metadata.closing` = Block ABSCHLUSS von Tabelle C: `n_contacts`, `n_groups`, `contact_naming` (`completed` | `ended_early`),
@@ -116,6 +127,18 @@ Kontextbogen v1 kommen hinzu: `grew_up_country`, `grew_up_place`, `germany_since
 markierte Option ist keine verneinte Antwort. Werte bleiben, wie erhoben; Skalen des Bogens werden nicht erfunden.
 Kontextdaten gehen nur in das Kontextprofil A1 ein (§6.4), in keine Netzwerkgrafik.
 
+Kontextbogen v1.3 (§2.7) erhebt zusätzlich:
+- `gender`: Selbstidentifikation, `woman` (Mujer) · `man` (Hombre) · `other` (Otro; Freitext in `comment`) ·
+  `prefer_not_to_say` (Prefiero no responder).
+  - Eine verweigerte Antwort ist eine Antwort; eine fehlende Zeile ist keine Angabe.
+  - Nie aus Namen, Pronomen, Verwandtschaftsbezeichnungen oder anderen Angaben erschlossen.
+- `stay_perspective`: persönliche Planung für den Aufenthalt in Deutschland, kein Rechtsstatus und kein Abreisedatum:
+  `temporary` (vorübergehend, z. B. Erasmus) · `long_term` (langfristig / dauerhaft) · `undecided` (noch unentschieden).
+  - Nie aus Migrationsgrund oder Tätigkeit erschlossen.
+  - Eine ältere, anders formulierte Angabe bleibt wie erhoben (Hinweis).
+
+Ältere Fälle bekommen beide Felder nicht nachträglich.
+
 ### 2.7 Instrument v1.2 ([`ADR-0029`](../decisions/ADR-0029_2026-11-25_netzwerk-v1-instrument-v1-2-modul-d-und-g6.md))
 
 Ein Fall mit `survey.instrument_version: INS-netzwerk-tabelle@v1.2` wird nach den v1.2-Codelisten gelesen
@@ -131,6 +154,16 @@ Ein Fall mit `survey.instrument_version: INS-netzwerk-tabelle@v1.2` wird nach de
 Werte werden nie zwischen den Versionen umcodiert. Grafiken lesen die Skalen aus dem Profil des Falls (`base.scheme_for`):
 G3/G4/G5 zeigen bei v1.2 drei Punkte mit der Legende „Zugehörigkeit: 1 stark – 3 gering“. P2 zeigt eine Zeile
 „Zwischenwert 2,5“ nur, wenn ein Kontakt sie hat. P5 heißt in der ersten Spalte „Persönlicher Rückhalt / Fürsorge“.
+
+**Revision v1.3** ([`ADR-0031`](../decisions/ADR-0031_2026-11-30_netzwerk-v1-revision-v1-3-begegnungsorte-und-leere-kategorien.md)):
+`INS-netzwerk-tabelle@v1.3` mit dem Kontextbogen `INS-kontextbogen@v1.3`. Beide Kennungen sind vorläufig, bis die
+überarbeiteten Instrumente unter `templates/` liegen.
+- Alle Regeln von v1.2 gelten weiter.
+- `communication_forms`: zusätzlich **7 E-Mail** (Correo electrónico); die Codes 1–6 bleiben unverändert.
+- Kontextbogen: Geschlecht und Aufenthaltsperspektive (§2.6).
+- Tabelle C: gemeinsamer Begegnungsort (§2.3).
+- In v1 und v1.2 ist Code 7 ein Fehler. Ein „Sonstiges“ mit E-Mail im Kommentar bleibt Code 6 mit seinem Kommentar;
+  niemand bekommt nachträglich E-Mail zugeordnet. Das v0-Codebuch bleibt eigenständig.
 
 ### 2.8 Modul D – `local_contexts.csv` (nur v1.2)
 
@@ -166,6 +199,35 @@ Nichts wird geraten: Ein deutscher Ort, der weder im Verzeichnis noch unter den 
 `mittelhessen_other`, `germany_other` und einer Begründung). Die Originalangaben bleiben unverändert; Bereich und Grundlage stehen in
 `derived/contacts.csv`. Groß-/Kleinschreibung, ß/ss und ö/oe werden nicht unterschieden.
 
+**Art der Wohnortangabe** (`places.residence_status`, vor jeder Suche):
+
+| Art | Behandlung |
+|---|---|
+| Ort mit Land | eingeordnet wie oben; Kartenpunkt aus dem Ortsverzeichnis |
+| nur Wohnland bekannt | Bereich nach Land; in X1 der Länderpunkt, gestrichelt |
+| regionale Angabe („Nähe München“, „cerca de Quito“) | kein Ort; in Deutschland nicht zuordenbar, sonst Bereich nach Land |
+| auf Reisen („de viaje“, „auf Reisen“) | nicht zuordenbar, auch mit Land: kein Wohnort |
+| ohne festen Wohnsitz („sin residencia fija“) | nicht zuordenbar, auch mit Land |
+| unbekannt („no se sabe“, `NS`) | nicht zuordenbar, auch mit Land |
+| ohne Wohnland | nicht zuordenbar |
+| mehrdeutiger Ortsname („Neustadt“) | nicht zuordenbar ohne `places.csv`; nie geraten |
+
+Diese Kontakte bleiben in allen übrigen Grafiken und Auswertungen. Ein fehlender Kartenpunkt bedeutet nie „außerhalb der
+Region“.
+
+**Ortsprüfung beim Intake** (Regel in [`AGENTS.md`](../../AGENTS.md) §7):
+- Ablauf:
+  1. `v1 places --root INTAKE` listet alle erhobenen Orte (Wohnorte und Begegnungsorte) einmal, ohne Fallbezug.
+  2. Jeder Ort als `OPEN` wird in öffentlichen geografischen Quellen recherchiert. Vorrang hat der lokale
+     GeoNames-Bestand, sonst amtliche Ortsverzeichnisse. Übermittelt werden nur Ortsname und Land, nie Fall, Personen oder
+     Zusammenhang.
+  3. Ein eindeutig bestimmter Ort kommt mit Koordinate ins Ortsverzeichnis. `basis` nennt Quelle, Genauigkeit (Ort,
+     Gemeinde, Kanton …) und Prüfdatum.
+  4. Ein nicht eindeutig bestimmbarer Ort kommt mit Grund und Datum nach `ROOT:network_v1/reference/places_open.csv`.
+- Mehrdeutige Namen und Angaben ohne Ort erscheinen nicht als `OPEN`.
+- Die Renderer lesen nur das lokale Ortsverzeichnis; keine Grafik hängt von einem Onlinedienst ab.
+- Wohnadressen werden nie recherchiert, und die Originalangaben bleiben unverändert.
+
 ## 4. Prüfung ([`validate.py`](../../src/mares/network_v1/validate.py))
 
 | Stufe | Wirkung | Beispiele |
@@ -186,6 +248,26 @@ Linie heißt nicht „kein Kontakt“ (die Abdeckung der Paare steht im Prüfber
 ordinale Codes als Kategorien in Codierrichtung (1 oben bzw. am stärksten), nie als Messachse; Mehrfachnennungen mehrfach gezählt; fehlende
 Angaben getrennt von „nein“ und von „0 · Nichts davon“; keine Namen; Layouts deterministisch (gleiche Daten → byteidentische Dateien);
 Layoutlagen haben keine Bedeutung.
+
+**Nur belegte Kategorien** ([`ADR-0031`](../decisions/ADR-0031_2026-11-30_netzwerk-v1-revision-v1-3-begegnungsorte-und-leere-kategorien.md);
+`Scheme.drop_empty`, für v0 und v1):
+- **Was entfällt:** Fallgrafiken zeigen nur die nominalen Kategorien, für die der Fall Daten hat.
+  - Kommunikationsformen (P3), auch E-Mail;
+  - Sprachen (P4);
+  - Beziehungsfunktionen (P5);
+  - Wohnortbereiche als Spalten von P1–P4 und als Bänder von G2. Die Klammer „Marburg und Mittelhessen“ steht über den
+    gezeigten lokalen Bereichen.
+  - Legenden für Beziehungstyp, Geburtsland und Länder (wie bisher);
+  - Panels von X1 (wie bisher);
+  - Sprachzeilen und optionale Felder in A1.
+- **Was bleibt:**
+  - Ordinale Skalen (Nähe, Häufigkeit, Zugehörigkeit) behalten alle Stufen an ihrem Platz. Zwischenwertzeilen der
+    Häufigkeit (v1.2) erscheinen nur, wenn belegt.
+  - Die Lebensbereiche der Sprachmatrix in A1 bleiben als festes Raster.
+  - Nicht zuordenbare oder unbekannte Angaben bleiben sichtbar: als Hinweis, Zeile oder „keine Angabe“. Kein erhobener
+    Kontakt verschwindet.
+  - Farben und Symbole sind fest je Kategorie und werden nie neu vergeben.
+- Fallübergreifende Vergleichsgrafiken (nicht gebaut) dürfen ein festes Raster brauchen.
 
 ### 5.2 Seite
 
@@ -357,10 +439,20 @@ unverändert; G4 und G5 nutzen dieselbe Gruppenlogik.
 - **G5** (`Lokale Gruppenstruktur nach Geburtsland`): ein geografisch gefilterter Ausschnitt des persönlichen Netzwerks,
   keine Darstellung der lokalen Bevölkerung oder Gemeinschaft. Übersprungen wie G4 und zusätzlich ohne lokalen Kontakt oder ohne
   Gruppe mit lokalem Mitglied.
-  - **Auswahl:** nur Kontakte mit Wohnortbereich Marburg (Stadt) oder übriges Mittelhessen (§3). Der Wohnort ist nur Filter, nie
-    Position; keine Zonen, keine Karten.
-  - **Teilnetz:** Mitgliedschaften und bestätigte Verbindungen sind auf die dargestellten Kontakte beschränkt. Gruppen ohne lokales
-    Mitglied entfallen (nur im Register genannt, s. u.). Gruppen-IDs und Umrissfarben bleiben die des Falls.
+  - **Auswahl:** Kontakte mit Wohnortbereich Marburg (Stadt) oder übriges Mittelhessen (§3). Hinzu kommen, seit ADR-0031,
+    die Mitglieder einer Gruppe, deren **erhobener gemeinsamer Begegnungsort** (§2.3) in diesen beiden Bereichen liegt.
+    - Der Wohnort ist nur Filter, nie Position; keine Zonen, keine Karten.
+    - Ihr Wohnort bleibt, wo er ist: Wer nur über eine solche Gruppe dazukommt, trägt einen gestrichelten grauen Ring
+      (Legende „wohnt außerhalb von Marburg und Mittelhessen (über lokalen Begegnungsort der Gruppe)“).
+    - Das Gruppenlabel nennt „· Begegnungsort <Ort>“. Der Hinweis lautet dann „… (Wohnort in Marburg und Mittelhessen oder
+      Gruppe mit lokalem Begegnungsort).“ Ohne Begegnungsorte bleibt alles wie bisher.
+  - **Teilnetz:** Gezeigt werden Mitgliedschaften lokal wohnender Kontakte und Mitgliedschaften in Gruppen mit lokalem
+    Begegnungsort, dazu die bestätigten Verbindungen zwischen den gezeigten Kontakten.
+    - Gruppen ohne gezeigtes Mitglied entfallen (nur im Register genannt, s. u.).
+    - Gruppen-IDs und Umrissfarben bleiben die des Falls.
+    - `details` nennt zusätzlich `groups_local_by_meeting_place` und `shown_residing_outside`.
+  - G3 und G4 nennen einen erhobenen Begegnungsort ebenfalls im Gruppenlabel. G2 und X1 zeigen weiter nur Wohnorte; ein
+    Begegnungsort versetzt niemanden. G6 (Modul D) bleibt davon getrennt.
   - **Zahlen:** Das Gruppenlabel nennt lokale und gesamte Mitgliederzahl, wo sie sich unterscheiden (`(5 von 7)`). Ein einziger
     Hinweis: „Lokaler Ausschnitt: n von N Kontakten (Marburg und Mittelhessen).“ Die Fußzeile zählt alle Kontakte des Falls.
   - **Was fehlt und warum:** nicht in der Grafik, sondern im G5-Eintrag von `figures_index.json` und `run_record.json` (`details`:
@@ -411,12 +503,14 @@ Code: [`figures/context_profile.py`](../../src/mares/network_v1/figures/context_
   Netzwerkgrafiken und ist selbst keine Netzwerkdarstellung.
 - **Datenquelle:** nur `context.csv` (§2.6). Kontakte, Gruppen, Sprachen der Kontakte, Modul D und Notizen der erhebenden
   Person (`interviewer_note`) gehen nicht ein.
-- **A · Herkunft und Migration:** Alter; aufgewachsen in (Ort, Land); in Deutschland seit; Migrationskontext (alle
-  Nennungen). Bei den vorläufigen Feldern stehen stattdessen Herkunft (Land) und Aufenthaltsdauer. Wer in Deutschland
-  aufgewachsen ist und keine Migrationsangaben hat, bekommt keine Migrationszeilen.
+- **A · Herkunft und Migration:** Alter; Geschlecht (ab Kontextbogen v1.3, Freitext zu „anders“ in Klammern, „möchte nicht
+  antworten“ als Antwort); aufgewachsen in (Ort, Land); in Deutschland seit; Migrationskontext (alle Nennungen). Bei den
+  vorläufigen Feldern stehen stattdessen Herkunft (Land) und Aufenthaltsdauer. Wer in Deutschland aufgewachsen ist und
+  keine Migrationsangaben hat, bekommt keine Migrationszeilen.
 - **B · Gegenwärtige Lebenssituation:** Wohnort (Ort, Land); am Wohnort seit (nicht „in Marburg seit“); Tätigkeit;
-  Wohnsituation; Bezug zu Marburg und Umgebung (Mehrfachnennungen). Eine Aufenthaltsperspektive erscheint nur, wenn eine
-  Bogenversion sie erhebt (`stay_perspective`). `source_note` steht klein als „Ergänzungen auf dem Bogen“ darunter.
+  Wohnsituation; Bezug zu Marburg und Umgebung (Mehrfachnennungen); Aufenthaltsperspektive (ab Kontextbogen v1.3, oder wie
+  auf einem älteren Bogen erhoben). Geschlecht und Aufenthaltsperspektive erscheinen bei älteren Bögen nur mit Wert, nie
+  als Platzhalter. `source_note` steht klein als „Ergänzungen auf dem Bogen“ darunter.
 - **C · Sprachliches Selbstprofil** über die volle Breite:
   - Alltagssprachen.
   - Matrix Sprachen × Lebensbereiche. Beim Kontextbogen v1 stehen immer die vier Bereiche des Bogens, weitere erhobene
@@ -481,6 +575,7 @@ Erhebungen liegen unter `cases/` mit `case_type: regular` und demselben Datenmod
 .venv\Scripts\python -m mares.networks v1 render   --case INTAKE:network_v1/pilots/<Fall> [--formats png,svg]
 .venv\Scripts\python -m mares.networks v1 render-all --root INTAKE [--formats png,svg]
 .venv\Scripts\python -m mares.networks v1 list --root INTAKE [--empirical]
+.venv\Scripts\python -m mares.networks v1 places --root INTAKE [--all]      (Ortsprüfung beim Intake, §3)
 .venv\Scripts\python -m mares.networks v1 install-test-cases --root INTAKE [--v0-package INTAKE:inbox/<Lieferung>/contents]
 ```
 

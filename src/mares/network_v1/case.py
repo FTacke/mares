@@ -56,6 +56,10 @@ TABLES: dict[str, tuple[str, ...]] = {
     "group_memberships.csv": ("group_id", "contact_id"),
     "alter_connections.csv": ("contact_a", "contact_b", "status", "source", "comment"),
 }
+# Optional columns of a table: absent = not recorded (older cases stay valid without them).
+OPTIONAL_COLUMNS: dict[str, tuple[str, ...]] = {
+    "groups.csv": ("meeting_place", "meeting_country_iso3", "meeting_setting", "meeting_basis"),
+}
 OPTIONAL_TABLES: dict[str, tuple[str, ...]] = {
     "places.csv": ("residence_place", "area", "basis"),
     "local_contexts.csv": ("context_id", "activity", "participants_approx", "origins_reported", "languages_reported",
@@ -109,11 +113,23 @@ class Communication:
 @dataclass(frozen=True)
 class Group:
     id: str
-    label: str
+    label: str  # the name as recorded, including a place written into it ('Trabajo - Universidad de Marburgo')
     status: Cell
     belonging: Cell
     comment: str
     ref: str
+    meeting: "MeetingPlace | None" = None  # the shared meeting place, only if recorded (never derived)
+
+
+@dataclass(frozen=True)
+class MeetingPlace:
+    """The shared meeting place of a group (table C, 'Bezeichnung (ggf. Ort)'): where Ego meets the group, not where its
+    members live. It says nothing about the regular presence of every member."""
+
+    place: str  # geographic place as recorded
+    country_iso3: str
+    setting: str  # an institution or social setting, if named ('Universität Marburg')
+    basis: str  # provenance of the statement
 
 
 @dataclass(frozen=True)
@@ -216,7 +232,7 @@ def _read_table(path: Path, columns: tuple[str, ...], findings: list[Finding]) -
     if missing:
         findings.append(Finding(ERROR, "columns_missing", f"{name}: Pflichtspalten fehlen: {', '.join(missing)}", name))
         return []
-    extra = [c for c in header if c not in columns]
+    extra = [c for c in header if c not in columns and c not in OPTIONAL_COLUMNS.get(name, ())]
     if extra:
         findings.append(Finding(WARNING, "columns_unknown", f"{name}: unbekannte Spalten werden ignoriert: {', '.join(extra)}", name))
     result = []
@@ -292,7 +308,7 @@ def read_case(folder: Path) -> Case:
             continue
         case.communication[cid] = Communication(
             contact_id=cid,
-            forms=codes.read_multi(row["communication_forms"], codes.COMMUNICATION_FORMS),
+            forms=codes.read_multi(row["communication_forms"], instrument.communication_forms),
             languages=codes.read_multi(row["languages"], codes.LANGUAGES),
             other_languages=codes.read_multi(row["other_languages"], None),
             language_use=codes.read_language_use(row["language_use"]),
@@ -300,6 +316,9 @@ def read_case(folder: Path) -> Case:
             ref=ref,
         )
     for ref, row in tables["groups.csv"]:
+        meeting_place, setting = row.get("meeting_place", "").strip(), row.get("meeting_setting", "").strip()
+        meeting = MeetingPlace(meeting_place, row.get("meeting_country_iso3", "").strip().upper(), setting,
+                               row.get("meeting_basis", "").strip()) if meeting_place or setting else None
         case.groups.append(Group(
             id=row["group_id"],
             label=row["label"],
@@ -307,6 +326,7 @@ def read_case(folder: Path) -> Case:
             belonging=codes.read_single(row["belonging"], instrument.belonging),
             comment=row["comment"],
             ref=ref,
+            meeting=meeting,
         ))
     for ref, row in tables["group_memberships.csv"]:
         case.memberships.append((row["group_id"], row["contact_id"], ref))

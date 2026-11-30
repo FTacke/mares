@@ -95,3 +95,18 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -e ".[dev]"
 .venv\Scripts\python -m pytest
 ```
+
+## 7. Intake von Netzwerkfällen
+
+22. **Ortsprüfung gehört zu jedem Intake.** Nach der Übernahme eines Falls und vor dem Rendern prüft
+    `python -m mares.networks v1 places --root INTAKE` alle erhobenen Orte (Wohnorte und Begegnungsorte), ob sie im
+    Ortsverzeichnis stehen. Ausführlich: [`network-v1.md`](docs/architecture/network-v1.md) §3.
+    - **Recherche:** Jeder `OPEN`-Ort wird in öffentlichen geografischen Quellen recherchiert, zuerst im lokalen
+      GeoNames-Bestand.
+      - An externe Dienste gehen nur Ortsname und Land, aus einer deduplizierten Liste ohne Fallbezug.
+      - Nie Fallkennungen, Personen, Beziehungen, Interviewdaten oder Wohnadressen.
+    - **Eintrag:** Ein eindeutig bestimmter Ort kommt mit Koordinate ins Ortsverzeichnis. `basis` nennt Quelle,
+      Genauigkeit und Prüfdatum.
+    - **Nicht eindeutig:** Ein Ort, der sich nicht eindeutig bestimmen lässt, kommt mit Grund nach
+      `places_open.csv`. Nie wird ein Punkt geraten oder künstlich präzisiert.
+    - **Unverändert:** Die Originalangaben bleiben, wie sie sind. Die Renderer bleiben offline.

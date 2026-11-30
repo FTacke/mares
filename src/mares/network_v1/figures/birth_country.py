@@ -30,6 +30,8 @@ import zlib
 from collections import Counter
 from dataclasses import dataclass, replace
 
+from matplotlib.patches import Circle
+
 from mares.network_v0.figures.style import luminance
 
 from ..case import Contact
@@ -38,7 +40,7 @@ from ..derive import Derived
 from ..places import Area
 from .base import INK, LABEL_PT, MISSING_LABEL, NODE_ID_PT, Context, node_size, node_style, page, scatter_kwargs, text_width
 from .networks import (
-    G3_H, G3_W, LOOSE_LABEL, belonging_sections, belonging_text, display_name, draw_g3, g3_geometry, group_colors,
+    G3_H, G3_W, LOOSE_LABEL, belonging_sections, belonging_text, display_name, draw_g3, g3_geometry, group_colors, meeting_text,
 )
 
 LOCAL_AREAS = (Area.MARBURG, Area.MITTELHESSEN)
@@ -148,12 +150,25 @@ def legend_entries(cs: Countries, ids) -> list[tuple]:
 
 
 # ----------------------------------------------------------------------------------------------- the views ---
+def meeting_local_groups(ctx: Context) -> list[str]:
+    """Groups whose recorded shared meeting place lies in Marburg or the rest of Mittelhessen (table C; never derived)."""
+    return [g.id for g in ctx.case.groups if (m := ctx.derived.meeting.get(g.id)) is not None and m.area in LOCAL_AREAS]
+
+
+def residing_outside(ctx: Context, local: Context) -> list[str]:
+    """Contacts shown in G5 only through a group with a local meeting place: they do not live locally."""
+    return [cid for cid in local.case.contact_ids if ctx.derived.area(cid) not in LOCAL_AREAS]
+
+
 def local_context(ctx: Context) -> Context:
-    """The sub-network of the contacts living in Marburg or the rest of Mittelhessen: contacts, memberships, groups with
-    at least one local member (IDs, names, belonging unchanged) and the derived pairs between local contacts."""
-    local = [cid for cid in ctx.case.contact_ids if ctx.derived.area(cid) in LOCAL_AREAS]
-    keep = set(local)
-    memberships = [m for m in ctx.case.memberships if m[1] in keep]
+    """The local sub-network: the contacts living in Marburg or the rest of Mittelhessen and the members of groups with a
+    recorded local meeting place (whose residence stays where it is); memberships of local residents and in such groups,
+    groups with at least one shown member (IDs, names, belonging unchanged), the derived pairs between shown contacts."""
+    by_meeting = set(meeting_local_groups(ctx))
+    residents = {cid for cid in ctx.case.contact_ids if ctx.derived.area(cid) in LOCAL_AREAS}
+    via_meeting = {c for g, c, _r in ctx.case.memberships if g in by_meeting}
+    keep = residents | via_meeting
+    memberships = [m for m in ctx.case.memberships if m[1] in residents or m[0] in by_meeting]
     with_members = {g for g, _c, _r in memberships}
     case = replace(
         ctx.case,
@@ -167,6 +182,7 @@ def local_context(ctx: Context) -> Context:
         residence={k: v for k, v in ctx.derived.residence.items() if k in keep},
         pairs={k: p for k, p in ctx.derived.pairs.items() if k[0] in keep and k[1] in keep},
         coverage=ctx.derived.coverage,
+        meeting={k: v for k, v in ctx.derived.meeting.items() if k in with_members},
     )
     return Context(case, derived, ctx.geo, ctx.scheme)
 
@@ -175,15 +191,23 @@ def _label_lines(view_ctx: Context, full: Context):
     def lines(group) -> tuple[str, str]:
         n, total = len(view_ctx.case.members(group.id)), len(full.case.members(group.id))
         count = f"{n}" if n == total else f"{n} von {total}"
-        return f"{group.id} · {display_name(group.label)} ({count})", belonging_text(group)
+        return f"{group.id} · {display_name(group.label)} ({count}){meeting_text(group)}", belonging_text(group)
 
     return lines
 
 
-def _code_nodes(keys: dict[str, str | None]):
-    """Nodes with the ID and, smaller below it, the country code."""
+OUTSIDE_RING = "#6B7280"  # G5: a dashed ring marks a contact shown via a local meeting place but living elsewhere
+
+
+def _code_nodes(keys: dict[str, str | None], outside: frozenset[str] = frozenset()):
+    """Nodes with the ID and, smaller below it, the country code; a dashed ring around the ``outside`` contacts."""
     def draw(ax, positions):
         for cid, (x, y) in positions.items():
+            if cid in outside:
+                ring = Circle((x, y), NODE_PT_CODE / 72 / 2 + 0.045, fill=False, edgecolor=OUTSIDE_RING, linewidth=0.9,
+                              linestyle=(0, (2, 1.5)), zorder=4)
+                ring.set_gid(f"outside-{cid}")
+                ax.add_patch(ring)
             fill = country_fill(keys.get(cid))
             style = node_style(fill)
             ax.scatter([x], [y], s=node_size(NODE_PT_CODE), zorder=4, **scatter_kwargs(style))
@@ -233,7 +257,13 @@ def g4(ctx: Context):
 
 
 def local_note(ctx: Context, local: Context) -> str:
+    if meeting_local_groups(ctx):  # the basis of the selection is named; without meeting places the note is unchanged
+        return (f"Lokaler Ausschnitt: {len(local.case.contacts)} von {len(ctx.case.contacts)} Kontakten (Wohnort in Marburg und "
+                "Mittelhessen oder Gruppe mit lokalem Begegnungsort).")
     return f"Lokaler Ausschnitt: {len(local.case.contacts)} von {len(ctx.case.contacts)} Kontakten (Marburg und Mittelhessen)."
+
+
+OUTSIDE_LABEL = "wohnt außerhalb von Marburg und Mittelhessen (über lokalen Begegnungsort der Gruppe)"
 
 
 def g5(ctx: Context):
@@ -244,9 +274,12 @@ def g5(ctx: Context):
     lines = _label_lines(local, ctx)
     width, height = local_size(local, node_r)
     geometry = g3_geometry(local, node_r=node_r, label_lines=lines, width=width, height=height, compact=True)
+    outside = frozenset(residing_outside(ctx, local))
     sections = [("Geburtsland", legend_entries(cs, list(geometry.positions)))] + belonging_sections(local, ring=bool(geometry.marked))
+    if outside:
+        sections.append((None, [("outring", OUTSIDE_LABEL, OUTSIDE_RING)]))
     p = page(ctx, "G5", main_w=width, main_h=height, legend="bottom", sections=sections, notes=[local_note(ctx, local)])
-    draw_g3(p.main, local, geometry, colors=group_colors(ctx), nodes=_code_nodes(cs.of), node_r=node_r, label_lines=lines)
+    draw_g3(p.main, local, geometry, colors=group_colors(ctx), nodes=_code_nodes(cs.of, outside), node_r=node_r, label_lines=lines)
     return p.figure
 
 
@@ -266,6 +299,8 @@ def g5_details(ctx: Context) -> dict:
         "groups_without_local_members": [g.id for g in ctx.case.groups if g.id not in {h.id for h in local.case.groups}],
         "groups_partly_shown": {g.id: f"{len(local.case.members(g.id))} von {len(ctx.case.members(g.id))}" for g in local.case.groups
                                 if len(local.case.members(g.id)) != len(ctx.case.members(g.id))},
+        "groups_local_by_meeting_place": meeting_local_groups(ctx),
+        "shown_residing_outside": residing_outside(ctx, local),
     }
 
 
@@ -281,5 +316,5 @@ def g5_missing(ctx: Context) -> str | None:
         return reason
     local = local_context(ctx)
     if not local.case.contacts:
-        return "kein Kontakt mit Wohnort in Marburg oder Mittelhessen"
+        return "kein Kontakt mit Wohnort in Marburg oder Mittelhessen und keine Gruppe mit lokalem Begegnungsort"
     return None if local.case.groups else "keine Gruppe mit Mitgliedern in Marburg oder Mittelhessen"

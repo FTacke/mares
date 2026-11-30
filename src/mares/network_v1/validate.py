@@ -49,6 +49,8 @@ CONTEXT_FIELDS = {
     "residence_since": "am aktuellen Wohnort seit",
     "interviewer_note": "Notiz der erhebenden Person",
     "source_note": "Anmerkung zur Quelle",
+    "gender": "Geschlecht (Selbstidentifikation)",
+    "stay_perspective": "Aufenthaltsperspektive in Deutschland",
 }
 CONTEXT_MULTI = {"migration_context", "daily_languages", "occupation", "marburg_relation", "housing", "language_use", "source_note"}
 CONTEXT_QUALIFIED = {"language_use", "language_confidence"}
@@ -205,6 +207,7 @@ def _residence(case: Case, derived: Derived, out: list[Finding]) -> None:
             out.append(Finding(WARNING, "residence_unresolved", f"{c.id}: Wohnort nicht eindeutig zuordenbar ({residence.basis})", c.ref))
         if residence.basis.startswith("places.csv"):
             used.add(residence.place.casefold() if residence.place else "")
+    used |= {m.place.casefold() for m in derived.meeting.values() if m.basis.startswith("places.csv") and m.place}
     for key, resolution in case.places.items():
         if resolution.place.casefold() not in used:
             out.append(Finding(NOTE, "place_unused", f"places.csv: {resolution.place!r} wird von keinem Kontakt benutzt", "places.csv"))
@@ -266,6 +269,16 @@ def _groups(case: Case, derived: Derived, out: list[Finding]) -> None:
             out.append(Finding(WARNING, "group_status_missing", f"{g.id}: Verbindungsstatus (T/P/N/NS) fehlt", g.ref))
         if g.belonging.missing is not None and g.belonging.missing is not codes.Missing.UNKNOWN:
             out.append(Finding(WARNING, "group_belonging_missing", f"{g.id}: Zugehörigkeit von Ego fehlt ({codes.MISSING_LABELS[g.belonging.missing]})", g.ref))
+        if g.meeting is not None:
+            m = g.meeting
+            if m.place and not m.country_iso3:
+                out.append(Finding(WARNING, "meeting_place_country", f"{g.id}: Begegnungsort ohne Ländercode (meeting_country_iso3)", g.ref))
+            elif m.country_iso3 and m.country_iso3 not in ISO3:
+                out.append(Finding(ERROR, "country_code", f"{g.id}: Begegnungsort-Land {m.country_iso3!r} ist kein ISO-3166-alpha-3-Code", g.ref))
+            if not m.basis:
+                out.append(Finding(WARNING, "meeting_place_basis", f"{g.id}: Herkunft der Ortsangabe fehlt (meeting_basis)", g.ref))
+            if m.place and (area := derived.meeting.get(g.id)) is not None and area.area is Area.UNRESOLVED:
+                out.append(Finding(NOTE, "meeting_place_unresolved", f"{g.id}: Begegnungsort nicht eindeutig zuordenbar ({area.basis})", g.ref))
         members = case.members(g.id)
         if len(members) < 2:
             out.append(Finding(WARNING, "group_small", f"{g.id}: {len(members)} Mitglied(er) – eine Gruppe braucht mindestens zwei", g.ref))
@@ -354,6 +367,13 @@ def _context(case: Case, out: list[Finding]) -> None:
             out.append(Finding(WARNING, "context_repeated", f"{field_name!r} steht {n}-mal, ist aber eine Einzelangabe", "context.csv"))
     if not case.context:
         out.append(Finding(WARNING, "context_missing", "der Kontextbogen ist leer", "context.csv"))
+    for field_name, value, _comment, ref in case.context:  # coded answers of the v1.3 context sheet; anything else stays as recorded
+        if field_name == "gender" and value not in codes.GENDER:
+            out.append(Finding(WARNING, "context_gender", f"gender {value!r} ist keine Antwort des Bogens ({', '.join(codes.GENDER)}); "
+                               "Freitext zu 'other' gehört in comment", ref))
+        if field_name == "stay_perspective" and value not in codes.STAY_PERSPECTIVE:
+            out.append(Finding(NOTE, "context_stay_perspective", f"stay_perspective {value!r} ist kein Code des Bogens v1.3 "
+                               f"({', '.join(codes.STAY_PERSPECTIVE)}); wie erhoben übernommen", ref))
 
 
 def _local_contexts(case: Case, out: list[Finding]) -> None:

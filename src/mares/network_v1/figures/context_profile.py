@@ -30,7 +30,7 @@ from .base import (
 )
 from .local_contexts import wrap
 
-CONTEXT_FORM_V1 = "INS-kontextbogen@v1"
+CONTEXT_FORM_V1, CONTEXT_FORM_V1_3 = codes.CONTEXT_FORM_V1, codes.CONTEXT_FORM_V1_3
 A1_W = 11.5
 COL_GAP = 0.5
 LABEL_W = 1.75  # label column of areas A and B
@@ -44,6 +44,7 @@ CELL_RIM = "#C9D1D9"
 # Fields of the printed context sheet v1 (a missing value there is 'keine Angabe'); the provisional fields of earlier cases.
 FORM_V1_FIELDS = frozenset({"age", "grew_up_country", "grew_up_place", "germany_since", "migration_context", "residence_place",
                             "residence_country", "residence_since", "occupation", "housing", "marburg_relation", "daily_languages"})
+FORM_V1_3_EXTRA = frozenset({"gender", "stay_perspective"})  # asked from the v1.3 revision on: missing there = 'keine Angabe'
 PROVISIONAL_FIELDS = frozenset({"origin_country", "age", "stay_duration", "migration_context", "residence_place", "marburg_relation",
                                 "occupation", "housing", "daily_languages"})
 
@@ -74,9 +75,16 @@ STEP_LABELS = {1: "sehr sicher", 2: "ziemlich sicher", 3: "weder sicher noch uns
 NOT_USED = frozenset({"no la uso", "no lo uso", "no uso", "nicht verwendet", "not used"})
 
 
-def is_form_v1(ctx: Context) -> bool:
+def form_version(ctx: Context) -> str | None:
+    """The printed context sheet the case names (v1 or v1.3), or None (provisional fields of earlier cases)."""
     survey = ctx.case.metadata.get("survey") if isinstance(ctx.case.metadata.get("survey"), dict) else {}
-    return survey.get("context_form_version") == CONTEXT_FORM_V1
+    version = survey.get("context_form_version")
+    return version if version in (CONTEXT_FORM_V1, CONTEXT_FORM_V1_3) else None
+
+
+def is_form_v1(ctx: Context) -> bool:
+    """A printed context sheet (v1 or its revision v1.3): fixed fields and the five-step confidence scale."""
+    return form_version(ctx) is not None
 
 
 def _values(ctx: Context, name: str) -> list[str]:
@@ -125,7 +133,7 @@ def _labelled(field: str, values: list[str]) -> str:
 def area_rows(ctx: Context) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
     """(label, text) rows of area A and B. A field of the case's sheet version without a value is 'keine Angabe'; a field
     the version does not have is left out."""
-    fields = FORM_V1_FIELDS if is_form_v1(ctx) else PROVISIONAL_FIELDS
+    fields = (FORM_V1_FIELDS | FORM_V1_3_EXTRA if form_version(ctx) == CONTEXT_FORM_V1_3 else FORM_V1_FIELDS) if is_form_v1(ctx)         else PROVISIONAL_FIELDS
     one = lambda name: (_values(ctx, name) or [""])[0]  # noqa: E731
 
     def row(rows, label, name, text):
@@ -136,6 +144,7 @@ def area_rows(ctx: Context) -> tuple[list[tuple[str, str]], list[tuple[str, str]
 
     a: list[tuple[str, str]] = []
     row(a, "Alter", "age", f"{one('age')} Jahre" if one("age").isdigit() else one("age"))
+    row(a, "Geschlecht", "gender", gender_text(ctx))
     grew = ", ".join(x for x in (one("grew_up_place"), country_text(ctx, one("grew_up_country")) if one("grew_up_country") else "") if x)
     if "grew_up_country" in fields or grew:
         row(a, "Aufgewachsen in", "grew_up_country", grew)
@@ -155,8 +164,27 @@ def area_rows(ctx: Context) -> tuple[list[tuple[str, str]], list[tuple[str, str]
     row(b, "Tätigkeit", "occupation", _labelled("occupation", _values(ctx, "occupation")))
     row(b, "Wohnsituation", "housing", _labelled("housing", _values(ctx, "housing")))
     row(b, "Bezug zu Marburg\nund Umgebung", "marburg_relation", _labelled("marburg_relation", _values(ctx, "marburg_relation")))
-    row(b, "Aufenthaltsperspektive", "stay_perspective", one("stay_perspective"))  # only where a sheet version records it
+    row(b, "Aufenthaltsperspektive", "stay_perspective", stay_text(ctx))  # sheet v1.3, or as recorded on an earlier sheet
     return a, b
+
+
+def _with_comment(ctx: Context, name: str, labels: dict[str, str]) -> str:
+    """The coded answer as its German label (or as recorded), with the free text of its comment (e.g. 'Otro: …')."""
+    for f, v, comment, _r in ctx.case.context:
+        if f == name and v.strip():
+            text = labels.get(v.strip(), v.strip())
+            return f"{text} ({comment.strip()})" if comment.strip() else text
+    return ""
+
+
+def gender_text(ctx: Context) -> str:
+    """Self-identification as recorded; 'möchte nicht antworten' is an answer, a missing row is no answer."""
+    return _with_comment(ctx, "gender", codes.GENDER)
+
+
+def stay_text(ctx: Context) -> str:
+    """Personal plans for the stay in Germany, never a legal status and never inferred (e.g. from the migration context)."""
+    return _with_comment(ctx, "stay_perspective", codes.STAY_PERSPECTIVE)
 
 
 # ------------------------------------------------------------------------------------------------ area C ---
@@ -208,9 +236,10 @@ def confidence_display(ctx: Context, answer: str | None) -> tuple[int | None, st
 def _footer(ctx: Context) -> str:
     survey = ctx.case.metadata.get("survey") if isinstance(ctx.case.metadata.get("survey"), dict) else {}
     parts = [f"MARES · {ctx.scheme.version}"]
-    if ctx.case.instrument is codes.V1_2:
-        parts.append("Netzwerktabelle v1.2")
-    parts.append("Kontextbogen v1" if is_form_v1(ctx) else "Kontextbogen (vorläufige Felder)")
+    if ctx.case.instrument is not codes.V1:
+        parts.append(f"Netzwerktabelle {ctx.case.instrument.version.split('@')[1]}")
+    form = form_version(ctx)
+    parts.append(f"Kontextbogen {form.split('@')[1]}" if form else "Kontextbogen (vorläufige Felder)")
     if survey.get("survey_date"):
         parts.append(f"Erhebung {date_text(str(survey['survey_date']))}")
     return " · ".join(parts)

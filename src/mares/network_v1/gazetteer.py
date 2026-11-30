@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Callable, Iterable
 
 from .figures.maps import GAZETTEER_COLUMNS
-from .places import _REGIONAL, norm
+from .places import RESIDENCE_STATUS, norm, residence_status
 
 GEONAMES_URL = "https://download.geonames.org/export/dump/{iso2}.zip"
 GEONAMES_CACHE = "cache/geonames"  # in WORKSPACE
@@ -134,10 +134,9 @@ def complete_gazetteer(
         if not place:
             continue
         entry = {"place": place, "country_iso3": iso3}
-        if not iso3:
-            result.skipped.append(entry | {"reason": "kein Wohnland codiert"})
-        elif _REGIONAL.search(place):
-            result.skipped.append(entry | {"reason": "regionale Angabe, kein Ort"})
+        status = residence_status(place, iso3)
+        if status != "place":  # no country, a region, travelling, no fixed residence, unknown: never located
+            result.skipped.append(entry | {"reason": RESIDENCE_STATUS[status]})
         elif (norm(place), iso3) not in known:
             todo.setdefault((norm(place), iso3), place)
     by_country: dict[str, list[tuple[str, str]]] = {}
@@ -195,3 +194,50 @@ def _append(path: Path, rows: list[list[str]]) -> None:
         if text and not text.endswith("\n"):
             handle.write("\n")
         handle.write(buffer.getvalue())
+
+
+OPEN_PLACES = "network_v1/reference/places_open.csv"  # researched, not locatable: place; country_iso3; reason; checked
+OPEN_COLUMNS = ("place", "country_iso3", "reason", "checked")
+
+
+def read_open_places(path: Path) -> dict[tuple[str, str], dict]:
+    """Places researched at intake and documented as not (more precisely) locatable, with the reason (ambiguous, not
+    found in public sources ...). A missing file is an empty list; such places are never located elsewhere."""
+    if not path.is_file():
+        return {}
+    rows = list(csv.DictReader(io.StringIO(path.read_text(encoding="utf-8-sig")), delimiter=";"))
+    if rows and tuple(rows[0])[:4] != OPEN_COLUMNS:
+        raise ValueError(f"places_open.csv: columns must be {'; '.join(OPEN_COLUMNS)}")
+    return {(norm(r["place"]), r["country_iso3"].strip().upper()): r for r in rows}
+
+
+def place_inventory(gazetteer_path: Path, places: Iterable[tuple[str | None, str | None]],
+                    open_path: Path | None = None) -> list[dict]:
+    """The intake completeness check: every recorded place statement once (deduplicated, without any case reference),
+    with its kind (:data:`~.places.RESIDENCE_STATUS`) and whether a place is in the directory. A German name that exists
+    in several states is ``ambiguous``; a place documented in ``places_open.csv`` is ``researched`` with its reason.
+    Open places are the ones to research in public sources (place name and country only) and to add to the directory."""
+    from .figures.maps import read_gazetteer
+    from .places import AMBIGUOUS, HOME_COUNTRY
+
+    known = read_gazetteer(gazetteer_path)
+    documented = read_open_places(open_path) if open_path is not None else {}
+    ambiguous = {norm(n) for n in AMBIGUOUS}
+    seen: dict[tuple[str, str], dict] = {}
+    for place, iso3 in places:
+        place, iso3 = (place or "").strip(), (iso3 or "").strip().upper()
+        if not place and not iso3:
+            continue
+        key = (norm(place), iso3)
+        if key in seen:
+            continue
+        status = residence_status(place, iso3)
+        label = RESIDENCE_STATUS[status]
+        if status == "place" and key not in known:
+            if key in documented:
+                status, label = "researched", f"recherchiert, offen: {documented[key]['reason']} ({documented[key]['checked']})"
+            elif iso3 == HOME_COUNTRY and key[0] in ambiguous:
+                status, label = "ambiguous", "mehrdeutiger Ortsname (mehrere Orte in Deutschland)"
+        seen[key] = {"place": place, "country_iso3": iso3, "status": status, "label": label,
+                     "in_directory": status == "place" and key in known}
+    return sorted(seen.values(), key=lambda e: (e["in_directory"], e["status"] != "place", e["country_iso3"], norm(e["place"])))

@@ -23,7 +23,7 @@ from ..codes import Missing
 from ..places import AREA_LABELS, AREA_ORDER, Area, norm
 from .base import (
     AREA_TINTS, BRACKET_LABEL, GROUP_COLORS, INK, LABEL_PT, LEGEND_PT, MISSING_LABEL, MUTED, NODE_PT, TIE, TIE_BETWEEN, Context,
-    draw_nodes, force_layout, initial_circle, ordinal_dots, page, relation_fill, relation_section, ring_segments, scale_width,
+    bracket_span, draw_nodes, force_layout, initial_circle, ordinal_dots, page, relation_fill, relation_section, ring_segments, scale_width,
     text_width,
 )
 
@@ -269,8 +269,9 @@ def g2_bands(ctx: Context) -> dict[Area, tuple[float, float]]:
     for cid in ctx.case.contact_ids:
         counts[ctx.derived.area(cid)] += 1
     groups = subgroups(ctx, ctx.case.contact_ids)
-    areas = list(AREA_ORDER)
-    gaps = BAND_GAP * (len(areas) - 1) + OUTSIDE_GAP_G2
+    areas = [a for a in AREA_ORDER if counts[a] or not ctx.scheme.drop_empty]  # an area without contacts gets no band
+    outside_gap = Area.OUTSIDE_EUROPE in areas[1:]
+    gaps = BAND_GAP * (len(areas) - 1) + (OUTSIDE_GAP_G2 if outside_gap else 0.0)
     width = G2_W
     need = {a: max([g.footprint[0] for g in groups.get(a, [])] + [0.9]) + 0.2 for a in areas}
     extra = max(width - gaps - sum(need.values()), 0.0)
@@ -278,7 +279,7 @@ def g2_bands(ctx: Context) -> dict[Area, tuple[float, float]]:
     total = sum(weight.values())
     bands, x = {}, 0.0
     for a in areas:
-        if a is Area.OUTSIDE_EUROPE:
+        if a is Area.OUTSIDE_EUROPE and outside_gap:
             x += OUTSIDE_GAP_G2 - BAND_GAP
         w = need[a] + extra * weight[a] / total
         bands[a] = (x, x + w)
@@ -444,10 +445,11 @@ def g2(ctx: Context):
         ax.add_patch(Rectangle((x0, zone_bottom), x1 - x0, layout.zone_top - zone_bottom, facecolor=AREA_TINTS[a], edgecolor="none", zorder=0))
         ax.text((x0 + x1) / 2, header_y, f"{ctx.scheme.area_labels[a]}\nn = {counts[a]}", ha="center", va="bottom", fontsize=LABEL_PT,
                 color=INK, linespacing=1.2)
-    m0, m1 = layout.bands[Area.MARBURG][0] + 0.1, layout.bands[Area.MITTELHESSEN][1] - 0.1
-    yb = layout.height - BRACKET_H_G2 + 0.06
-    ax.plot([m0, m0, m1, m1], [yb - 0.06, yb, yb, yb - 0.06], color=MUTED, linewidth=0.8)
-    ax.text((m0 + m1) / 2, yb + 0.04, ctx.scheme.bracket, ha="center", va="bottom", fontsize=LABEL_PT - 0.5, color=MUTED)
+    if (span := bracket_span(list(layout.bands))) is not None:  # over the local areas that have a band
+        m0, m1 = layout.bands[span[0]][0] + 0.1, layout.bands[span[1]][1] - 0.1
+        yb = layout.height - BRACKET_H_G2 + 0.06
+        ax.plot([m0, m0, m1, m1], [yb - 0.06, yb, yb, yb - 0.06], color=MUTED, linewidth=0.8)
+        ax.text((m0 + m1) / 2, yb + 0.04, ctx.scheme.bracket, ha="center", va="bottom", fontsize=LABEL_PT - 0.5, color=MUTED)
     if layout.isolated_top is not None:
         y = layout.isolated_top
         ax.plot([0, G2_W], [y, y], color="#B8C0C8", linewidth=0.7, linestyle=(0, (3, 3)), zorder=1)
@@ -728,11 +730,20 @@ def display_name(label: str) -> str:
     return name if len(name) <= NAME_MAX else name[: NAME_MAX - 1].rstrip() + "…"
 
 
+def meeting_text(group) -> str:
+    """' · Begegnungsort Marburg' when table C records a shared meeting place of the group (never derived); else ''."""
+    meeting = getattr(group, "meeting", None)
+    if meeting is None:
+        return ""
+    where = meeting.place or meeting.setting
+    return f" · Begegnungsort {where}" if where else ""
+
+
 def group_label_lines(ctx: Context, group) -> tuple[str, str | None]:
-    """First line of a group label ('C04 · name (3)'), and the text after the belonging dots (None: the survey records
-    no belonging, the label has one line)."""
+    """First line of a group label ('C04 · name (3)', with a recorded meeting place ' · Begegnungsort …'), and the text
+    after the belonging dots (None: the survey records no belonging, the label has one line)."""
     second = belonging_text(group) if ctx.scheme.belonging else None
-    return f"{group.id} · {display_name(group.label)} ({len(ctx.case.members(group.id))})", second
+    return f"{group.id} · {display_name(group.label)} ({len(ctx.case.members(group.id))}){meeting_text(group)}", second
 
 
 LABEL_H_ONE = 0.22  # a label without belonging line

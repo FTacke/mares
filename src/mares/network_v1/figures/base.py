@@ -265,7 +265,7 @@ class Scheme:
     function_none = "0"  # exclusive 'none of these'; a column only when it occurs
     p5_width: float | None = None  # main area width of P5 (None: as the other matrices)
     x1_neighbours_with_germany = False  # True: X1 puts places in Germany's neighbouring countries on the Germany map
-    drop_empty = False  # True: nominal categories without any contact (P3/P4 rows, P5 columns) are left out; scale steps always stay
+    drop_empty = True  # nominal categories without any contact (P3/P4 rows, P5 columns, area columns) are left out; scale steps always stay
 
     def function_label(self, key: str) -> str:
         return {
@@ -300,9 +300,23 @@ class SchemeV12(Scheme):
 V1_2 = SchemeV12()
 
 
+class SchemeV13(SchemeV12):
+    """Instrument v1.3: as v1.2, plus e-mail (code 7) as an asynchronous communication form in P3."""
+
+    def communication_sections(self) -> list[tuple[str, list[tuple[str, str]]]]:
+        forms = codes.COMMUNICATION_FORMS_V1_3
+        sections = (("Persönliche Kommunikation", ("1",)), ("Synchron auf Distanz", ("2", "3")), ("Asynchron", ("4", "5", "7")),
+                    ("Weitere Formen", ("6",)))
+        return [(title, [(code, forms[code]) for code in keys]) for title, keys in sections]
+
+
+V1_3 = SchemeV13()
+SCHEMES = {codes.V1.version: V1, codes.V1_2.version: V1_2, codes.V1_3.version: V1_3}
+
+
 def scheme_for(case: Case) -> Scheme:
-    """The figure profile of a network_v1 case: by its instrument version (v1 unless the case names v1.2)."""
-    return V1_2 if case.instrument is codes.V1_2 else V1
+    """The figure profile of a network_v1 case: by its instrument version (v1 unless the case names v1.2 or v1.3)."""
+    return SCHEMES.get(case.instrument.version, V1)
 
 
 # ------------------------------------------------------------------------------------------------ case context ---
@@ -464,6 +478,10 @@ def _swatch(ax: Axes, kind: str, x: float, y: float, payload) -> None:
         ordinal_dots(ax, x + 0.02, y, value, n, clip=False)
     elif kind == "split":
         split_node(ax, cx, y, payload, 0.066, zorder=3, clip=False)
+    elif kind == "outring":  # a node with a dashed ring (G5: living outside the local area)
+        ax.scatter([cx], [y], s=node_size(8.0), zorder=3, clip_on=False, c=["#FFFFFF"], edgecolors=[NODE_RIM], linewidths=0.6)
+        ax.add_patch(Circle((cx, y), 0.085, fill=False, edgecolor=payload, linewidth=0.9, linestyle=(0, (2, 1.5)), clip_on=False,
+                            zorder=4))
     elif kind == "ramp":
         for i, share in enumerate((0.0, 0.25, 0.5, 0.75, 1.0)):
             ax.add_patch(Rectangle((x + i * 0.2, y - 0.075), 0.18, 0.15, facecolor=heat_fill(share), edgecolor=CELL_RIM,
@@ -705,10 +723,21 @@ OUTSIDE_GAP = 0.18  # a little more room before 'außerhalb Europas' (a category
 MISSING_GAP = 0.3  # before 'keine Angabe'
 
 
-def area_columns(scheme: Scheme = V1) -> list[tuple[Area, str]]:
-    """The five display areas in their fixed order; 'nicht zuordenbar' is never a column."""
+def area_columns(scheme: Scheme = V1, present: set[Area] | None = None) -> list[tuple[Area, str]]:
+    """The display areas in their fixed order; 'nicht zuordenbar' is never a column. With ``present`` (and a scheme that
+    leaves out empty categories) only the areas in which the case has contacts -- the order stays the same."""
+    shown = [a for a in AREA_ORDER if present is None or not scheme.drop_empty or a in present]
     return [(a, scheme.area_labels[a].replace("übriges ", "übriges\n").replace("außerhalb ", "außerhalb\n").replace(" (Stadt)", "\n(Stadt)"))
-            for a in AREA_ORDER]
+            for a in shown]
+
+
+LOCAL_AREAS = (Area.MARBURG, Area.MITTELHESSEN)  # under the bracket 'Marburg und Mittelhessen'
+
+
+def bracket_span(keys: Sequence[object]) -> tuple[object, object] | None:
+    """First and last local area among ``keys`` (the bracket spans the ones shown), or None."""
+    local = [k for k in LOCAL_AREAS if k in keys]
+    return (local[0], local[-1]) if local else None
 
 
 def column_offsets(keys: Sequence[object], width: float, gaps: dict[int, float]) -> tuple[dict[object, float], float]:
@@ -724,7 +753,7 @@ def column_offsets(keys: Sequence[object], width: float, gaps: dict[int, float])
 
 
 def area_gaps(keys: Sequence[object]) -> dict[int, float]:
-    return {keys.index(Area.OUTSIDE_EUROPE): OUTSIDE_GAP} if Area.OUTSIDE_EUROPE in keys else {}
+    return {keys.index(Area.OUTSIDE_EUROPE): OUTSIDE_GAP} if Area.OUTSIDE_EUROPE in keys and keys.index(Area.OUTSIDE_EUROPE) else {}
 
 
 def _headers(ax: Axes, xs: dict, col_w: float, columns: Sequence[tuple[object, str]], counts: dict[object, int], top: float,
@@ -733,8 +762,8 @@ def _headers(ax: Axes, xs: dict, col_w: float, columns: Sequence[tuple[object, s
         ax.text(xs[key] + col_w / 2, top - 0.08, f"{label}\nn = {counts.get(key, 0)}", ha="center", va="top", fontsize=LABEL_PT,
                 color=INK, linespacing=1.2)
     keys = [k for k, _ in columns]
-    if Area.MARBURG in keys and Area.MITTELHESSEN in keys:
-        x0, x1 = xs[Area.MARBURG] + 0.1, xs[Area.MITTELHESSEN] + col_w - 0.1
+    if (span := bracket_span(keys)) is not None:
+        x0, x1 = xs[span[0]] + 0.1, xs[span[1]] + col_w - 0.1
         y = top + 0.08
         ax.plot([x0, x0, x1, x1], [y - 0.06, y, y, y - 0.06], color=MUTED, linewidth=0.8)
         ax.text((x0 + x1) / 2, y + 0.04, bracket, ha="center", va="bottom", fontsize=LABEL_PT - 0.5, color=MUTED)
@@ -795,7 +824,7 @@ def point_matrix(
     xs = {k: x + ROW_LABEL_W for k, x in xs.items()}
     ax.set_xlim(0, width)
     ax.set_ylim(0, height)
-    top = height - (BRACKET_H if Area.MARBURG in keys else 0.0)
+    top = height - (BRACKET_H if bracket_span(keys) is not None else 0.0)
     grid_top = top - HEADER_ROWS_H
     ys, y = {}, grid_top
     for i, (key, _) in enumerate(rows):

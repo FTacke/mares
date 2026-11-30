@@ -159,7 +159,42 @@ for _district, _names in MITTELHESSEN_DISTRICTS.items():
 for _alias, _name in ALIASES.items():
     _DISTRICT_OF[norm(_alias)] = _DISTRICT_OF[norm(_name)]
 _AMBIGUOUS = {norm(n) for n in AMBIGUOUS}
-_REGIONAL = re.compile(r"\b(?:n(?:ä|ae)he|raum|region|umgebung|umland|bei|near|landkreis|kreis)\b", re.IGNORECASE)
+_REGIONAL = re.compile(r"\b(?:n(?:ä|ae)he|raum|region|umgebung|umland|bei|near|landkreis|kreis|cerca\s+de|alrededores|regi[oó]n)\b",
+                       re.IGNORECASE)
+# Statements that are no residence place at all (kept as recorded, never located): travelling, no fixed residence,
+# unknown. They are recognised before any place lookup.
+_TRAVEL = re.compile(r"\b(?:de\s+viaje|viajando|auf\s+reisen|reisend|travell?ing)\b", re.IGNORECASE)
+_NO_FIXED = re.compile(r"\b(?:sin\s+residencia\s+fija|sin\s+domicilio\s+fijo|ohne\s+feste[nm]?\s+wohn(?:sitz|ort)|no\s+fixed\s+(?:abode|residence))\b",
+                       re.IGNORECASE)
+_UNKNOWN = re.compile(r"(?:no\s+se\s+sabe|no\s+s[eé]|desconocid[oa]|unbekannt|wei(?:ß|ss)\s+nicht|unknown|\?+|NS)", re.IGNORECASE)
+
+RESIDENCE_STATUS = {
+    "place": "Ort angegeben",
+    "country_only": "nur Wohnland bekannt",
+    "region": "regionale Angabe, kein Ort",
+    "travel": "auf Reisen, kein Wohnort",
+    "no_fixed_residence": "ohne festen Wohnsitz",
+    "unknown": "Wohnort unbekannt",
+    "no_country": "kein Wohnland codiert",
+}
+
+
+def residence_status(place: str | None, country_iso3: str | None) -> str:
+    """What kind of residence statement this is (:data:`RESIDENCE_STATUS`) -- decided before any lookup, never a guess."""
+    place = (place or "").strip()
+    if place and _TRAVEL.search(place):
+        return "travel"
+    if place and _NO_FIXED.search(place):
+        return "no_fixed_residence"
+    if place and _UNKNOWN.fullmatch(place):
+        return "unknown"
+    if not (country_iso3 or "").strip():
+        return "no_country"
+    if not place:
+        return "country_only"
+    if _REGIONAL.search(place):
+        return "region"
+    return "place"
 
 
 @dataclass(frozen=True)
@@ -188,6 +223,9 @@ def classify(place: str | None, country_iso3: str | None, resolutions: dict[str,
     """Area of one residence from the coded country and the stated place. Never guesses."""
     place = (place or "").strip() or None
     iso = (country_iso3 or "").strip().upper() or None
+    status = residence_status(place, iso)
+    if status in ("travel", "no_fixed_residence", "unknown"):  # no residence: placed in no area, not even by its country
+        return Residence(Area.UNRESOLVED, RESIDENCE_STATUS[status], place, iso)
     if iso is None:
         return Residence(Area.UNRESOLVED, "kein Wohnland codiert", place, None)
     if iso not in ISO3:

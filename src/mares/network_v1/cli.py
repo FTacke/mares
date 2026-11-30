@@ -6,6 +6,8 @@ Commands:
 * ``render   --case ROOT:network_v1/pilots/<case>``   check, then draw the eleven figures into the case's graphics/
 * ``render-all --root INTAKE``                         every case of the tree (test cases included, marked as such)
 * ``list --root INTAKE [--empirical]``                 cases with type, provenance and eligibility
+* ``places --root INTAKE [--all]``                     intake check: recorded places (residences, meeting places) missing
+                                                       from the place directory, deduplicated and without case references
 * ``install-test-cases --root INTAKE [--v0-package ROOT:rel]``
                                                        install 002 (synthetic) and, with a v0 package, build 001
 
@@ -49,6 +51,9 @@ def build_parser() -> argparse.ArgumentParser:
     cmd = sub.add_parser("list", help="list the cases of the tree")
     cmd.add_argument("--root", required=True, choices=ALLOWED_ROOTS)
     cmd.add_argument("--empirical", action="store_true", help="only cases that may enter empirical overviews")
+    cmd = sub.add_parser("places", help="places of all cases missing from the place directory (intake check)")
+    cmd.add_argument("--root", required=True, choices=ALLOWED_ROOTS)
+    cmd.add_argument("--all", action="store_true", help="also list the places already in the directory")
     cmd = sub.add_parser("install-test-cases", help="install the test cases into the tree")
     cmd.add_argument("--root", required=True, choices=ALLOWED_ROOTS)
     cmd.add_argument("--v0-package", metavar="ROOT:REL", help="v0 pilot package to build 001 from (INTAKE or PRIMARY)")
@@ -101,6 +106,26 @@ def main(argv: Sequence[str] | None = None, *, roots: Roots | None = None) -> in
                     continue
                 print(f"{ref.rel:55} {meta.get('case_type', '?'):8} {meta.get('provenance', '?'):26} "
                       f"empirical={'yes' if is_empirical(meta) else 'no'}")
+            return 0
+        if args.command == "places":
+            from .case import read_case
+            from .figures.maps import GAZETTEER
+            from .gazetteer import OPEN_PLACES, place_inventory
+
+            statements = []
+            for ref, _meta in list_cases(roots, args.root):
+                case = read_case(roots.resolve(ref))
+                statements += [(c.residence_place, c.residence_country_iso3) for c in case.contacts]
+                statements += [(g.meeting.place, g.meeting.country_iso3) for g in case.groups if g.meeting and g.meeting.place]
+            entries = place_inventory(roots.resolve(StorageRef(args.root, GAZETTEER)), statements,
+                                      roots.resolve(StorageRef(args.root, OPEN_PLACES)))
+            open_places = [e for e in entries if not e["in_directory"]]
+            for e in entries if args.all else open_places:
+                mark = "ok  " if e["in_directory"] else ("OPEN" if e["status"] == "place" else "--  ")
+                print(f"{mark} {e['country_iso3'] or '---':4} {e['place'] or '(ohne Ort)':40} {e['label']}")
+            todo = sum(1 for e in open_places if e["status"] == "place")
+            print(f"{len(entries)} place statements, {todo} places to research (OPEN), "
+                  f"{len(open_places) - todo} not locatable by kind (--)")
             return 0
         if args.command == "install-test-cases":
             base = StorageRef(args.root, f"{TREE}/pilots")

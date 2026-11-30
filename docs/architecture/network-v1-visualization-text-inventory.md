@@ -119,7 +119,7 @@ ermittelt über alle Kontakte des Falls, nicht je Grafik.
 |---|---|---|
 | Registertitel | identisch mit dem Grafiktitel (`TITLES`) | `FigureSpec.title`, `__init__.py` |
 | Standardsatz | `{code} {titel}`, Reihenfolge G1, G2, P1, P2, P3, P4, P5, G3, X1, G4, G5 | `run.py` (`standard_set`) |
-| Skip-Gründe | G1 `keine erhobene persönliche Nähe`; G2 `kein Wohnort zuordenbar`; P1 `kein Wohnort zuordenbar` bzw. `keine erhobene persönliche Nähe`; P2 `kein Wohnort zuordenbar` bzw. `keine erhobene Kontakthäufigkeit`; P3 `keine erhobenen Kommunikationsformen`; P4 `keine erhobenen Sprachen`; P5 `keine erhobenen Beziehungsfunktionen`; G3 `keine Gruppen erhoben`; X1 `keine Kartengrundlagen übergeben`, `Ortsverzeichnis fehlt (…)`, `Basiskarte fehlt (…)`, `kein Wohnort zuordenbar`; G4 `keine Gruppen erhoben`, `kein Geburtsland erhoben`; G5 wie G4, dazu `kein Kontakt mit Wohnort in Marburg oder Mittelhessen`, `keine Gruppe mit Mitgliedern in Marburg oder Mittelhessen` | `__init__.py`, `birth_country.py`, `run.load_geo` |
+| Skip-Gründe | G1 `keine erhobene persönliche Nähe`; G2 `kein Wohnort zuordenbar`; P1 `kein Wohnort zuordenbar` bzw. `keine erhobene persönliche Nähe`; P2 `kein Wohnort zuordenbar` bzw. `keine erhobene Kontakthäufigkeit`; P3 `keine erhobenen Kommunikationsformen`; P4 `keine erhobenen Sprachen`; P5 `keine erhobenen Beziehungsfunktionen`; G3 `keine Gruppen erhoben`; X1 `keine Kartengrundlagen übergeben`, `Ortsverzeichnis fehlt (…)`, `Basiskarte fehlt (…)`, `kein Wohnort zuordenbar`; G4 `keine Gruppen erhoben`, `kein Geburtsland erhoben`; G5 wie G4, dazu `kein Kontakt mit Wohnort in Marburg oder Mittelhessen und keine Gruppe mit lokalem Begegnungsort`, `keine Gruppe mit Mitgliedern in Marburg oder Mittelhessen` | `__init__.py`, `birth_country.py`, `run.load_geo` |
 | Was G5 auslässt | `details` des G5-Eintrags: `contacts_shown`, `contacts_total`, `not_shown_by_area` (IDs je Wohnortbereich), `unresolved_residence`, `groups_without_local_members`, `groups_partly_shown` (`{gruppe}: {n} von {gesamt}`) | `g5_details`, `birth_country.py`; in `figures_index.json` und `run_record.json`, nicht in der Grafik |
 | Abdeckung der Kontaktpaare | Paare, bestätigt, verneint, unbekannt | nicht mehr in G2/G3; vollständig in `validation_report.md` („Abdeckung der Kontaktpaare“), `validation_report.json` und `run_record.json` (`coverage`) |
 | Dateiname | `{case_code}_{code}_{name}.{ext}`, z. B. `002_test_synthetic_G1_persoenliches_netz.png` | `file_name`, `__init__.py` |
@@ -172,7 +172,7 @@ ermittelt über alle Kontakte des Falls, nicht je Grafik.
 |---|---|---|
 | Titel | `Gruppenstruktur und Zugehörigkeit` | `TITLES["G3"]` |
 | Untertitel | – | – |
-| Gruppenlabel Zeile 1 | `{group_id} · {anzeigename} ({mitglieder})` – z. B. `C02 · Freundeskreis Universität (6)` (fett, Gruppenfarbe) | `group_label_lines`, `networks.py:673`; Anzeigename ohne Testdaten-Zusatz `(fiktiv…)`/`(synthetisch…)`, leer → `ohne Bezeichnung`, über 34 Zeichen gekürzt mit `…` (`display_name`, `networks.py:667-670`) |
+| Gruppenlabel Zeile 1 | `{group_id} · {anzeigename} ({mitglieder})` – z. B. `C02 · Freundeskreis Universität (6)` (fett, Gruppenfarbe); mit erhobenem Begegnungsort zusätzlich ` · Begegnungsort {Ort}` (`meeting_text`, ADR-0031; auch G4/G5) | `group_label_lines`, `networks.py:673`; Anzeigename ohne Testdaten-Zusatz `(fiktiv…)`/`(synthetisch…)`, leer → `ohne Bezeichnung`, über 34 Zeichen gekürzt mit `…` (`display_name`, `networks.py:667-670`) |
 | Gruppenlabel Zeile 2 | fünf Punkte, der erhobene Wert gefüllt; daneben `{wert}` (`1`…`5`, fett) oder Kurzcode `NS`/`KA`/`NA`/`n. e.` (kursiv, grau) | `ordinal_dots`, `belonging_text`; A.6 |
 | Lose Kontakte | `keiner Gruppe zugeordnet, keine bestätigte Verbindung:` (kursiv, grau) + Knoten | `LOOSE_LABEL`, `networks.py:652`; nur bei Bedarf |
 | Legende 1 | `Beziehungstyp` + Einträge | A.4 |
@@ -206,7 +206,8 @@ ermittelt über alle Kontakte des Falls, nicht je Grafik.
 | Gruppenlabel Zeile 1 | `{group_id} · {anzeigename} ({n})` oder, wenn nicht alle Mitglieder lokal wohnen, `({n} von {gesamt})` – z. B. `C04 · Lateinamerikanischer Verein (5 von 7)` | `_label_lines`, `birth_country.py` |
 | Gruppenlabel Zeile 2, lose Kontakte | wie G3 | G3 |
 | Knoten, Legenden | wie G4; die Länderlegende nur mit den lokal dargestellten Ländern | `legend_entries` |
-| Hinweis | `Lokaler Ausschnitt: {n} von {gesamt} Kontakten (Marburg und Mittelhessen).` – z. B. `Lokaler Ausschnitt: 18 von 32 Kontakten (Marburg und Mittelhessen).` | `local_note`, `birth_country.py`; immer |
+| Hinweis | `Lokaler Ausschnitt: {n} von {gesamt} Kontakten (Marburg und Mittelhessen).` – z. B. `Lokaler Ausschnitt: 18 von 32 Kontakten (Marburg und Mittelhessen).`; mit lokalem Begegnungsort einer Gruppe `… (Wohnort in Marburg und Mittelhessen oder Gruppe mit lokalem Begegnungsort).` | `local_note`, `birth_country.py`; immer |
+| Legende (Begegnungsort) | `wohnt außerhalb von Marburg und Mittelhessen (über lokalen Begegnungsort der Gruppe)` mit gestricheltem Ring | nur wenn ein solcher Kontakt gezeigt wird (`OUTSIDE_LABEL`) |
 | Fußzeile | A.3 (alle Kontakte des Falls) | – |
 | Nicht in der Grafik | nicht zuordenbare Wohnorte, nicht dargestellte Gruppen | A.9 („Was G5 auslässt“) |
 
@@ -263,7 +264,7 @@ eine Zeile `Zwischenwert 2,5` (nur wenn vorhanden), P5 die Spalte `Persönlicher
 | Untertitel | – | – |
 | Klammer, Spaltenköpfe | `Marburg und Mittelhessen`; `{bereich}\nn = {n}` | A.7; `{n}` = zuordenbare Kontakte des Bereichs **mit** Angabe zu Kommunikationsformen |
 | Abschnittstitel (grau, fett) | `Persönliche Kommunikation`, `Synchron auf Distanz`, `Asynchron`, `Weitere Formen` | `COMMUNICATION_SECTIONS`, `matrices.py:94` |
-| Zeilen | `Persönlich`, `Videoanruf`, `Telefonat`, `Sprachnachrichten`, `Textnachrichten / Chat`, `Sonstiges` | `codes.COMMUNICATION_FORMS` (`codes.py:85-92`) |
+| Zeilen | `Persönlich`, `Videoanruf`, `Telefonat`, `Sprachnachrichten`, `Textnachrichten / Chat`, bei v1.3 `E-Mail` (unter `Asynchron`), `Sonstiges` – nur belegte Zeilen, ein Abschnitt ohne Zeile entfällt (ADR-0031) | `codes.COMMUNICATION_FORMS`, `COMMUNICATION_FORMS_V1_3` |
 | Zellen | `{anzahl}` (fett; weiß bei Anteil über 60 %); 0 = leere weiße Zelle; Spalte mit `n = 1` neutral grau | `heat_cell`, `heat_matrix` (`base.py:651`) |
 | Zeile fehlender Angaben | `keine Angabe` (kursiv, grau); gestrichelte Zellen mit `{anzahl}` | `base.py:695`; nur bei Bedarf; nie als „nein“ gezählt |
 | Legende | A.8 (vier Einträge) | `HEAT_LEGEND` |
@@ -308,7 +309,7 @@ Kontextbogen, Regeln in [`network-v1.md`](network-v1.md) §6.4.
 |---|---|---|
 | Titel | `Kontextprofil` | `TITLES["A1"]` |
 | Bereichstitel | `A · Herkunft und Migration`, `B · Gegenwärtige Lebenssituation`, `C · Sprachliches Selbstprofil` | `a1` |
-| Zeilen A | `Alter` (`{n} Jahre`), `Aufgewachsen in`, `Herkunft (Land)`, `In Deutschland seit`, `Aufenthaltsdauer`, `Migrationskontext` – je nach Bogenversion | `area_rows` |
+| Zeilen A | `Alter` (`{n} Jahre`), `Geschlecht` (Bogen v1.3 oder mit Wert), `Aufgewachsen in`, `Herkunft (Land)`, `In Deutschland seit`, `Aufenthaltsdauer`, `Migrationskontext` – je nach Bogenversion | `area_rows` |
 | Zeilen B | `Wohnort`, `Am Wohnort seit`, `Tätigkeit`, `Wohnsituation`, `Bezug zu Marburg und Umgebung`, ggf. `Aufenthaltsperspektive` | `area_rows` |
 | Werte | Codes des Bogens als deutsche Bezeichnung (`OPTION_LABELS`), sonst wie erhoben; fehlend `keine Angabe` | `area_rows` |
 | Ergänzungen | `Ergänzungen auf dem Bogen: …` | nur bei `source_note` |

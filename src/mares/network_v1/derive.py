@@ -76,6 +76,7 @@ class Derived:
     residence: dict[str, Residence]
     pairs: dict[tuple[str, str], Pair]
     coverage: Coverage
+    meeting: dict[str, Residence] = field(default_factory=dict)  # area of a group's recorded meeting place (never of members)
 
     @property
     def confirmed_edges(self) -> list[tuple[str, str]]:
@@ -126,4 +127,6 @@ def derive(case: Case) -> Derived:
         without_statement=total - len(pairs),
         conflicts=states.count(CONFLICT),
     )
-    return Derived(residence, pairs, coverage)
+    meeting = {g.id: classify(g.meeting.place, g.meeting.country_iso3, case.places)
+               for g in case.groups if g.meeting is not None and g.meeting.place}
+    return Derived(residence, pairs, coverage, meeting)

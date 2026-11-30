@@ -281,7 +281,7 @@ def test_skip_reasons(tmp_path, ctx):
     for row in read_rows(case, "contacts.csv"):
         edit(case, "contacts.csv", row["contact_id"], "residence_place", "Berlin")
     far = context_of(case)
-    assert g4_missing(far) is None and g5_missing(far) == "kein Kontakt mit Wohnort in Marburg oder Mittelhessen"
+    assert g4_missing(far) is None and g5_missing(far) == "kein Kontakt mit Wohnort in Marburg oder Mittelhessen und keine Gruppe mit lokalem Begegnungsort"
 
 
 def test_g4_and_g5_are_standard_figures_in_graphics(tmp_path):

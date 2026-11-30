@@ -36,7 +36,7 @@ def _area_counts(ctx: Context) -> Counter:
 
 def _area_point_figure(ctx: Context, *, code: str, y_title: str, rows: list, row_of):
     """P1 and P2: area columns, one dot per resolved contact in the row of its answer."""
-    columns = area_columns(ctx.scheme)
+    columns = area_columns(ctx.scheme, set(_area_counts(ctx)))
     keys = [k for k, _ in columns]
     items = [Item(cid, ctx.derived.area(cid), row_of(ctx.case.contact(cid)), ctx.scheme.fill(ctx.case, cid)) for cid in ctx.resolved()]
     if any(i.row == "missing" for i in items):
@@ -91,7 +91,8 @@ def _heat_figure(ctx: Context, *, code: str, sections, values_of, notes: list[st
     height = heat_height(sections, with_missing)
     p = page(ctx, code, main_w=MATRIX_W, main_h=height, legend="bottom", sections=HEAT_LEGEND,
              notes=notes + [ctx.unresolved_note()])
-    heat_matrix(p.main, MATRIX_W, height, area_columns(ctx.scheme), sections, counts, bases, missing, bracket=ctx.scheme.bracket)
+    heat_matrix(p.main, MATRIX_W, height, area_columns(ctx.scheme, set(_area_counts(ctx))), sections, counts, bases, missing,
+                bracket=ctx.scheme.bracket)
     return p.figure
 
 
