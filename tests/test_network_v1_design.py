@@ -218,8 +218,8 @@ def test_every_figure_has_badge_footer_and_at_most_two_notes(ctx):
             figure = spec.draw(ctx)
         texts = [t.get_text() for t in figure.texts]
         assert texts.count("TESTFALL 002* · SYNTHETISCH") == 1, spec.code
-        footer = "MARES · network_v1 · Kontextbogen (vorläufige Felder) · Erhebung 01.01.0000" if spec.code == "K1" else "MARES · network_v1 · 32 Kontakte"
-        assert footer in texts, spec.code  # one footer: no groups, no quality; K1 names the sheet and date, not the contacts
+        footer = "MARES · network_v1 · Kontextbogen (vorläufige Felder) · Erhebung 01.01.0000" if spec.code == "A1" else "MARES · network_v1 · 32 Kontakte"
+        assert footer in texts, spec.code  # one footer: no groups, no quality; A1 names the sheet and date, not the contacts
         assert texts[0] == base.TITLES[spec.code] and not any(t.startswith(spec.code) for t in texts), spec.code  # no code
         assert len(texts) <= 5, spec.code  # title, badge, footer and at most two notes -- no subtitle
         assert not any("Tabelle" in t for t in texts), spec.code  # no method details in titles and notes

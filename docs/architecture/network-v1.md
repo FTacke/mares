@@ -5,8 +5,8 @@ nachgeschärft nach [`ADR-0007`](../decisions/ADR-0007_2026-10-31_netzwerk-v1-g1
 [`ADR-0008`](../decisions/ADR-0008_2026-10-31_netzwerk-v1-g1-sektoren-g3-beschriftung.md), Karte X1 als neunte Standardgrafik seit
 [`ADR-0016`](../decisions/ADR-0016_2026-11-05_netzwerk-v1-x1-kanonisch.md), 2026-11-05; G4 und G5 nach Geburtsland als zehnte und elfte
 seit [`ADR-0022`](../decisions/ADR-0022_2026-11-06_netzwerk-v1-g4-g5-kanonisch.md), 2026-11-06; Instrument v1.2, Modul D und G6 seit
-[`ADR-0029`](../decisions/ADR-0029_2026-11-25_netzwerk-v1-instrument-v1-2-modul-d-und-g6.md), Kontextprofil K1 seit
-[`ADR-0030`](../decisions/ADR-0030_2026-11-25_netzwerk-v1-kontextprofil-k1.md), 2026-11-25); fachlich nicht validiert.** Code:
+[`ADR-0029`](../decisions/ADR-0029_2026-11-25_netzwerk-v1-instrument-v1-2-modul-d-und-g6.md), Kontextprofil A1 seit
+[`ADR-0030`](../decisions/ADR-0030_2026-11-25_netzwerk-v1-kontextprofil-a1.md), 2026-11-25); fachlich nicht validiert.** Code:
 [`src/mares/network_v1/`](../../src/mares/network_v1/__init__.py). Abgrenzung zu v0: [`network-versions.md`](network-versions.md).
 Begründung: [`ADR-0005`](../decisions/ADR-0005_2026-10-31_netzwerk-v0-v1.md), Gestaltung:
 [`ADR-0006`](../decisions/ADR-0006_2026-10-31_netzwerk-v1-gestaltung.md).
@@ -114,7 +114,7 @@ Langformat `field; value; comment`; eine Mehrfachantwort ist **eine Zeile je Ant
 Kontextbogen v1 kommen hinzu: `grew_up_country`, `grew_up_place`, `germany_since`, `residence_country`, `residence_since`,
 `interviewer_note`, `source_note`*. `housing` ist mehrfach zulässig. Listen enthalten nur markierte Optionen; eine nicht
 markierte Option ist keine verneinte Antwort. Werte bleiben, wie erhoben; Skalen des Bogens werden nicht erfunden.
-Kontextdaten gehen nur in das Kontextprofil K1 ein (§6.4), in keine Netzwerkgrafik.
+Kontextdaten gehen nur in das Kontextprofil A1 ein (§6.4), in keine Netzwerkgrafik.
 
 ### 2.7 Instrument v1.2 ([`ADR-0029`](../decisions/ADR-0029_2026-11-25_netzwerk-v1-instrument-v1-2-modul-d-und-g6.md))
 
@@ -260,12 +260,12 @@ Begründung: [`ADR-0018`](../decisions/ADR-0018_2026-11-05_netzwerk-v1-redaktion
 
 ## 6. Die Standardgrafiken ([`figures/`](../../src/mares/network_v1/figures/__init__.py))
 
-Das Kontextprofil K1 (§6.4) und elf Netzwerkgrafiken für jeden Fall, dazu G6 für Fälle mit Modul D (§6.3). Fehlen die Daten einer Grafik, entsteht keine Datei;
+Das Kontextprofil A1 (§6.4) und elf Netzwerkgrafiken für jeden Fall, dazu G6 für Fälle mit Modul D (§6.3). Fehlen die Daten einer Grafik, entsteht keine Datei;
 der Lauf nennt den Grund (`figures_index.json`: `skipped`, bei G6 `not_applicable`). Die Grafikfunktionen lesen
 Skalen, Kategorien, Farben und Bereichsnamen aus einem **Versionsprofil** (`base.Scheme`; für v1 die hier beschriebenen Werte); `network_v0`
 nutzt dieselben Funktionen G1, G2, P1–P5, G3 und X1 mit seinem eigenen Profil ([`network-module.md`](network-module.md) §7.1). Gemeinsame Bausteine: Punktmatrix
 (P1, P2, P5: gleiche Punkt- und Beschriftungsgröße, Kontakte einer Zelle nebeneinander und in Zeilen, nie überlappend) und Heatmap (P3, P4).
-Reihenfolge im Register: K1, G1, G2, P1, P2, P3, P4, P5, G3, X1, G4, G5, G6. Alle sichtbaren Texte der elf Grafiken mit Herkunft und Bedingung:
+Reihenfolge im Register: A1, G1, G2, P1, P2, P3, P4, P5, G3, X1, G4, G5, G6. Alle sichtbaren Texte der elf Grafiken mit Herkunft und Bedingung:
 [`network-v1-visualization-text-inventory.md`](network-v1-visualization-text-inventory.md) (Iststand, Grundlage der redaktionellen Prüfung).
 
 | Code | Datei | Darstellung | Legende |
@@ -282,7 +282,7 @@ Reihenfolge im Register: K1, G1, G2, P1, P2, P3, P4, P5, G3, X1, G4, G5, G6. All
 | G4 | `G4_gruppen_geburtsland` | die Gruppenkarte von G3 unverändert (Kontakte, Gruppen, Verbindungen, Positionen, Umrisse, Beschriftung), Knotenfarbe = Geburtsland, im Knoten A-ID und ISO-Kürzel; Einzelheiten §6.2 | bottom |
 | G5 | `G5_lokale_gruppen_geburtsland` | dieselbe Darstellung für die Kontakte mit Wohnortbereich Marburg (Stadt) oder übriges Mittelhessen (Filter, kein Positionsprinzip), kompakt angeordnet; ein Hinweis „Lokaler Ausschnitt: n von N Kontakten (Marburg und Mittelhessen).“; Einzelheiten §6.2 | bottom |
 
-| K1 | `K1_kontextprofil` | Kontextprofil aus dem Kontextbogen (Herkunft und Migration, Lebenssituation, sprachliches Selbstprofil); keine Netzwerkdaten; Einzelheiten §6.4 | bottom |
+| A1 | `A1_kontextprofil` | Kontextprofil aus dem Kontextbogen (Herkunft und Migration, Lebenssituation, sprachliches Selbstprofil); keine Netzwerkdaten; Einzelheiten §6.4 | bottom |
 | G6 | `G6_lokale_begegnungsraeume` | nur mit Modul D (v1.2): lokale Begegnungsräume als schematische Flächen mit den genannten Kontakten; Einzelheiten §6.3 | bottom |
 
 Ausgelegt und an den Testfällen geprüft für 22 und 32 Kontakte mit 5–6 Gruppen; für 30–40 Kontakte vorgesehen, mit mehr nicht geprüft.
@@ -402,12 +402,12 @@ Code: [`figures/local_contexts.py`](../../src/mares/network_v1/figures/local_con
 - **Hinweis:** „Genannte Kontakte = berichtete Teilnahme; keine Aussage über weitere Teilnehmende oder Bekanntschaften.“
 - **Datei:** `<Fall>/graphics/<Fall>_G6_lokale_begegnungsraeume.{png,svg}`.
 
-### 6.4 K1 – Kontextprofil
+### 6.4 A1 – Kontextprofil
 
 Code: [`figures/context_profile.py`](../../src/mares/network_v1/figures/context_profile.py), Begründung
-[`ADR-0030`](../decisions/ADR-0030_2026-11-25_netzwerk-v1-kontextprofil-k1.md).
+[`ADR-0030`](../decisions/ADR-0030_2026-11-25_netzwerk-v1-kontextprofil-a1.md).
 
-- **Zweck:** das biografische, lebensweltliche und sprachliche Selbstprofil der befragten Person. K1 ergänzt die
+- **Zweck:** das biografische, lebensweltliche und sprachliche Selbstprofil der befragten Person. A1 ergänzt die
   Netzwerkgrafiken und ist selbst keine Netzwerkdarstellung.
 - **Datenquelle:** nur `context.csv` (§2.6). Kontakte, Gruppen, Sprachen der Kontakte, Modul D und Notizen der erhebenden
   Person (`interviewer_note`) gehen nicht ein.
@@ -433,10 +433,10 @@ Code: [`figures/context_profile.py`](../../src/mares/network_v1/figures/context_
   (2020 · 10/2024 · 01.09.2026); nichts wird umcodiert.
 - **Fußzeile:** `MARES · network_v1 · [Netzwerktabelle v1.2 ·] Kontextbogen v1 | Kontextbogen (vorläufige Felder) · Erhebung
   <Datum>`, ohne Zahl der Kontakte.
-- **Bedingung:** K1 entsteht im regulären Lauf, sobald `context.csv` mindestens eine Zeile hat, auch bei unvollständigen
-  Angaben; sonst `skipped` („kein Kontextbogen erfasst“). K1 hängt nicht von Modul D ab.
-  - `network_v0` hat kein Kontextmodell in seiner Grafikstruktur; K1 gehört nicht zu den neun v0-Grafiken.
-- **Datei:** `<Fall>/graphics/<Fall>_K1_kontextprofil.{png,svg}`.
+- **Bedingung:** A1 entsteht im regulären Lauf, sobald `context.csv` mindestens eine Zeile hat, auch bei unvollständigen
+  Angaben; sonst `skipped` („kein Kontextbogen erfasst“). A1 hängt nicht von Modul D ab.
+  - `network_v0` hat kein Kontextmodell in seiner Grafikstruktur; A1 gehört nicht zu den neun v0-Grafiken.
+- **Datei:** `<Fall>/graphics/<Fall>_A1_kontextprofil.{png,svg}`.
 
 ## 7. Testfälle und empirische Fälle
 

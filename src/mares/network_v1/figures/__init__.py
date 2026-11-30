@@ -1,4 +1,4 @@
-"""The fixed set of standard figures of network_v1 -- the context profile K1 (from the context sheet) and the eleven
+"""The fixed set of standard figures of network_v1 -- the context profile A1 (from the context sheet) and the eleven
 network figures for every case, G6 (module D of instrument v1.2) for cases with recorded local encounter spaces; no
 automatic combinations.
 
@@ -18,7 +18,7 @@ from mares.network_v0.figures.style import rc, save_figure
 from ..places import Area
 from .base import TITLES, Context, file_name
 from .birth_country import g4, g4_missing, g5, g5_details, g5_missing
-from .context_profile import k1, k1_missing
+from .context_profile import a1, a1_missing
 from .local_contexts import g6, g6_details, g6_missing
 from .maps import x1
 from .matrices import p1, p2, p3, p4, p5
@@ -54,7 +54,7 @@ def _x1_missing(ctx: Context) -> str | None:
 
 
 FIGURES: tuple[FigureSpec, ...] = (
-    FigureSpec("K1", "kontextprofil", TITLES["K1"], ("Kontextbogen",), k1, k1_missing),  # before the network figures
+    FigureSpec("A1", "kontextprofil", TITLES["A1"], ("Kontextbogen",), a1, a1_missing),  # before the network figures
     FigureSpec("G1", "persoenliches_netz", TITLES["G1"], ("A: Nähe", "A: Beziehungstyp"), g1,
                lambda ctx: _no(ctx, lambda c: c.closeness.recorded, "keine erhobene persönliche Nähe")),
     FigureSpec("G2", "geografisches_netz", TITLES["G2"], ("A: Wohnort, Wohnland", "C: bestätigte Verbindungen"), g2,

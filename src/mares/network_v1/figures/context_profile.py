@@ -1,4 +1,4 @@
-"""K1 -- context profile: what the context sheet says about the interviewed person, next to the network figures.
+"""A1 -- context profile: what the context sheet says about the interviewed person, next to the network figures.
 
 Three areas: A origin and migration, B current living situation, C linguistic self-profile (everyday languages, a matrix
 languages x areas of life, subjective language confidence). Only the context sheet (``context.csv``) is read -- never the
@@ -31,7 +31,7 @@ from .base import (
 from .local_contexts import wrap
 
 CONTEXT_FORM_V1 = "INS-kontextbogen@v1"
-K1_W = 11.5
+A1_W = 11.5
 COL_GAP = 0.5
 LABEL_W = 1.75  # label column of areas A and B
 ROW_H = 0.2
@@ -240,12 +240,12 @@ def _draw_rows(ax, x: float, y: float, rows: list[tuple[str, list[str]]]) -> Non
         y -= max(len(lines), label.count("\n") + 1) * ROW_H + 0.08
 
 
-def k1(ctx: Context):
-    half = (K1_W - COL_GAP) / 2
+def a1(ctx: Context):
+    half = (A1_W - COL_GAP) / 2
     a, b = area_rows(ctx)
     wa, wb = _wrapped_rows(a, half), _wrapped_rows(b, half)
     notes = _values(ctx, "source_note")
-    note_lines = wrap("Ergänzungen auf dem Bogen: " + " · ".join(notes), K1_W, FOOT_PT + 0.5) if notes else []
+    note_lines = wrap("Ergänzungen auf dem Bogen: " + " · ".join(notes), A1_W, FOOT_PT + 0.5) if notes else []
     daily, domains, marked, confidence, rows, names = language_profile(ctx)
     top_h = SECTION_TITLE_H + max(_rows_height(wa), _rows_height(wb)) + len(note_lines) * 0.17 + 0.25
     lang_h = SECTION_TITLE_H + 0.3 + (0.6 + len(rows) * (CELL_H + 0.06) if rows else 0.3)
@@ -260,7 +260,7 @@ def k1(ctx: Context):
         entries.append(("scale", "Sprachsicherheit (Selbsteinschätzung): 1 sehr sicher – 5 sehr unsicher", ("2", 5)))
     if entries:
         sections.append((None, entries))
-    p = page(ctx, "K1", main_w=K1_W, main_h=height, legend="bottom", sections=sections, footer=_footer(ctx))
+    p = page(ctx, "A1", main_w=A1_W, main_h=height, legend="bottom", sections=sections, footer=_footer(ctx))
     ax = p.main
     y = height - 0.02
     ya = _section_title(ax, 0, y, half, "A · Herkunft und Migration")
@@ -271,14 +271,14 @@ def k1(ctx: Context):
     for line in note_lines:
         ax.text(0, yn, line, fontsize=FOOT_PT + 0.5, color=MUTED, ha="left", va="top")
         yn -= 0.17
-    y = _section_title(ax, 0, height - top_h, K1_W, "C · Sprachliches Selbstprofil")
+    y = _section_title(ax, 0, height - top_h, A1_W, "C · Sprachliches Selbstprofil")
     ax.text(0, y, "Alltagssprachen:", fontsize=NOTE_PT + 0.6, color=MUTED, ha="left", va="top")
     ax.text(LANG_LABEL_W, y, " · ".join(daily) if daily else MISSING_LABEL, fontsize=NOTE_PT + 1, ha="left", va="top",
             color=INK if daily else MUTED, fontweight="bold" if daily else "normal", style="normal" if daily else "italic")
     y -= 0.3
     if not rows:
         return p.figure
-    cell_w = min(CELL_W, (K1_W - LANG_LABEL_W - 3.4) / max(len(domains), 1))  # many areas: narrower cells, never off the page
+    cell_w = min(CELL_W, (A1_W - LANG_LABEL_W - 3.4) / max(len(domains), 1))  # many areas: narrower cells, never off the page
     x_conf = LANG_LABEL_W + len(domains) * cell_w + 0.35
     ax.text(0, y - 0.38, "Sprache", fontsize=NOTE_PT + 0.2, color=MUTED, ha="left", va="bottom")
     for i, d in enumerate(domains):
@@ -306,5 +306,5 @@ def k1(ctx: Context):
     return p.figure
 
 
-def k1_missing(ctx: Context) -> str | None:
+def a1_missing(ctx: Context) -> str | None:
     return None if ctx.case.context else "kein Kontextbogen erfasst"

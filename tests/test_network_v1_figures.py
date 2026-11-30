@@ -30,7 +30,7 @@ def ctx(tmp_path_factory):
 
 
 def test_context_profile_eleven_network_figures_and_g6_for_module_d():
-    assert [s.code for s in FIGURES] == ["K1", "G1", "G2", "P1", "P2", "P3", "P4", "P5", "G3", "X1", "G4", "G5", "G6"]
+    assert [s.code for s in FIGURES] == ["A1", "G1", "G2", "P1", "P2", "P3", "P4", "P5", "G3", "X1", "G4", "G5", "G6"]
     assert [s.name for s in FIGURES[-3:]] == ["gruppen_geburtsland", "lokale_gruppen_geburtsland", "lokale_begegnungsraeume"]
     assert [s.code for s in FIGURES if s.absent == "not_applicable"] == ["G6"]
 
@@ -94,7 +94,7 @@ def test_no_labels_of_persons_in_any_figure(tmp_path):
         texts = " ".join(t.get_text() for t in figure.findobj(Text))
         assert "Pseudonym-Xq" not in texts, spec.code
         assert "TESTFALL 002* · SYNTHETISCH" in texts  # case badge on every figure
-        if spec.code == "K1":  # the context profile names sheet versions and date, never the number of contacts
+        if spec.code == "A1":  # the context profile names sheet versions and date, never the number of contacts
             assert "MARES · network_v1 · Kontextbogen" in texts and "Kontakte" not in texts
             continue
         assert "MARES · network_v1 · 32 Kontakte" in texts and "5 Gruppen" not in texts  # the same short footer everywhere
@@ -122,6 +122,6 @@ def test_a_figure_without_data_is_skipped_with_a_reason(tmp_path):
 
 def test_svg_is_optional(ctx, tmp_path):
     render(ctx, tmp_path, ("png", "svg"))
-    assert len(list(tmp_path.glob("*.svg"))) == 12  # K1 and the eleven network figures
+    assert len(list(tmp_path.glob("*.svg"))) == 12  # A1 and the eleven network figures
     with pytest.raises(ValueError):
         render(ctx, tmp_path, ("pdf",))

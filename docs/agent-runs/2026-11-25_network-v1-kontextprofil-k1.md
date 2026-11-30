@@ -50,3 +50,9 @@ rückwirkend für die fünf v1.2-Fälle und alle weiteren Fälle mit Kontextdate
 - Die leere Vorlage des Kontextbogens v1 liegt nicht unter `templates/`. Die Bezeichnungen der Bogencodes sollten an ihr
   geprüft werden, besonders die Optionen, die in den fünf Fällen nicht vorkommen.
 - Die Aufenthaltsperspektive ist vorgesehen (`stay_perspective`), wird aber von keiner vorliegenden Bogenversion erhoben.
+
+## 7. Nachtrag: Umbenennung in A1
+
+Am selben Tag wurde der Code von K1 auf A1 geändert, damit die Dateien bei alphabetischer Sortierung vor den
+Netzwerkgrafiken stehen. Der Inhalt der Grafik blieb gleich. Die zuvor erzeugten K1-Dateien wurden aus den `graphics/`-Ordnern
+in den Run-Ordner verschoben, nicht gelöscht. Oben steht der Stand vor der Umbenennung.

@@ -299,21 +299,21 @@ eine Zeile `Zwischenwert 2,5` (nur wenn vorhanden), P5 die Spalte `Persönlicher
 | Hinweis | `Mehrfachnennungen möglich.` | statisch; `matrices.py:172` |
 | Fußzeile | A.3 | – |
 
-### K1 · Kontextprofil (`k1`, `context_profile.py`; Legende `bottom`)
+### A1 · Kontextprofil (`a1`, `context_profile.py`; Legende `bottom`)
 
-Ergänzt am 2026-11-25 ([`ADR-0030`](../decisions/ADR-0030_2026-11-25_netzwerk-v1-kontextprofil-k1.md)); nur Texte aus dem
+Ergänzt am 2026-11-25 ([`ADR-0030`](../decisions/ADR-0030_2026-11-25_netzwerk-v1-kontextprofil-a1.md)); nur Texte aus dem
 Kontextbogen, Regeln in [`network-v1.md`](network-v1.md) §6.4.
 
 | Element | Aktueller sichtbarer Wortlaut | Herkunft / Bedingung |
 |---|---|---|
-| Titel | `Kontextprofil` | `TITLES["K1"]` |
-| Bereichstitel | `A · Herkunft und Migration`, `B · Gegenwärtige Lebenssituation`, `C · Sprachliches Selbstprofil` | `k1` |
+| Titel | `Kontextprofil` | `TITLES["A1"]` |
+| Bereichstitel | `A · Herkunft und Migration`, `B · Gegenwärtige Lebenssituation`, `C · Sprachliches Selbstprofil` | `a1` |
 | Zeilen A | `Alter` (`{n} Jahre`), `Aufgewachsen in`, `Herkunft (Land)`, `In Deutschland seit`, `Aufenthaltsdauer`, `Migrationskontext` – je nach Bogenversion | `area_rows` |
 | Zeilen B | `Wohnort`, `Am Wohnort seit`, `Tätigkeit`, `Wohnsituation`, `Bezug zu Marburg und Umgebung`, ggf. `Aufenthaltsperspektive` | `area_rows` |
 | Werte | Codes des Bogens als deutsche Bezeichnung (`OPTION_LABELS`), sonst wie erhoben; fehlend `keine Angabe` | `area_rows` |
 | Ergänzungen | `Ergänzungen auf dem Bogen: …` | nur bei `source_note` |
 | Bereich C | `Alltagssprachen:`; Spaltenköpfe `Sprache`, `Familie / Partnerschaft`, `Freundschaften`, `Studium / Arbeit`, `Alltag / Institutionen` (weitere wie erhoben), `Subjektive Sprachsicherheit`; Stufen `sehr sicher` … `sehr unsicher`, `nicht verwendet`, `keine Angabe` | `language_profile`, `confidence_display` |
-| Legende | `Lebensbereich markiert`, `nicht markiert (keine Verneinung)`, bei Skala `Sprachsicherheit (Selbsteinschätzung): 1 sehr sicher – 5 sehr unsicher` | `k1` |
+| Legende | `Lebensbereich markiert`, `nicht markiert (keine Verneinung)`, bei Skala `Sprachsicherheit (Selbsteinschätzung): 1 sehr sicher – 5 sehr unsicher` | `a1` |
 | Fußzeile | `MARES · network_v1 · Netzwerktabelle v1.2 · Kontextbogen v1 · Erhebung 19.11.2026` (Versionsteile nach Fall), **ohne** Kontaktzahl | `_footer` |
 
 ### X1 · Geografische Verteilung des persönlichen Netzwerks (`x1`, `maps.py:694`; Legende `bottom`)

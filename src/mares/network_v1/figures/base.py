@@ -119,7 +119,7 @@ TITLES = {  # the visible title of every figure; the code (G1 ...) stays in regi
     "G4": "Gruppenstruktur nach Geburtsland",
     "G5": "Lokale Gruppenstruktur nach Geburtsland",
     "G6": "Lokale Begegnungsräume und persönliches Netzwerk",
-    "K1": "Kontextprofil",
+    "A1": "Kontextprofil",
 }
 MISSING_LABEL = "keine Angabe"  # a missing answer, in every figure (never counted as 'no')
 BRACKET_LABEL = "Marburg und Mittelhessen"  # above the first two residence areas (G2, P1-P4)
@@ -522,7 +522,7 @@ def page(ctx: Context, code: str, *, main_w: float, main_h: float, legend: str, 
          footer: str | None = None) -> Page:
     """The common page of every figure: title of ``code`` from :data:`TITLES`, badge, main area, legend, notes, footer.
     ``legend`` is ``side`` (right of the main area) or ``bottom`` (below it). ``footer`` replaces the common footer line
-    (K1: no number of contacts, but sheet versions and survey date)."""
+    (A1: no number of contacts, but sheet versions and survey date)."""
     notes = [n for n in notes if n][:2]
     notes_h = len(notes) * NOTE_LINE_H + (0.04 if notes else 0)
     if legend == "side":

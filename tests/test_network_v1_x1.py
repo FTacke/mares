@@ -372,7 +372,7 @@ def test_without_map_sources_x1_is_skipped_with_the_reason(tmp_path):
     result = process_case(roots_for(folders), StorageRef("INTAKE", f"network_v1/pilots/{SYNTHETIC_CODE}"))
     x1_entry = next(f for f in result.figures if f["code"] == "X1")
     assert x1_entry["status"] == "skipped" and x1_entry["reason"].startswith("Basiskarte fehlt (WORKSPACE:")
-    assert not list((case / "graphics").glob("*X1*")) and len(list((case / "graphics").iterdir())) == 11  # K1 + ten network figures
+    assert not list((case / "graphics").glob("*X1*")) and len(list((case / "graphics").iterdir())) == 11  # A1 + ten network figures
     bad = tmp_path / "bad.csv"
     bad.write_text("place;country_iso3;lat;lon;basis\nMarburg;DEU;north;8.77;x\n", encoding="utf-8")
     with pytest.raises(X1Error):

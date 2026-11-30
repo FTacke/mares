@@ -1,4 +1,4 @@
-"""K1 context profile: only the context sheet, version-aware fields and confidence scale, no negatives from empty cells,
+"""A1 context profile: only the context sheet, version-aware fields and confidence scale, no negatives from empty cells,
 automatic drawing or skipping -- on synthetic variants of case 002 (year 0000)."""
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from mares.network_v1.case import read_case
 from mares.network_v1.figures import FIGURES, render
 from mares.network_v1.figures.base import Context, scheme_for
 from mares.network_v1.figures.context_profile import (
-    area_rows, confidence_display, date_text, k1, k1_missing, language_profile,
+    area_rows, confidence_display, date_text, a1, a1_missing, language_profile,
 )
 from mares.network_v1.validate import validate
 from network_v1_fixtures import copy_002, set_metadata, write_rows
@@ -50,17 +50,17 @@ def ctx_of(case):
 
 def texts_of(ctx):
     with rc():
-        return " ".join(t.get_text() for t in k1(ctx).findobj(Text))
+        return " ".join(t.get_text() for t in a1(ctx).findobj(Text))
 
 
-def test_k1_is_registered_first_and_skips_without_context(tmp_path):
-    assert FIGURES[0].code == "K1" and FIGURES[0].absent == "skipped"
+def test_a1_is_registered_first_and_skips_without_context(tmp_path):
+    assert FIGURES[0].code == "A1" and FIGURES[0].absent == "skipped"
     case = copy_002(tmp_path)
     write_rows(case, "context.csv", [], ["field", "value", "comment"])
     entries = render(ctx_of(case), tmp_path / "out")
-    k1_entry = next(e for e in entries if e["code"] == "K1")
-    assert k1_entry["status"] == "skipped" and k1_entry["reason"] == "kein Kontextbogen erfasst"
-    assert not list((tmp_path / "out").glob("*_K1_*"))
+    a1_entry = next(e for e in entries if e["code"] == "A1")
+    assert a1_entry["status"] == "skipped" and a1_entry["reason"] == "kein Kontextbogen erfasst"
+    assert not list((tmp_path / "out").glob("*_A1_*"))
 
 
 def test_form_v1_areas_with_labels_dates_and_multiple_answers(tmp_path):
@@ -110,10 +110,10 @@ def test_provisional_fields_of_earlier_cases_keep_their_text(tmp_path):
     assert confidence_display(ctx, confidence["spanisch"]) == (None, "sehr sicher")
 
 
-def test_k1_shows_only_the_context_sheet(tmp_path):
+def test_a1_shows_only_the_context_sheet(tmp_path):
     ctx = ctx_of(form_v1_case(tmp_path))
     with rc():
-        figure = k1(ctx)
+        figure = a1(ctx)
     texts = " ".join(t.get_text() for t in figure.findobj(Text))
     assert "Kontextprofil" in texts and "Notiz-Xq" not in texts and "Ergänzung Yq" in texts
     assert "Kontakte" not in texts and "A01" not in texts and "C01" not in texts  # no network data
@@ -129,8 +129,8 @@ def test_many_free_areas_stay_on_the_page(tmp_path):
     case = copy_002(tmp_path)
     write_rows(case, "context.csv", [{"field": f, "value": v, "comment": ""} for f, v in rows], ["field", "value", "comment"])
     ctx = ctx_of(case)
-    assert k1_missing(ctx) is None
+    assert a1_missing(ctx) is None
     with rc():
-        figure = k1(ctx)
+        figure = a1(ctx)
     width = figure.axes[0].get_xlim()[1]
     assert all(p.get_x() + p.get_width() <= width for p in figure.axes[0].patches if (p.get_gid() or "").startswith("cell-"))
