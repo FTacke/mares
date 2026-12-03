@@ -803,39 +803,67 @@ def _qa(passed: bool | None, lost: float = 0.0, failures=()):
     return SimpleNamespace(details={"passed": passed, "lost_seconds_studio": lost, "failures": list(failures)})
 
 
-def _ctx(tmp_path: Path, **stages) -> SimpleNamespace:
-    fake_manifest = SimpleNamespace(stages={f"qa_{k}": v for k, v in stages.items()})
+def _loss(severe: bool = False, share: float = 0.005, with_words: int = 3):
+    return SimpleNamespace(status="done", details={"severe": severe, "missing_word_share": share, "findings_with_words": with_words,
+                                                   "words_in_findings": 5, "words_missing_in_findings": 2})
+
+
+def _ctx(tmp_path: Path, loss=None, **stages) -> SimpleNamespace:
+    records = {f"qa_{k}": v for k, v in stages.items()}
+    if loss is not None:
+        records["loss_reuse"] = loss
+    fake_manifest = SimpleNamespace(stages=records)
     return SimpleNamespace(manifest=lambda iid: fake_manifest, folder=lambda iid: tmp_path / iid)
 
 
 @pytest.mark.parametrize(
-    ("stages", "expected"),
+    ("stages", "loss", "expected"),
     [
-        ({"resemble": _qa(True, 0.4), "reuse": _qa(True)}, "resemble"),
-        ({"resemble": _qa(False, failures=["median lag 9 ms"]), "reuse": _qa(True)}, "reuse"),
-        ({"resemble": _qa(False), "reuse": _qa(False)}, "original"),
-        ({"resemble": _qa(True, 5.0), "reuse": _qa(True, 0.5)}, "reuse"),
-        ({"resemble": _qa(True, 5.0), "reuse": _qa(True, 9.0)}, "original"),
-        ({"resemble": _qa(True, 5.0), "reuse": _qa(False)}, "original"),
-        ({"resemble": _qa(True, 3.0)}, "resemble"),  # exactly the limit is not "more than"
-        ({}, "original"),
+        ({"reuse": _qa(True)}, _loss(), "reuse"),                      # RE-USE is the regular listening version
+        ({"reuse": _qa(True, 64.8)}, _loss(), "reuse"),                # the v1 level drop alone no longer decides
+        ({"resemble": _qa(True), "reuse": _qa(True)}, _loss(), "reuse"),  # Resemble is no regular candidate any more
+        ({"resemble": _qa(True)}, None, "original"),
+        ({"reuse": _qa(False, failures=["median lag 9 ms"])}, _loss(), "original"),
+        ({"reuse": _qa(True)}, None, "original"),                       # attenuation check not done yet
+        ({"reuse": _qa(True)}, _loss(severe=True, share=0.04), "original"),
+        ({}, None, "original"),
     ],
 )
-def test_automatic_selection(tmp_path, stages, expected):
-    chosen = pipeline.automatic_selection(_ctx(tmp_path, **stages), "pilot_001")
+def test_automatic_selection(tmp_path, stages, loss, expected):
+    chosen = pipeline.automatic_selection(_ctx(tmp_path, loss=loss, **stages), "pilot_001")
     assert chosen["studio"] == expected
     assert chosen["asr"] == "original" and chosen["decided_by"].startswith("automatic")
     assert chosen["reasons"]
 
 
 def test_automatic_selection_reasons_name_the_failure(tmp_path):
-    chosen = pipeline.automatic_selection(_ctx(tmp_path, resemble=_qa(False, failures=["median lag 9 ms"])), "pilot_001")
-    assert any("resemble: not released (median lag 9 ms)" in r for r in chosen["reasons"])
-    assert any("reuse: not yet checked" in r for r in chosen["reasons"])
+    chosen = pipeline.automatic_selection(_ctx(tmp_path, reuse=_qa(False, failures=["median lag 9 ms"])), "pilot_001")
+    assert any("reuse: not released (median lag 9 ms)" in r for r in chosen["reasons"])
+    assert any("ASR basis: original" in r for r in chosen["reasons"])
+    severe = pipeline.automatic_selection(_ctx(tmp_path, loss=_loss(severe=True, share=0.04), reuse=_qa(True)), "pilot_001")
+    assert any("4.0% of the words" in r for r in severe["reasons"])
+
+
+def test_listener_judgement_of_content_loss_switches_to_the_original(tmp_path):
+    ctx = _ctx(tmp_path, loss=_loss(), reuse=_qa(True))
+    review = tmp_path / "pilot_001" / "qa" / "loss_review.json"
+    review.parent.mkdir(parents=True)
+    findings = [{"id": "reuse@1.00", "judgement": None}, {"id": "reuse@9.00", "judgement": None}]
+    review.write_text(json.dumps({"findings": findings}), encoding="utf-8")
+    chosen = pipeline.automatic_selection(ctx, "pilot_001")
+    assert chosen["studio"] == "reuse" and any("2 finding(s) not yet judged" in r for r in chosen["reasons"])
+    pipeline.set_loss_judgements(ctx, "pilot_001", ["reuse@1.00=background"], by="FT")
+    assert pipeline.automatic_selection(ctx, "pilot_001")["studio"] == "reuse"
+    with pytest.raises(SystemExit):
+        pipeline.set_loss_judgements(ctx, "pilot_001", ["reuse@9.00=maybe"], by="FT")
+    pipeline.set_loss_judgements(ctx, "pilot_001", ["reuse@9.00=content_lost"], by="FT")
+    assert pipeline.automatic_selection(ctx, "pilot_001")["studio"] == "original"
+    saved = json.loads(review.read_text(encoding="utf-8"))
+    assert {f["id"]: f["by"] for f in saved["findings"]} == {"reuse@1.00": "FT", "reuse@9.00": "FT"}
 
 
 def test_set_selection_requires_passed_qa_and_keeps_human_decision(tmp_path):
-    ctx = _ctx(tmp_path, resemble=_qa(False), reuse=_qa(True))
+    ctx = _ctx(tmp_path, loss=_loss(), resemble=_qa(False), reuse=_qa(True))
     with pytest.raises(SystemExit):
         pipeline.set_selection(ctx, "pilot_001", studio="resemble", asr=None, by="person")
     with pytest.raises(SystemExit):
@@ -852,8 +880,8 @@ def test_set_selection_requires_passed_qa_and_keeps_human_decision(tmp_path):
 
 
 def test_selection_automatic_choice_follows_the_evidence(tmp_path):
-    assert pipeline.selection(_ctx(tmp_path, resemble=_qa(True)), "pilot_001")["studio"] == "resemble"
-    assert pipeline.selection(_ctx(tmp_path, resemble=_qa(False)), "pilot_001")["studio"] == "original"
+    assert pipeline.selection(_ctx(tmp_path, loss=_loss(), reuse=_qa(True)), "pilot_001")["studio"] == "reuse"
+    assert pipeline.selection(_ctx(tmp_path, loss=_loss(), reuse=_qa(False)), "pilot_001")["studio"] == "original"
 
 
 def test_relabelling_speakers_changes_only_labels_and_status_without_gpu_inputs():
@@ -877,3 +905,79 @@ def test_relabelling_speakers_changes_only_labels_and_status_without_gpu_inputs(
     txt, md = export.to_txt(again), export.to_markdown(again)
     assert export.consistency(again, txt, md) == []
     assert "INT:" in txt and export.to_txt(doc) != txt
+
+
+# -- speech attenuation (qa v2), v1 reference, speakers CLI -------------------------------------
+
+def _tone(seconds: float, level: float = 0.3) -> np.ndarray:
+    t = np.arange(int(seconds * qa.ANALYSIS_RATE)) / qa.ANALYSIS_RATE
+    return (level * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
+
+
+def _timed_asr(items):
+    return {"audio": {"duration": 10.0}, "segments": [{"start": 0, "end": 10, "text": "", "compression_ratio": 1.0,
+            "words": [{"word": w, "start": s, "end": e, "probability": 0.9} for w, s, e in items]}]}
+
+
+def test_speech_attenuation_finds_the_attenuated_segment_and_the_words_the_candidate_asr_lost():
+    reference = _tone(10.0)
+    candidate = reference.copy()
+    candidate[int(6.0 * qa.ANALYSIS_RATE):int(7.0 * qa.ANALYSIS_RATE)] *= 0.01  # -40 dB in B's short reply
+    diarization = {"exclusive": [(0.0, 5.0, "A"), (6.0, 7.0, "B"), (7.5, 10.0, "A")],
+                   "regular": [(0.0, 5.0, "A"), (6.0, 7.0, "B"), (7.5, 10.0, "A")]}
+    ref_asr = _timed_asr([("uno", 1.0, 1.4), ("dos", 2.0, 2.4), ("sí", 6.2, 6.5), ("claro", 6.5, 6.9), ("tres", 8.0, 8.4)])
+    cand_asr = _timed_asr([("uno", 1.0, 1.4), ("dos", 2.0, 2.4), ("tres", 8.0, 8.4)])
+    result = qa.speech_attenuation(reference, candidate, diarization, ref_asr, cand_asr)
+    assert [(f["cluster"], f["words"], f["missing_in_candidate_asr"]) for f in result["findings"]] == [("B", 2, 2)]
+    assert result["findings"][0]["attenuation_db"] > 30
+    assert result["per_cluster"]["A"]["attenuated_segments"] == 0
+    assert result["words_missing_in_findings"] == 2 and result["missing_word_share"] == 0.4 and result["severe"] is True
+    without = qa.speech_attenuation(reference, candidate, diarization, ref_asr, None)
+    assert without["asr_corroboration"] is False and without["findings"][0]["missing_in_candidate_asr"] is None
+
+
+def test_speech_attenuation_ignores_mastering_alike_and_quiet_passages_without_change():
+    reference = _tone(10.0) * np.linspace(0.2, 1.0, 10 * qa.ANALYSIS_RATE).astype(np.float32)
+    diarization = {"exclusive": [(0.0, 10.0, "A")], "regular": [(0.0, 10.0, "A")]}
+    asr = _timed_asr([("uno", 1.0, 1.4)])
+    assert qa.speech_attenuation(reference, reference * 0.9, diarization, asr, asr)["findings"] == []
+
+
+def test_v1_transcript_is_kept_once_as_reference(tmp_path):
+    folder = tmp_path / "pilot_001"
+    folder.mkdir()
+    (folder / "transcript.json").write_text(json.dumps({"schema": "mares-narrative-transcript/v1"}), encoding="utf-8")
+    (folder / "transcript.txt").write_text("v1 text\n", encoding="utf-8")
+    pipeline.keep_v1_reference(folder)
+    ref = folder / pipeline.REFERENCE_V1
+    assert json.loads((ref / "transcript.json").read_text(encoding="utf-8"))["schema"].endswith("/v1")
+    assert (ref / "transcript.txt").read_text(encoding="utf-8") == "v1 text\n" and not (ref / "player.html").exists()
+    (folder / "transcript.json").write_text(json.dumps({"schema": "mares-narrative-transcript/v2"}), encoding="utf-8")
+    (folder / "transcript.txt").write_text("v2 text\n", encoding="utf-8")
+    pipeline.keep_v1_reference(folder)  # never overwritten
+    assert (ref / "transcript.txt").read_text(encoding="utf-8") == "v1 text\n"
+
+
+def test_speakers_cli_sets_expected_count_merges_and_separates(tmp_path, capsys):
+    from mares.transcription import cli
+
+    folder = tmp_path / "pilot_001"
+    folder.mkdir()
+    doc = {"schema": "mares-narrative-speakers/v2", "expected_speakers": None, "speakers": {
+        "SPEAKER_00": {"label": "INT", "status": "provisional", "basis": "automatic proposal: x", "role": "main"},
+        "SPEAKER_01": {"label": "PILOT_001", "status": "provisional", "basis": "automatic proposal: x", "role": "main"},
+        "SPEAKER_02": {"label": "UNK", "status": "provisional", "basis": "automatic proposal: x", "role": "minor"}}}
+    (folder / "speakers.json").write_text(json.dumps(doc), encoding="utf-8")
+    ctx = SimpleNamespace(folder=lambda iid: tmp_path / iid,
+                          manifest=lambda iid: SimpleNamespace(meta={"interviewee_label": "PILOT_001"}))
+    assert cli._speakers(ctx, "pilot_001", [], False, expected="2", merges=["SPEAKER_02=SPEAKER_00"], by="FT") == 0
+    saved = json.loads((folder / "speakers.json").read_text(encoding="utf-8"))
+    assert saved["expected_speakers"] == 2 and "FT" in saved["expected_speakers_basis"]
+    assert saved["speakers"]["SPEAKER_02"]["merged_into"] == "SPEAKER_00" and saved["speakers"]["SPEAKER_02"]["merge"] == "hand"
+    assert pipeline.manual_cluster_decisions(saved) == {"SPEAKER_02": {"merged_into": "SPEAKER_00"}}
+    assert pipeline.expected_speakers(saved) == 2
+    assert cli._speakers(ctx, "pilot_001", [], False, merges=["SPEAKER_02=SPEAKER_02"]) == 1  # not a main cluster target
+    assert cli._speakers(ctx, "pilot_001", [], False, separate=["SPEAKER_02"], expected="unknown") == 0
+    saved = json.loads((folder / "speakers.json").read_text(encoding="utf-8"))
+    assert pipeline.manual_cluster_decisions(saved) == {"SPEAKER_02": {"separate": True}} and pipeline.expected_speakers(saved) is None
+    assert "changed; run 'render'" in capsys.readouterr().out

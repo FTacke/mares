@@ -4,17 +4,19 @@
    its id. A word whose start lies before the previous timed word (Whisper occasionally emits an
    out-of-order segment) keeps its text but is marked untimed -- the original times stay in the
    ASR file; none are invented.
-2. **Speakers per word** come from WSA1 (:mod:`.attribution`, CORAPAN ``wsa1:95f18969247f78ed``):
-   the exclusive diarization segment under the word's midpoint, overlap marking from the regular
-   segments, and island absorption of at most two words between the same speaker. A word without a
-   segment stays unassigned (``UNK``); nothing is filled in from a neighbour.
-3. **Turns**: a change of (technical) speaker starts a new turn; Whisper segment boundaries do not.
+2. **Speakers per word** come from WSA1 (:mod:`.attribution`, CORAPAN ``wsa1:95f18969247f78ed``) --
+   the exclusive diarization segment under the word's midpoint -- and, since transcript v2, from the
+   speaker-continuity stage on top of it (:mod:`.continuity`, ``mares-sc1``): clusters are grouped
+   into persons, and words WSA1 leaves open or isolates are reconstructed where the evidence allows;
+   the WSA1 result stays on every word.
+3. **Turns**: a change of speaking *person* starts a new turn (v1: of technical speaker);
+   Whisper segment boundaries do not.
    A long contribution is split for reading at a sentence end -- preferably one followed by a
    pause -- and the continuation is marked ``continues: true``, which is not a change of speaker.
-4. **Speaker labels** are proposed (speaking time: most -> interviewee, second -> ``INT``, further
-   voices with a real share -> ``SPK_03``…, tiny clusters -> ``UNK``) and marked *provisional*. A
-   person confirms or corrects them in ``speakers.json``; existing entries there are never
-   overwritten by a new proposal.
+4. **Speaker labels** are proposed per person (speaking time: most -> interviewee, second ->
+   ``INT``, further persons -> ``SPK_03``…; a merged cluster carries its person's label, an unmerged
+   minor cluster ``UNK``) and marked *provisional*. A person confirms or corrects them in
+   ``speakers.json``; what a person set there is never overwritten by a new proposal.
 """
 
 from __future__ import annotations
@@ -24,14 +26,15 @@ from pathlib import Path
 from typing import Any
 
 from . import attribution
-from .transcript import SCHEMA, t
+from .transcript import SCHEMA, SCHEMA_V1, t
 
 STRUCTURE_PARAMS = {
-    "version": "mares-turns/v1",
+    "version": "mares-turns/v2",
     "split_min_words": 60,
     "split_max_seconds": 75.0,
     "split_max_words": 180,
     "split_pause_seconds": 0.35,
+    "split_unpunctuated_pause_seconds": 0.8,
     "long_pause_seconds": 6.0,
     "minor_cluster_share": 0.02,
     "third_speaker_share": 0.05,
@@ -70,6 +73,14 @@ def asr_words(asr: dict[str, Any]) -> list[dict[str, Any]]:
     return words
 
 
+def asr_segment_index(asr: dict[str, Any]) -> list[int]:
+    """The Whisper segment of each word :func:`asr_words` returns (same order, same skipped words)."""
+    out = []
+    for number, segment in enumerate(asr["segments"]):
+        out += [number for w in segment["words"] if w["word"].strip()]
+    return out
+
+
 def attribute_words(words: list[dict[str, Any]], diarization: dict[str, Any]) -> dict[str, int]:
     spans = [(w["start"], w["end"]) if w["timed"] else None for w in words]
     rows = attribution.attribute(spans, diarization["regular"], diarization["exclusive"])
@@ -100,9 +111,10 @@ def _split(group: list[dict[str, Any]], p: dict[str, Any]) -> list[list[dict[str
             sentence = _ends_sentence(prev["text"])
             long_enough = len(current) >= p["split_min_words"]
             too_long = len(current) >= p["split_max_words"] or span >= p["split_max_seconds"]
+            # without punctuation (some ASR output has almost none) a long pause has to do
             if (gap >= p["long_pause_seconds"] and sentence) or (
                 long_enough and sentence and (gap >= p["split_pause_seconds"] or too_long)
-            ):
+            ) or (long_enough and gap >= p["split_unpunctuated_pause_seconds"]) or (too_long and gap >= p["split_pause_seconds"]):
                 parts.append(current)
                 current = []
         current.append(word)
@@ -143,36 +155,88 @@ def speaking_time(diarization: dict[str, Any]) -> dict[str, float]:
     return total
 
 
-def propose_speakers(diarization: dict[str, Any], interviewee: str, p: dict[str, Any] = STRUCTURE_PARAMS) -> dict[str, dict[str, Any]]:
+def propose_speakers(diarization: dict[str, Any], interviewee: str, persons: dict[str, dict[str, Any]] | None = None,
+                     p: dict[str, Any] = STRUCTURE_PARAMS) -> dict[str, dict[str, Any]]:
+    """Automatic label proposal per technical cluster.
+
+    Without ``persons`` (v1): every cluster ranked by its own speaking time. With ``persons`` (from
+    :func:`.continuity.consolidate`): main clusters are ranked by the speaking time of the person
+    (main cluster plus merged ones); merged clusters carry their person's label, minor ones ``UNK``.
+    """
     times = speaking_time(diarization)
     total = sum(times.values()) or 1.0
-    ranked = sorted(times, key=lambda sid: (-times[sid], sid))
     proposal: dict[str, dict[str, Any]] = {}
-    third = 3
+    if persons is None:
+        ranked = sorted(times, key=lambda sid: (-times[sid], sid))
+        third = 3
+        for rank, sid in enumerate(ranked):
+            share = times[sid] / total
+            if rank == 0:
+                label, basis = interviewee, "most speaking time"
+            elif rank == 1 and share >= p["minor_cluster_share"]:
+                label, basis = "INT", "second most speaking time"
+            elif share >= p["third_speaker_share"]:
+                label, basis = f"SPK_{third:02d}", f"further voice with {share:.0%} of speaking time"
+                third += 1
+            else:
+                label, basis = "UNK", f"minor cluster ({share:.1%} of speaking time); possibly not a separate person"
+            proposal[sid] = {"label": label, "status": "provisional", "basis": f"automatic proposal: {basis}",
+                             "speaking_seconds": round(times[sid], 1), "share": round(share, 4)}
+        return proposal
+    person_time: dict[str, float] = {}
+    for sid, entry in persons.items():
+        if entry["person"]:
+            person_time[entry["person"]] = person_time.get(entry["person"], 0.0) + times.get(sid, 0.0)
+    ranked = sorted(person_time, key=lambda sid: (-person_time[sid], sid))
+    labels = {}
     for rank, sid in enumerate(ranked):
-        share = times[sid] / total
-        if rank == 0:
-            label, basis = interviewee, "most speaking time"
-        elif rank == 1 and share >= p["minor_cluster_share"]:
-            label, basis = "INT", "second most speaking time"
-        elif share >= p["third_speaker_share"]:
-            label, basis = f"SPK_{third:02d}", f"further voice with {share:.0%} of speaking time"
-            third += 1
+        share = person_time[sid] / total
+        labels[sid] = (interviewee, "most speaking time") if rank == 0 else ("INT", "second most speaking time") if rank == 1 \
+            else (f"SPK_{rank + 1:02d}", f"further person with {share:.0%} of speaking time")
+    for sid, entry in persons.items():
+        share = times.get(sid, 0.0) / total
+        if entry["role"] == "main":
+            label, basis = labels[sid]
+        elif entry["role"] == "merged":
+            label, basis = labels[entry["person"]][0], f"merged into {entry['person']}: {entry['basis']}"
         else:
-            label, basis = "UNK", f"minor cluster ({share:.1%} of speaking time); possibly not a separate person"
+            label, basis = "UNK", f"minor cluster ({share:.1%} of speaking time), not merged: {entry['basis']}"
         proposal[sid] = {"label": label, "status": "provisional", "basis": f"automatic proposal: {basis}",
-                         "speaking_seconds": round(times[sid], 1), "share": round(share, 4)}
+                         "role": entry["role"], "speaking_seconds": round(times.get(sid, 0.0), 1), "share": round(share, 4)}
+        if entry["role"] == "merged":
+            proposal[sid]["merged_into"] = entry["person"]
+        for key in ("embedding", "nearest_person"):
+            if key in entry:
+                proposal[sid][key] = entry[key]
     return proposal
 
 
+MEASURED = ("speaking_seconds", "share", "role", "merged_into", "embedding", "nearest_person")
+
+
+def _automatic(entry: dict[str, Any]) -> bool:
+    return entry.get("status") != "confirmed" and str(entry.get("basis", "")).startswith("automatic proposal")
+
+
 def merge_speakers(existing: dict[str, Any] | None, proposal: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """Keep every entry a person already made; add proposals only for ids not yet present."""
+    """Keep every label a person set; refresh automatic proposals and the measurements.
+
+    A label stays as it is when it is confirmed or was set by hand (its basis no longer starts with
+    ``automatic proposal``); an automatic proposal is replaced by the current one. Role and merge
+    target always follow the current consolidation (which itself respects hand decisions).
+    """
     speakers = dict((existing or {}).get("speakers", {}))
     for sid, entry in proposal.items():
-        if sid not in speakers:
-            speakers[sid] = entry
-        else:  # refresh the measurements, never the label or status a person set
-            speakers[sid] = {**speakers[sid], "speaking_seconds": entry["speaking_seconds"], "share": entry["share"]}
+        if sid not in speakers or _automatic(speakers[sid]):
+            kept = {k: v for k, v in speakers.get(sid, {}).items() if k == "merge"}
+            speakers[sid] = {**entry, **kept}
+        else:
+            current = {k: v for k, v in speakers[sid].items() if k not in MEASURED}
+            speakers[sid] = {**current, **{k: entry[k] for k in MEASURED if k in entry}}
+    for sid, entry in speakers.items():  # a merged cluster always shows its person's label
+        target = entry.get("merged_into")
+        if entry.get("role") == "merged" and target in speakers:
+            entry["label"] = speakers[target]["label"]
     return speakers
 
 
@@ -184,8 +248,9 @@ def assemble(*, interview_id: str, case_id: str | None, asset_sha256: str, durat
              words: list[dict[str, Any]], turns: list[dict[str, Any]], speakers: dict[str, Any],
              provenance: dict[str, Any], review: str = "unreviewed") -> dict[str, Any]:
     used = {w["speaker"] for w in words if w["speaker"] is not None}
+    schema = SCHEMA if not words or "rule" in words[0] else SCHEMA_V1
     return {
-        "schema": SCHEMA,
+        "schema": schema,
         "interview_id": interview_id,
         "case_id": case_id,
         "language": "es",

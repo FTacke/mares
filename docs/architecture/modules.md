@@ -65,10 +65,11 @@ Vorgesehene Funktionen:
 - pseudonymisierte beziehungsweise anonymisierte Forschungsfassungen;
 - Verknüpfung mit Fall-IDs und gegebenenfalls Kontakten.
 
-**Ist-Stand (v1, 2026-12-03):** [`narratives.md`](narratives.md). Vorhanden sind Intake einer Serie,
-Arbeitsfassungen, zwei Enhancement-Verfahren mit Zeitprüfung, ein gemeinsames Mastering, Whisper-ASR,
-Diarisierung mit Wortzuordnung, Sprecherkürzel, das kanonische Transkript mit TXT/Markdown, ein Offline-Player und
-Hörvergleiche. Weil `PRIMARY` fehlt, arbeitet das Modul in einer Übergangsablage in `INTAKE`
+**Ist-Stand (v1.1, 2026-12-03):** [`narratives.md`](narratives.md). Vorhanden sind Intake einer Serie,
+Arbeitsfassungen, RE-USE-Enhancement mit Zeitprüfung und Sprachabsenkungsprüfung (Resemble als historische Referenz),
+ein gemeinsames Mastering, Whisper-ASR (Original und vergleichend RE-USE), Diarisierung mit Wortzuordnung, die
+Speaker-Continuity-Stufe (`continuity.py`), Sprecherkürzel und erwartete Sprecherzahl, das kanonische Transkript (v2) mit
+TXT/Markdown und Player-Daten, ein universeller Offline-Player sowie Hör- und Prüfseiten (`review.py`). Weil `PRIMARY` fehlt, arbeitet das Modul in einer Übergangsablage in `INTAKE`
 ([ADR-0033](../decisions/ADR-0033_2026-12-03_narrative-interviews-transkription-v1.md)). Noch nicht vorhanden sind
 der Weg über Preservation nach `derived/transcripts`, die Nachbearbeitung mit dokumentierten Korrekturen und die
 pseudonymisierten Fassungen.

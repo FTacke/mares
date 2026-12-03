@@ -32,6 +32,20 @@ Rules:
   -- no invented timestamp.
 * ``continues: true`` marks a turn that only splits a long contribution of the same speaker for
   reading; it is not a change of speaker.
+
+Version 2 (``mares-narrative-transcript/v2``, ADR-0034) adds the speaker-continuity stage
+(:mod:`.continuity`). Turns are unchanged; every word additionally keeps its evidence:
+
+* ``acoustic_speaker`` -- the DiariZen cluster at the word's midpoint (or ``null``),
+* ``wsa1`` / ``wsa1_speaker`` -- the WSA1 decision and the cluster WSA1 assigned (or ``null``),
+* ``rule`` -- the continuity rule that set ``speaker`` (``null`` = acoustic, as WSA1 had it).
+
+``speaker`` is now the *person*, named by the id of its main cluster; ``attribution`` adds
+``reconstructed`` (speaker set from context or partial acoustic evidence, not from the midpoint).
+Every ``speakers`` entry carries ``role`` (``main`` / ``merged`` / ``minor``) and, when merged,
+``merged_into``; only ``main`` clusters appear as speakers of words and turns. ``provenance``
+gains ``continuity`` (method, parameters, expected number of speakers, cluster decisions). Version 1
+documents stay readable (:func:`validate` accepts both).
 """
 
 from __future__ import annotations
@@ -40,12 +54,17 @@ import json
 from pathlib import Path
 from typing import Any
 
-SCHEMA = "mares-narrative-transcript/v1"
+SCHEMA_V1 = "mares-narrative-transcript/v1"
+SCHEMA = "mares-narrative-transcript/v2"
+SCHEMAS = (SCHEMA_V1, SCHEMA)
 TIME_DECIMALS = 3
 
-WORD_FIELDS = {"id", "text", "start", "end", "probability", "speaker", "attribution", "overlap", "timed", "origin", "asr_index"}
+WORD_FIELDS_V1 = {"id", "text", "start", "end", "probability", "speaker", "attribution", "overlap", "timed", "origin", "asr_index"}
+WORD_FIELDS = WORD_FIELDS_V1 | {"acoustic_speaker", "wsa1", "wsa1_speaker", "rule"}
 TURN_FIELDS = {"id", "speaker", "start", "end", "text", "word_ids", "continues", "overlap", "uncertain"}
-ATTRIBUTIONS = {"assigned", "overlap", "unassigned"}
+ATTRIBUTIONS_V1 = {"assigned", "overlap", "unassigned"}
+ATTRIBUTIONS = ATTRIBUTIONS_V1 | {"reconstructed"}
+SPEAKER_ROLES = {"main", "merged", "minor"}
 REVIEW_STATES = {"unreviewed", "in_review", "reviewed"}
 SPEAKER_STATES = {"provisional", "confirmed"}
 
@@ -63,8 +82,8 @@ def t(value: float | None) -> float | None:
 def validate(doc: dict[str, Any]) -> None:
     """Structural and referential checks. Raises :class:`TranscriptError` with every problem found."""
     problems: list[str] = []
-    if doc.get("schema") != SCHEMA:
-        problems.append(f"schema is {doc.get('schema')!r}, expected {SCHEMA!r}")
+    if doc.get("schema") not in SCHEMAS:
+        problems.append(f"schema is {doc.get('schema')!r}, expected one of {SCHEMAS}")
     for key in ("interview_id", "language", "audio", "status", "speakers", "turns", "words", "provenance"):
         if key not in doc:
             problems.append(f"missing key {key!r}")
@@ -80,23 +99,33 @@ def validate(doc: dict[str, Any]) -> None:
     if status.get("speakers") not in SPEAKER_STATES:
         problems.append(f"status.speakers must be one of {sorted(SPEAKER_STATES)}")
 
+    v2 = doc["schema"] == SCHEMA
+    word_fields = WORD_FIELDS if v2 else WORD_FIELDS_V1
+    attributions = ATTRIBUTIONS if v2 else ATTRIBUTIONS_V1
     speakers = doc["speakers"]
     for sid, entry in speakers.items():
         if not isinstance(entry, dict) or not entry.get("label"):
             problems.append(f"speaker {sid}: needs a label")
+        elif v2 and entry.get("role") not in SPEAKER_ROLES:
+            problems.append(f"speaker {sid}: role must be one of {sorted(SPEAKER_ROLES)}")
+        elif v2 and entry.get("role") == "merged" and speakers.get(entry.get("merged_into") or "", {}).get("role") != "main":
+            problems.append(f"speaker {sid}: merged_into must name a main speaker")
+    persons = {sid for sid, e in speakers.items() if not v2 or (isinstance(e, dict) and e.get("role") == "main")}
 
     words: dict[str, dict] = {}
     previous_start = -1.0
     for word in doc["words"]:
-        if set(word) != WORD_FIELDS:
-            problems.append(f"word {word.get('id')}: fields {sorted(set(word) ^ WORD_FIELDS)} differ from the schema")
+        if set(word) != word_fields:
+            problems.append(f"word {word.get('id')}: fields {sorted(set(word) ^ word_fields)} differ from the schema")
             continue
         if word["id"] in words:
             problems.append(f"word {word['id']}: duplicate id")
         words[word["id"]] = word
-        if word["speaker"] is not None and word["speaker"] not in speakers:
+        if word["speaker"] is not None and word["speaker"] not in persons:
             problems.append(f"word {word['id']}: unknown speaker {word['speaker']}")
-        if word["attribution"] not in ATTRIBUTIONS:
+        if v2 and (word["speaker"] is None) != (word["attribution"] == "unassigned"):
+            problems.append(f"word {word['id']}: attribution 'unassigned' exactly when there is no speaker")
+        if word["attribution"] not in attributions:
             problems.append(f"word {word['id']}: attribution {word['attribution']!r}")
         if word["timed"]:
             if word["start"] is None or word["end"] is None or word["end"] < word["start"]:
@@ -119,7 +148,7 @@ def validate(doc: dict[str, Any]) -> None:
         if turn["id"] in turn_ids:
             problems.append(f"turn {turn['id']}: duplicate id")
         turn_ids.add(turn["id"])
-        if turn["speaker"] is not None and turn["speaker"] not in speakers:
+        if turn["speaker"] is not None and turn["speaker"] not in persons:
             problems.append(f"turn {turn['id']}: unknown speaker {turn['speaker']}")
         if not turn["word_ids"]:
             problems.append(f"turn {turn['id']}: has no words")

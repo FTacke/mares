@@ -16,9 +16,18 @@ A window counts as *reliable* when the reference window carries speech-like dyna
 normalised correlation peak is high enough; unreliable windows are reported, not used for the
 verdict. Positive lag = candidate late.
 
-**Signal loss** (:func:`signal_loss`): 50 ms frames where the reference carries a word (Whisper
+**Signal loss** (:func:`signal_loss`, v1): 50 ms frames where the reference carries a word (Whisper
 word times of the original) at a normal level and the candidate is suddenly much quieter than its
-own speech level; runs of at least 0.3 s are listed.
+own speech level; runs of at least 0.3 s are listed. The pilot (ADR-0034) showed this to be of low
+specificity: Whisper stretches word times into pauses, so most flagged frames are background
+between words, which an enhancement is meant to remove; and quiet secondary speech is never
+looked at. It is kept as a level hint only.
+
+**Speech attenuation** (:func:`speech_attenuation`, v2): per diarized speech segment, the level of
+the candidate against the *equally mastered* original (same loudness profile, so only the model's
+effect remains), and the original ASR words in the segment that the candidate's ASR no longer
+contains. Segments attenuated by at least ``min_db`` are *findings*; findings with words are the
+ones a listener has to judge. Only counts and times leave this module.
 """
 
 from __future__ import annotations
@@ -259,3 +268,74 @@ def compare_asr(reference: dict[str, Any], other: dict[str, Any], *, min_run: in
                                         "p95": round(float(np.percentile(deltas_ms, 95)), 1)},
         "note": "diagnostic only: without a human reference transcript this is not a WER of either version",
     }
+
+
+# -- speech attenuation (v2) ---------------------------------------------------------------------
+
+ATTENUATION = {"version": "speech-attenuation/v2", "frame": 0.02, "min_db": 10.0, "min_segment_seconds": 0.1,
+               "severe_missing_word_share": 0.03}
+
+
+def missing_words(reference: dict[str, Any], other: dict[str, Any]) -> list[tuple[float, float, bool]]:
+    """Per normalised word of ``reference``: (start, end, missing in ``other``) by alignment."""
+    a, b = _words(reference), _words(other)
+    matcher = difflib.SequenceMatcher(a=[w["n"] for w in a], b=[w["n"] for w in b], autojunk=False)
+    gone = [False] * len(a)
+    for tag, i1, i2, _j1, _j2 in matcher.get_opcodes():
+        if tag in ("delete", "replace"):
+            for k in range(i1, i2):
+                gone[k] = True
+    return [(w["start"], w["end"], g) for w, g in zip(a, gone)]
+
+
+def speech_attenuation(reference: np.ndarray, candidate: np.ndarray, diarization: dict[str, Any], asr_reference: dict[str, Any],
+                       asr_candidate: dict[str, Any] | None = None, p: dict[str, Any] = ATTENUATION) -> dict[str, Any]:
+    """Diarized segments in which ``candidate`` is much quieter than ``reference`` (both mastered alike)."""
+    ref_db, cand_db = frame_db(reference, ANALYSIS_RATE, p["frame"]), frame_db(candidate, ANALYSIS_RATE, p["frame"])
+    n = min(len(ref_db), len(cand_db))
+    active = np.zeros(n, dtype=np.int16)
+    for start, end, _ in diarization["regular"]:
+        active[int(float(start) / p["frame"]):int(float(end) / p["frame"])] += 1
+    words = missing_words(asr_reference, asr_candidate) if asr_candidate else [
+        (w["start"], w["end"], False) for w in _words(asr_reference)]
+    mids = np.array([(s + e) / 2 for s, e, _ in words]) if words else np.zeros(0)
+    gone = np.array([g for _, _, g in words], dtype=bool)
+    findings, per_cluster = [], {}
+    for start, end, cluster in diarization["exclusive"]:
+        a, b = int(float(start) / p["frame"]), min(int(float(end) / p["frame"]), n)
+        if (b - a) * p["frame"] < p["min_segment_seconds"]:
+            continue
+        r = 10 * np.log10(np.mean(10 ** (ref_db[a:b] / 10)))
+        c = 10 * np.log10(np.mean(10 ** (cand_db[a:b] / 10)))
+        drop = float(r - c)
+        inside = (mids >= start) & (mids < end)
+        n_words, n_gone = int(inside.sum()), int((inside & gone).sum())
+        stats = per_cluster.setdefault(cluster, {"segments": 0, "seconds": 0.0, "attenuated_segments": 0, "attenuated_seconds": 0.0,
+                                                 "words": 0, "words_in_attenuated": 0, "missing_in_attenuated": 0, "drops": []})
+        stats["segments"] += 1
+        stats["seconds"] += float(end) - float(start)
+        stats["words"] += n_words
+        stats["drops"].append(drop)
+        if drop >= p["min_db"]:
+            stats["attenuated_segments"] += 1
+            stats["attenuated_seconds"] += float(end) - float(start)
+            stats["words_in_attenuated"] += n_words
+            stats["missing_in_attenuated"] += n_gone
+            findings.append({"start": round(float(start), 2), "end": round(float(end), 2), "cluster": cluster,
+                             "overlap": bool((active[a:b] > 1).mean() > 0.5), "attenuation_db": round(drop, 1),
+                             "words": n_words, "missing_in_candidate_asr": n_gone if asr_candidate else None})
+    for stats in per_cluster.values():
+        drops = np.array(stats.pop("drops"))
+        stats["attenuation_db_p50_p90"] = [round(float(np.median(drops)), 1), round(float(np.percentile(drops, 90)), 1)]
+        stats["seconds"] = round(stats["seconds"], 1)
+        stats["attenuated_seconds"] = round(stats["attenuated_seconds"], 1)
+    with_words = [f for f in findings if f["words"]]
+    corroborated = sum(f["missing_in_candidate_asr"] or 0 for f in findings)
+    return {
+        "parameters": p, "asr_corroboration": asr_candidate is not None, "per_cluster": per_cluster,
+        "findings": findings, "finding_count": len(findings), "findings_with_words": len(with_words),
+        "words_in_findings": sum(f["words"] for f in findings), "words_missing_in_findings": corroborated,
+        "missing_word_share": round(corroborated / max(len(words), 1), 4),
+        "severe": corroborated / max(len(words), 1) >= p["severe_missing_word_share"],
+    }
+

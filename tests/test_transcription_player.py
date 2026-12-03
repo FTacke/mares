@@ -108,14 +108,15 @@ def embedded_json(page: str) -> str:
 
 def test_top_level_data_shape(doc):
     data = build(doc)
-    assert data["v"] == 1
+    assert data["schema"] == player.PLAYER_SCHEMA == "mares-player-transcript/v1"
     assert data["id"] == "test_001"
     assert data["title"] == "MARES – Entrevista TEST_001"
     assert data["duration"] == 12.5
     assert data["statusText"] == "Transcripción automática no revisada · Hablantes provisionales"
     assert data["audio"] == "audio_playback.mp3"
     assert data["txt"] == TXT
-    assert set(data) == {"v", "id", "title", "duration", "statusText", "footer", "speakers", "turns", "txt", "audio"}
+    assert data["status"] == {"processing": "automatic", "review": "unreviewed", "speakers": "provisional"}
+    assert set(data) == {"schema", "id", "title", "duration", "status", "statusText", "footer", "speakers", "turns", "txt", "audio"}
 
 
 def test_speaker_labels_and_kinds(doc):

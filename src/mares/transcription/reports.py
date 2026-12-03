@@ -73,7 +73,7 @@ def comparison(ctx, iid: str) -> dict[str, Any] | None:
 def qa_summary(ctx, iid: str) -> list[str]:
     folder = ctx.folder(iid)
     lines = []
-    for variant in ("resemble", "reuse", "original"):
+    for variant in ("reuse", "original", "resemble"):
         report = _json(folder / f"qa/timing_{variant}.json")
         if report is None:
             continue
@@ -86,7 +86,7 @@ def qa_summary(ctx, iid: str) -> list[str]:
             f"{variant}: {verdict}; lokale Verschiebung max. {t['windows']['max_abs_lag_ms']} ms "
             f"(Median {t['windows']['median_lag_ms']} ms, {t['windows']['reliable']} Fenster), Chunk-Grenzen max. "
             f"{t['boundaries']['max_abs_lag_ms']} ms; {loud['integrated_lufs']} LUFS, {loud['true_peak_dbtp']} dBTP"
-            + (f"; mögliche Signalverluste {loss} s" if loss is not None else "")
+            + (f"; Pegelabfälle in Wortspannen (Messung v1, geringe Spezifität) {loss} s" if loss is not None else "")
         )
     chosen = _json(folder / "selection.json")
     if chosen:
@@ -132,17 +132,18 @@ def processing_report(ctx) -> str:
         if prep:
             ch = prep.details["channels"]
             lines.append(f"- Modell-Eingabe: {ch['method']} – {ch['reason']}; Messwerte {json.dumps(ch['measurements'], ensure_ascii=False)}")
-        for stage in ("enhance_resemble", "enhance_reuse", "asr_original", "asr_resemble", "diarize"):
+        for stage in ("enhance_reuse", "asr_original", "asr_reuse", "diarize", "enhance_resemble", "asr_resemble"):
             record = m.stages.get(stage)
             if record is None:
-                lines.append(f"- {stage}: nicht gelaufen")
+                if not stage.endswith("resemble"):  # Resemble is a historical reference, no longer run by default
+                    lines.append(f"- {stage}: nicht gelaufen")
                 continue
             d = record.details
             res = d.get("result", {})
             extra = ", ".join(f"{k}={res[k]}" for k in ("gpu_seconds", "decode_seconds", "chunks", "segments", "words", "static_gain") if k in res)
             lines.append(f"- {stage}: {record.status}; Slurm {d.get('slurm', {}).get('job_id')} auf {d.get('gpu') or d.get('device')}; "
                          f"{extra}; Job {d.get('wall_seconds_job')} s")
-        for stage in ("master_resemble", "master_reuse", "master_original"):
+        for stage in ("master_reuse", "master_original", "master_resemble"):
             record = m.stages.get(stage)
             if record:
                 r = record.details["result"]
@@ -154,20 +155,44 @@ def processing_report(ctx) -> str:
             o = asr["original"]
             lines.append(f"- ASR original: {o['segments']} Segmente, {o['words']} Wörter, {o['words_below_p05_share']:.1%} unter p=0,5, "
                          f"längste Folge identischer Segmente {o['longest_identical_segment_run']}, Segmente außer Reihenfolge {o['out_of_order_segments']}")
-            if "original_vs_resemble" in asr:
-                c = asr["original_vs_resemble"]
-                lines.append(f"- ASR original vs. Resemble (diagnostisch): {c['reference_words']} / {c['other_words']} Wörter; "
+            for variant, name in (("reuse", "RE-USE"), ("resemble", "Resemble")):
+                if f"original_vs_{variant}" not in asr:
+                    continue
+                c, v = asr[f"original_vs_{variant}"], asr[variant]
+                lines.append(f"- ASR {name}: {v['segments']} Segmente, {v['words']} Wörter, {v['words_below_p05_share']:.1%} unter p=0,5, "
+                             f"längste Folge identischer Segmente {v['longest_identical_segment_run']}")
+                lines.append(f"- ASR original vs. {name} (diagnostisch, keine WER): {c['reference_words']} / {c['other_words']} Wörter; "
                              f"abweichend {c['difference_share_of_reference']:.1%} der Original-Wörter; Lücken ≥3 Wörter: {c['missing_run_count']}, "
                              f"Zusätze ≥3 Wörter: {c['added_run_count']}; Wortstart-Differenz Median {c['matched_word_start_delta_ms']['median']} ms")
+        loss = m.stages.get("loss_reuse")
+        if loss:
+            d = loss.details
+            lines.append(f"- Sprachabsenkung RE-USE gegen gemastertes Original (v2): {d['findings_with_words']} abgesenkte Sprachsegmente mit "
+                         f"{d['words_in_findings']} Wörtern, davon {d['words_missing_in_findings']} in der RE-USE-ASR fehlend "
+                         f"({d['missing_word_share']:.1%} aller Wörter); {'gravierend' if d['severe'] else 'unter der Schwelle für gravierend'}")
+        review = _json(folder / "qa/loss_review.json")
+        if review:
+            judged = [f for f in review["findings"] if f.get("judgement")]
+            lines.append(f"- Hörurteile zu diesen Befunden: {len(judged)} von {len(review['findings'])}"
+                         + (" – " + ", ".join(f"{k}: {v}" for k, v in sorted(_count(f["judgement"] for f in judged).items())) if judged else " (offen)"))
         tr = m.stages.get("transcript")
         if tr:
             d = tr.details
-            lines.append(f"- Transkript: {d['words']} Wörter, {d['turns']} Turns, WSA1-Entscheidungen {d['decisions']}, "
-                         f"nicht zugeordnet {d['unassigned_share']:.1%}, ohne Zeit {d['untimed_words']}")
+            if "metrics" in d:
+                mt = d["metrics"]
+                lines.append(f"- Transkript (v2, Speaker Continuity mares-sc1, erwartete Sprecher: {d.get('expected_speakers') or 'unbekannt'}): "
+                             f"{d['words']} Wörter, {d['turns']} Turns, {mt['contributions']} Beiträge, {mt['one_word_contributions']} Ein-Wort-Beiträge, "
+                             f"{mt['unk_contributions']} UNK-Beiträge; ursprünglich ohne Sprecher {mt['originally_unassigned_share']:.1%}, "
+                             f"rekonstruiert {mt['reconstructed_share']:.1%}, weiterhin ohne Sprecher {mt['unresolved_share']:.1%}; Regeln {d['rules']}")
+            else:
+                lines.append(f"- Transkript: {d['words']} Wörter, {d['turns']} Turns, WSA1-Entscheidungen {d.get('decisions')}, "
+                             f"nicht zugeordnet {d['unassigned_share']:.1%}, ohne Zeit {d['untimed_words']}")
         spk = _json(folder / "speakers.json")
         if spk:
             lines.append("- Sprecher (vorläufig, solange nicht bestätigt): " + "; ".join(
-                f"{sid} → {e['label']} ({e['status']}, {e.get('share', 0):.1%})" for sid, e in sorted(spk["speakers"].items())))
+                f"{sid} → {e['label']} ({e['status']}, {e.get('role', 'main')}"
+                + (f" in {e['merged_into']}" if e.get("merged_into") else "") + f", {e.get('share', 0):.1%})"
+                for sid, e in sorted(spk["speakers"].items())))
         pb = m.stages.get("playback")
         if pb:
             lines.append(f"- Player-Audio: {pb.details['studio']}; MP3 gegen FLAC {pb.details['mp3_vs_flac']}")
@@ -175,14 +200,25 @@ def processing_report(ctx) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def _count(values) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for v in values:
+        out[v] = out.get(v, 0) + 1
+    return out
+
+
 def series_pages(ctx) -> None:
-    interviews = []
+    from . import review
+
     for interview in ctx.intake.interviews:
         speaker_review(ctx, interview.id)
-        entry = comparison(ctx, interview.id)
-        if entry:
-            interviews.append(entry)
-    if interviews:
-        page = listening.build_comparison_page(f"MARES – Comparación de versiones de audio · {ctx.location.series}", interviews)
-        write_text_atomic(ctx.store / "enhancement_comparison.html", page)
+    # The historical four-way enhancement comparison is kept as it is; it is regenerated only while
+    # its clips exist (it is no longer needed for new series: RE-USE is the regular version).
+    if (ctx.store / "enhancement_comparison.html").is_file():
+        interviews = [e for i in ctx.intake.interviews if (e := comparison(ctx, i.id))]
+        if interviews:
+            page = listening.build_comparison_page(f"MARES – Comparación de versiones de audio · {ctx.location.series}", interviews)
+            write_text_atomic(ctx.store / "enhancement_comparison.html", page)
+    review.write_loss_review(ctx)
+    review.write_structure_review(ctx)
     write_text_atomic(ctx.store / "processing_report.md", processing_report(ctx))

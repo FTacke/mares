@@ -66,7 +66,7 @@ src/mares/
   intake/          (geplant) Eingang und Prüfung
   preservation/    (geplant) Erhaltung und Backup
   networks/        Netzwerkpaket-Import, Prüfung, Beziehungen, Auswertung, Grafiken, Kommandozeile
-  transcription/   narrative Interviews: Studio-Hörfassungen, Transkripte, Offline-Player
+  transcription/   narrative Interviews: Studio-Hörfassungen, Transkripte, Speaker Continuity, universeller Player
   exports/         (geplant) versionierte Datensätze
 tests/             Tests des Fundaments; brauchen keinen Root, kein Netz, keine Daten
 config/            Deklaration der Storage-Roots (Namen, keine Pfade)
@@ -150,5 +150,5 @@ abgegrenzter Run:
 3. Register, Intake und Erhaltung implementieren; danach Backup mit Verifikation.
 4. Altbestand kontrolliert importieren ([`docs/plans/legacy-import.md`](docs/plans/legacy-import.md)).
 5. Netzwerk: Import der Excel-Sheets, Ablage in `PRIMARY`, Kennzahlen bei vollständiger Erhebung (CSV-Import, Validierung und Visualisierung gibt es bereits).
-6. Transkription: v1 für narrative Interviews ist vorhanden ([`narratives.md`](docs/architecture/narratives.md));
+6. Transkription: v1.1 für narrative Interviews ist vorhanden ([`narratives.md`](docs/architecture/narratives.md));
    offen sind der Weg über `PRIMARY`, ein Korrekturwerkzeug und Pseudonymisierung.

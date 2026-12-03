@@ -39,19 +39,22 @@ from mares.core.hashing import sha256_file
 from mares.core.ids import new_run_id
 from mares.core.roots import Roots
 
-from . import attribution, audio, export, hpc, layout, master, qa, series, structure
+from . import attribution, audio, continuity, export, hpc, layout, master, qa, series, structure
 from .state import Manifest, digest, utc_now, write_json_atomic, write_text_atomic
 from .transcript import validate
 
-PIPELINE_VERSION = "mares-narratives/v1"
-VARIANTS = ("resemble", "reuse")
-STUDIO_CHOICES = ("resemble", "reuse", "original")
-ASR_CHOICES = ("original", "resemble")
+PIPELINE_VERSION = "mares-narratives/v1.1"
+# RE-USE-laughter + mastering is the regular enhancement (human listening decision, ADR-0034).
+# Resemble Enhance is kept as a historical reference: existing results are still mastered and
+# checked, but new interviews get it only on request (``run --with-resemble``).
+DEFAULT_VARIANTS = ("reuse",)
+VARIANTS = ("reuse", "resemble")
+STUDIO_CHOICES = ("reuse", "original", "resemble")
+ASR_CHOICES = ("original", "reuse", "resemble")
 VARIANT_LABEL = {"resemble": "Resemble Enhance + mastering", "reuse": "RE-USE-laughter + mastering", "original": "Original + mastering"}
 PREPARE_PARAMS = {"version": "prepare/v1", "rates": [48000, 16000], "dead_channel_db": audio.DEAD_CHANNEL_DB,
                   "antiphase_correlation": audio.ANTIPHASE_CORRELATION, "resampler": "soxr precision 28"}
 PLAYBACK_PARAMS = {"version": "playback/v1", "mp3": "libmp3lame CBR 128k mono", "rate": "studio rate"}
-MIN_LOSS_SECONDS_BLOCK = 3.0  # more lost speech than this keeps a variant from being the automatic choice
 
 
 def _script_digest(name: str) -> str:
@@ -62,6 +65,7 @@ GPU_STAGES: dict[str, dict[str, Any]] = {
     "enhance_resemble": {"hpc": "enhance_resemble", "input": "source/mono_48k.flac", "output": "enhancement/raw/resemble.flac"},
     "enhance_reuse": {"hpc": "enhance_reuse", "input": "source/mono_48k.flac", "output": "enhancement/raw/reuse.flac"},
     "asr_original": {"hpc": "asr", "input": "source/mono_16k.flac", "output": "asr/original.json"},
+    "asr_reuse": {"hpc": "asr", "input": "enhancement/reuse_studio_16k.flac", "output": "asr/reuse.json"},
     "asr_resemble": {"hpc": "asr", "input": "enhancement/resemble_studio_16k.flac", "output": "asr/resemble.json"},
     "diarize": {"hpc": "diarize", "input": "source/mono_16k.flac", "output": "diarization/dz2v2.json", "evidence": "diarization/evidence.npz"},
 }
@@ -322,6 +326,26 @@ def master_stage(ctx: Context, iid: str, variant: str, force: bool = False) -> N
     _local(ctx, iid, f"master_{variant}", master.PROFILE, {"source": h}, outputs, work, force)
 
 
+ASR_INPUT_PARAMS = {"version": "asr-input/v1", "resampler": "soxr precision 28", "rate": 16000, "format": "flac s16 mono"}
+
+
+def asr_input_stage(ctx: Context, iid: str, variant: str, force: bool = False) -> None:
+    """16 kHz ASR input from a mastered studio version (Resemble's is still made inside ``master_resemble``)."""
+    m = ctx.manifest(iid)
+    h = _out(m, f"master_{variant}", f"enhancement/{variant}_studio.flac")
+    if h is None:
+        return
+    out = f"enhancement/{variant}_studio_16k.flac"
+
+    def work(folder: Path) -> dict[str, Any]:
+        audio.run([audio.tool("ffmpeg"), "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", str(folder / f"enhancement/{variant}_studio.flac"),
+                   "-af", "aresample=resampler=soxr:precision=28", "-ar", "16000", "-ac", "1", "-c:a", "flac", "-sample_fmt", "s16",
+                   str(folder / out)])
+        return {"variant": variant}
+
+    _local(ctx, iid, f"asr_input_{variant}", ASR_INPUT_PARAMS, {"studio": h}, [out], work, force)
+
+
 def chunk_boundaries(m: Manifest, variant: str) -> list[float]:
     details = m.stages.get(f"enhance_{variant}")
     if details is None:
@@ -390,21 +414,90 @@ def qa_original_master(ctx: Context, iid: str, force: bool = False) -> None:
 
 def qa_asr_stage(ctx: Context, iid: str, force: bool = False) -> None:
     m = ctx.manifest(iid)
-    a, b = _out(m, "asr_original", "asr/original.json"), _out(m, "asr_resemble", "asr/resemble.json")
+    a = _out(m, "asr_original", "asr/original.json")
     if a is None:
         return
+    others = {v: h for v in ("reuse", "resemble") if (h := _out(m, f"asr_{v}", f"asr/{v}.json")) is not None}
 
     def work(folder: Path) -> dict[str, Any]:
         original = structure.read_json(folder / "asr/original.json")
-        report = {"original": qa.asr_sanity(original)}
-        if b is not None:
-            other = structure.read_json(folder / "asr/resemble.json")
-            report["resemble"] = qa.asr_sanity(other)
-            report["original_vs_resemble"] = qa.compare_asr(original, other)
+        report: dict[str, Any] = {"original": qa.asr_sanity(original)}
+        for variant in others:
+            other = structure.read_json(folder / f"asr/{variant}.json")
+            report[variant] = qa.asr_sanity(other)
+            report[f"original_vs_{variant}"] = qa.compare_asr(original, other)
         write_json_atomic(folder / "qa/asr.json", report)
-        return {"words_original": report["original"]["words"], "words_resemble": report.get("resemble", {}).get("words")}
+        return {f"words_{k}": report[k]["words"] for k in ("original", *others)}
 
-    _local(ctx, iid, "qa_asr", {"version": "qa-asr/v1"}, {"original": a, **({"resemble": b} if b else {})}, ["qa/asr.json"], work, force)
+    _local(ctx, iid, "qa_asr", {"version": "qa-asr/v1"}, {"original": a, **others}, ["qa/asr.json"], work, force)
+
+
+JUDGEMENTS = ("background", "nonlexical", "attenuated_but_intelligible", "content_lost")
+
+
+def loss_review_path(ctx: Context, iid: str) -> Path:
+    return ctx.folder(iid) / "qa" / "loss_review.json"
+
+
+def loss_stage(ctx: Context, iid: str, variant: str = "reuse", force: bool = False) -> None:
+    """Speech attenuation of a studio version against the equally mastered original (qa v2).
+
+    Writes ``qa/loss_<variant>.json`` and keeps ``qa/loss_review.json`` -- the findings with words,
+    each waiting for a listener's judgement (:data:`JUDGEMENTS`). Judgements already made are kept.
+    """
+    m = ctx.manifest(iid)
+    hashes = {"original_studio": _out(m, "master_original", "enhancement/original_studio.flac"),
+              "studio": _out(m, f"master_{variant}", f"enhancement/{variant}_studio.flac"),
+              "diarization": _out(m, "diarize", "diarization/dz2v2.json"), "asr_original": _out(m, "asr_original", "asr/original.json")}
+    if None in hashes.values():
+        return
+    asr_variant = _out(m, f"asr_{variant}", f"asr/{variant}.json")
+    if asr_variant:
+        hashes["asr_variant"] = asr_variant
+    out = f"qa/loss_{variant}.json"
+
+    def work(folder: Path) -> dict[str, Any]:
+        result = qa.speech_attenuation(qa.load_analysis(folder / "enhancement/original_studio.flac"),
+                                       qa.load_analysis(folder / f"enhancement/{variant}_studio.flac"),
+                                       structure.read_json(folder / "diarization/dz2v2.json"), structure.read_json(folder / "asr/original.json"),
+                                       structure.read_json(folder / f"asr/{variant}.json") if asr_variant else None)
+        result["variant"] = variant
+        write_json_atomic(folder / out, result)
+        path = loss_review_path(ctx, iid)
+        review = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {
+            "schema": "mares-loss-review/v1", "interview_id": iid,
+            "note": "Listen to each finding (signal_loss_review.html) and set 'judgement' to one of " + ", ".join(JUDGEMENTS)
+                    + " -- or use: python -m mares.transcription loss <series> <id> --set ID=JUDGEMENT --by NAME",
+            "findings": []}
+        known = {f["id"]: f for f in review["findings"]}
+        for f in result["findings"]:
+            if not f["words"]:
+                continue
+            fid = f"{variant}@{f['start']:.2f}"
+            entry = known.get(fid, {"id": fid, "judgement": None, "by": None, "at": None})
+            entry.update({k: f[k] for k in ("start", "end", "cluster", "overlap", "attenuation_db", "words", "missing_in_candidate_asr")})
+            known[fid] = entry
+        review["findings"] = sorted(known.values(), key=lambda f: f["start"])
+        write_json_atomic(path, review)
+        return {k: result[k] for k in ("finding_count", "findings_with_words", "words_in_findings", "words_missing_in_findings",
+                                       "missing_word_share", "severe", "asr_corroboration")}
+
+    _local(ctx, iid, f"loss_{variant}", qa.ATTENUATION, hashes, [out], work, force)
+
+
+def set_loss_judgements(ctx: Context, iid: str, assignments: list[str], by: str) -> dict[str, Any]:
+    path = loss_review_path(ctx, iid)
+    if not path.is_file():
+        raise SystemExit(f"{iid}: no loss review yet (the loss stage creates it)")
+    review = json.loads(path.read_text(encoding="utf-8"))
+    by_id = {f["id"]: f for f in review["findings"]}
+    for item in assignments:
+        fid, _, judgement = item.partition("=")
+        if fid not in by_id or judgement not in JUDGEMENTS:
+            raise SystemExit(f"--set needs FINDING=JUDGEMENT with a known finding id and one of {JUDGEMENTS}")
+        by_id[fid].update({"judgement": judgement, "by": by, "at": utc_now()})
+    write_json_atomic(path, review)
+    return review
 
 
 # -- selection -----------------------------------------------------------------------------------
@@ -414,29 +507,60 @@ def selection_path(ctx: Context, iid: str) -> Path:
 
 
 def automatic_selection(ctx: Context, iid: str) -> dict[str, Any]:
+    """RE-USE + mastering is the regular listening version (human listening decision, ADR-0034).
+
+    It is used when its time-integrity check passed and no listener confirmed a loss of speech
+    content in it (``loss_review.json``). Possible signal losses found by the level measurement stay
+    *open findings*: they are listed, never silently passed, but they no longer switch the player to
+    the original by themselves (ADR-0034: the measurement flags far more than real content loss).
+    The ASR basis is chosen separately (:data:`ASR_POLICY`).
+    """
     m = ctx.manifest(iid)
     reasons = []
     studio = "original"
-    for variant in VARIANTS:  # resemble first: the confirmed listening baseline
-        record = m.stages.get(f"qa_{variant}")
-        if record is None:
-            reasons.append(f"{variant}: not yet checked")
-            continue
-        passed, lost = record.details.get("passed"), record.details.get("lost_seconds_studio", 0.0)
-        if not passed:
-            reasons.append(f"{variant}: not released ({'; '.join(record.details.get('failures', []))})")
-            continue
-        if lost > MIN_LOSS_SECONDS_BLOCK:
-            reasons.append(f"{variant}: {lost:.1f} s of speech possibly lost against the original -- listen before use")
-            continue
-        studio = variant
-        reasons.append(f"{variant}: time integrity passed, {lost:.1f} s flagged as possible signal loss")
-        break
-    return {
-        "studio": studio, "asr": "original", "decided_by": "automatic (provisional)", "at": utc_now(),
-        "reasons": reasons + ["ASR basis: original -- no human reference transcript exists, the original is the unmodified "
-                              "acoustic evidence and the basis of the diarization; the Resemble ASR is kept for comparison"],
-    }
+    record = m.stages.get("qa_reuse")
+    loss = m.stages.get("loss_reuse")
+    review = loss_review(ctx, iid)
+    if record is None:
+        reasons.append("reuse: not yet checked -- the mastered original plays meanwhile")
+    elif not record.details.get("passed"):
+        reasons.append(f"reuse: not released ({'; '.join(record.details.get('failures', []))}) -- the mastered original plays")
+    elif loss is None or loss.status != "done":
+        reasons.append("reuse: speech-attenuation check not done yet -- the mastered original plays meanwhile")
+    elif review.get("confirmed_content_loss"):
+        reasons.append("reuse: a listener confirmed lost speech content (qa/loss_review.json) -- the mastered original plays")
+    elif loss.details.get("severe"):
+        reasons.append(f"reuse: {loss.details['missing_word_share']:.1%} of the words lie in strongly attenuated speech and are missing "
+                       f"from its ASR (limit {qa.ATTENUATION['severe_missing_word_share']:.0%}) -- the mastered original plays until "
+                       "a listener has judged the findings")
+    else:
+        studio = "reuse"
+        d = loss.details
+        open_findings = review.get("open_findings")
+        reasons.append(f"reuse: time integrity passed; {d['findings_with_words']} attenuated speech segment(s) with "
+                       f"{d['words_in_findings']} word(s), {d['words_missing_in_findings']} of them missing from its ASR "
+                       f"({d['missing_word_share']:.1%})" + (f"; {open_findings} finding(s) not yet judged by a listener" if open_findings else ""))
+    asr, asr_reason = ASR_POLICY(ctx, iid)
+    return {"studio": studio, "asr": asr, "decided_by": "automatic (provisional)", "at": utc_now(), "reasons": reasons + [asr_reason]}
+
+
+def loss_review(ctx: Context, iid: str) -> dict[str, Any]:
+    """Listener judgements of the flagged signal-loss findings (``qa/loss_review.json``), if any."""
+    path = ctx.folder(iid) / "qa" / "loss_review.json"
+    if not path.is_file():
+        return {}
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    findings = doc.get("findings", [])
+    return {"confirmed_content_loss": any(f.get("judgement") == "content_lost" for f in findings),
+            "open_findings": sum(1 for f in findings if not f.get("judgement"))}
+
+
+def _asr_policy(ctx: Context, iid: str) -> tuple[str, str]:
+    return "original", ("ASR basis: original -- the unmodified acoustic evidence, on which the diarization also runs; "
+                        "the RE-USE ASR is kept for comparison (qa/asr.json)")
+
+
+ASR_POLICY: Callable[[Context, str], tuple[str, str]] = _asr_policy
 
 
 def selection(ctx: Context, iid: str) -> dict[str, Any]:
@@ -473,53 +597,106 @@ def set_selection(ctx: Context, iid: str, *, studio: str | None, asr: str | None
 
 # -- transcript, exports, player -----------------------------------------------------------------
 
+SPEAKERS_SCHEMA = "mares-narrative-speakers/v2"
+EXPECTED_CHOICES = (2, 3)
+REFERENCE_V1 = "reference/wsa1-v1"
+
+
+def read_speakers(ctx: Context, iid: str) -> dict[str, Any] | None:
+    path = ctx.folder(iid) / "speakers.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+
+def expected_speakers(doc: dict[str, Any] | None) -> int | None:
+    value = (doc or {}).get("expected_speakers")
+    return value if value in EXPECTED_CHOICES else None
+
+
+def manual_cluster_decisions(doc: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
+    out = {}
+    for sid, entry in ((doc or {}).get("speakers") or {}).items():
+        if entry.get("merge") == "hand" and entry.get("merged_into"):
+            out[sid] = {"merged_into": entry["merged_into"]}
+        elif entry.get("merge") == "hand_separate":
+            out[sid] = {"separate": True}
+    return out
+
+
+def keep_v1_reference(folder: Path) -> None:
+    """Before the first v2 transcript replaces a v1 one, keep the v1 files for comparison (once)."""
+    current = folder / "transcript.json"
+    target = folder / REFERENCE_V1
+    if not current.is_file() or (target / "transcript.json").is_file():
+        return
+    if json.loads(current.read_text(encoding="utf-8")).get("schema") != "mares-narrative-transcript/v1":
+        return
+    target.mkdir(parents=True, exist_ok=True)
+    for name in ("transcript.json", "transcript.txt", "transcript.md", "player.html"):
+        if (folder / name).is_file():
+            shutil.copyfile(folder / name, target / name)
+
+
 def transcript_stage(ctx: Context, iid: str, force: bool = False) -> None:
     m = ctx.manifest(iid)
     chosen = selection(ctx, iid)
     asr_rel = f"asr/{chosen['asr']}.json"
     asr_h = _out(m, f"asr_{chosen['asr']}", asr_rel)
     diar_h = _out(m, "diarize", "diarization/dz2v2.json")
+    evid_h = _out(m, "diarize", "diarization/evidence.npz")
     if None in (asr_h, diar_h):
         return
     folder = ctx.folder(iid)
     diarization = structure.read_json(folder / "diarization/dz2v2.json")
     speakers_file = folder / "speakers.json"
-    existing = json.loads(speakers_file.read_text(encoding="utf-8")) if speakers_file.is_file() else None
-    proposal = structure.propose_speakers(diarization, m.meta["interviewee_label"])
+    existing = read_speakers(ctx, iid)
+    expected = expected_speakers(existing)
+    evidence = dict(np.load(folder / "diarization/evidence.npz")) if evid_h else None
+    persons = continuity.consolidate(diarization, evidence, expected, manual_cluster_decisions(existing))
+    proposal = structure.propose_speakers(diarization, m.meta["interviewee_label"], persons)
     merged = structure.merge_speakers(existing, proposal)
-    speakers_doc = {"schema": "mares-narrative-speakers/v1", "interview_id": iid,
-                    "note": "Edit 'label' (INT, " + m.meta["interviewee_label"] + ", SPK_03, UNK) and set 'status' to 'confirmed'; "
-                            "then run: python -m mares.transcription render <series>",
-                    "speakers": merged}
+    speakers_doc = {
+        "schema": SPEAKERS_SCHEMA, "interview_id": iid,
+        "expected_speakers": expected, "expected_speakers_basis": (existing or {}).get("expected_speakers_basis"),
+        "note": "Edit 'label' (INT, " + m.meta["interviewee_label"] + ", SPK_03, UNK) and set 'status' to 'confirmed' -- or use "
+                "'python -m mares.transcription speakers <series> <id> --set/--merge/--separate/--expected/--confirm'; "
+                "then run: python -m mares.transcription render <series>",
+        "speakers": merged,
+    }
     if existing != speakers_doc:
         write_json_atomic(speakers_file, speakers_doc)
-    params = {"structure": structure.STRUCTURE_PARAMS, "wsa": attribution.Params().id(), "schema": "mares-narrative-transcript/v1", "asr": chosen["asr"]}
-    inputs = {"asr": asr_h, "diarization": diar_h, "speakers": sha256_file(speakers_file)}
+    code = hashlib.sha256(b"".join(Path(mod.__file__).read_bytes() for mod in (attribution, continuity, structure))).hexdigest()[:16]
+    params = {"structure": structure.STRUCTURE_PARAMS, "wsa": attribution.Params().id(), "continuity": continuity.PARAMS,
+              "schema": "mares-narrative-transcript/v2", "asr": chosen["asr"], "code": code}
+    inputs = {"asr": asr_h, "diarization": diar_h, "speakers": sha256_file(speakers_file), **({"evidence": evid_h} if evid_h else {})}
 
     def work(folder: Path) -> dict[str, Any]:
+        keep_v1_reference(folder)
         asr_doc = structure.read_json(folder / asr_rel)
         words = structure.asr_words(asr_doc)
-        decisions = structure.attribute_words(words, diarization)
+        rules = continuity.reconstruct(words, diarization, persons, expected, structure.asr_segment_index(asr_doc))
         turns = structure.build_turns(words)
         mm = ctx.manifest(iid)
         doc = structure.assemble(
             interview_id=iid, case_id=mm.meta.get("case_id"), asset_sha256=mm.meta["asset_sha256"], duration=mm.meta["duration"],
             time_base={"definition": mm.meta["time_base"]["definition"], "unit": "seconds", "resolution": 0.001,
-                       "asr_input": "source/mono_16k.flac" if chosen["asr"] == "original" else "enhancement/resemble_studio_16k.flac"},
+                       "asr_input": GPU_STAGES[f"asr_{chosen['asr']}"]["input"]},
             words=words, turns=turns, speakers=merged,
             provenance={"pipeline": PIPELINE_VERSION, "asr": {"file": asr_rel, "sha256": asr_h, "model": asr_doc["model"], "decode": asr_doc["decode"],
                                                               "versions": asr_doc["versions"]},
                         "diarization": {"file": "diarization/dz2v2.json", "sha256": diar_h, "profile": diarization.get("profile"),
-                                        "pins": diarization.get("pins")},
+                                        "pins": diarization.get("pins"), "evidence_sha256": evid_h},
                         "word_speaker_attribution": {"params_id": attribution.Params().id(), "origin": "CORAPAN WSA1 (port)"},
+                        "continuity": {"method": continuity.METHOD, "params": continuity.PARAMS, "expected_speakers": expected,
+                                       "clusters": persons, "rules": rules, "language_model": None},
                         "structure": structure.STRUCTURE_PARAMS, "speakers_file": {"file": "speakers.json", "sha256": inputs["speakers"]},
                         "selection": {k: chosen[k] for k in ("studio", "asr", "decided_by")}},
         )
         validate(doc)
         write_json_atomic(folder / "transcript.json", doc)
-        return {"words": len(words), "turns": len(turns), "decisions": decisions,
-                "untimed_words": sum(1 for w in words if not w["timed"]),
-                "unassigned_share": round(decisions.get(attribution.UNASSIGNED, 0) / max(len(words), 1), 4)}
+        metrics = continuity.structure_metrics(doc)
+        return {"words": len(words), "turns": len(turns), "rules": rules, "expected_speakers": expected,
+                "untimed_words": sum(1 for w in words if not w["timed"]), "metrics": metrics,
+                "unassigned_share": metrics["unresolved_share"]}
 
     _local(ctx, iid, "transcript", params, inputs, ["transcript.json"], work, force)
 
@@ -553,15 +730,34 @@ def playback_stage(ctx: Context, iid: str, force: bool = False) -> None:
     _local(ctx, iid, "playback", {**PLAYBACK_PARAMS, "studio": chosen["studio"]}, {"studio": h}, ["audio_studio.flac", "audio_playback.mp3"], work, force)
 
 
-def render_stage(ctx: Context, iid: str, force: bool = False) -> None:
+UNIVERSAL_PLAYER = "MARES_Player.html"
+
+
+def universal_player_path(ctx: Context) -> Path:
+    """One data-free player for every series: next to the series folders (``<store>/../MARES_Player.html``)."""
+    return ctx.store.parent / UNIVERSAL_PLAYER
+
+
+def write_universal_player(ctx: Context) -> Path:
+    from . import player
+
+    target = universal_player_path(ctx)
+    page = player.render_universal_player()
+    if not target.is_file() or target.read_text(encoding="utf-8") != page:
+        write_text_atomic(target, page)
+    return target
+
+
+def render_stage(ctx: Context, iid: str, force: bool = False, legacy_player: bool = False) -> None:
     from . import player
 
     m = ctx.manifest(iid)
     t_h = _out(m, "transcript", "transcript.json")
     if t_h is None:
         return
-    template = hashlib.sha256(player.load_template().encode("utf-8")).hexdigest()[:16]
+    template = hashlib.sha256(player.load_template().encode("utf-8")).hexdigest()[:16] if legacy_player else None
     code = hashlib.sha256((Path(export.__file__).read_bytes() + Path(player.__file__).read_bytes())).hexdigest()[:16]
+    outputs = ["transcript.txt", "transcript.md", "transcript.player.json"] + (["player.html"] if legacy_player else [])
 
     def work(folder: Path) -> dict[str, Any]:
         doc = structure.read_json(folder / "transcript.json")
@@ -571,50 +767,61 @@ def render_stage(ctx: Context, iid: str, force: bool = False) -> None:
             raise RuntimeError("TXT/Markdown inconsistent: " + "; ".join(problems[:5]))
         write_text_atomic(folder / "transcript.txt", txt)
         write_text_atomic(folder / "transcript.md", md)
-        player.write_player(folder / "player.html", doc, txt)
-        return {"turns": len(doc["turns"]), "txt_bytes": len(txt.encode("utf-8"))}
+        player.write_player_json(folder / "transcript.player.json", doc, txt)
+        if legacy_player:
+            player.write_player(folder / "player.html", doc, txt)
+        elif (folder / "player.html").is_file():  # an embedded player of an older transcript: kept, not deleted
+            ctx.manifest(iid).set_aside(["player.html"])
+        return {"turns": len(doc["turns"]), "txt_bytes": len(txt.encode("utf-8")), "legacy_player": legacy_player}
 
-    _local(ctx, iid, "render", {"template": template, "code": code}, {"transcript": t_h}, ["transcript.txt", "transcript.md", "player.html"], work, force)
+    _local(ctx, iid, "render", {"template": template, "code": code, "outputs": outputs}, {"transcript": t_h}, outputs, work, force)
 
 
 # -- driver --------------------------------------------------------------------------------------
 
 def local_pass(ctx: Context, iid: str, force: set[str] = frozenset()) -> None:
-    for variant in VARIANTS:
+    for variant in VARIANTS:  # a variant without a model output (e.g. Resemble for new interviews) is skipped
         master_stage(ctx, iid, variant, "master" in force)
     master_stage(ctx, iid, "original", "master" in force)
+    asr_input_stage(ctx, iid, "reuse", "master" in force)
     for variant in VARIANTS:
         qa_stage(ctx, iid, variant, "qa" in force)
     qa_original_master(ctx, iid, "qa" in force)
     qa_asr_stage(ctx, iid, "qa" in force)
+    loss_stage(ctx, iid, "reuse", "qa" in force)
     transcript_stage(ctx, iid, "transcript" in force)
     playback_stage(ctx, iid, "playback" in force)
     render_stage(ctx, iid, "render" in force)
 
 
-def asr_resemble_allowed(ctx: Context, iid: str) -> bool:
-    record = ctx.manifest(iid).stages.get("qa_resemble")
+def asr_variant_allowed(ctx: Context, iid: str, variant: str) -> bool:
+    """A studio version is transcribed only when its time-integrity check passed (same time axis)."""
+    record = ctx.manifest(iid).stages.get(f"qa_{variant}")
     return bool(record and record.details.get("passed"))
 
 
-def run(name: str, *, only: list[str] | None = None, roots: Roots | None = None, force: set[str] = frozenset(), wait: bool = True) -> int:
+def run(name: str, *, only: list[str] | None = None, roots: Roots | None = None, force: set[str] = frozenset(), wait: bool = True,
+        with_resemble: bool = False) -> int:
     ctx = intake(name, roots)
     interviews = ctx.interviews(only)
     for interview in interviews:
         prepare(ctx, interview, "prepare" in force)
     problems = collect_gpu(ctx, wait=wait)
-    first = ["enhance_resemble", "enhance_reuse", "asr_original", "diarize"]
+    first = ["enhance_reuse", "asr_original", "diarize"] + (["enhance_resemble"] if with_resemble else [])
     submit_gpu(ctx, first, interviews, force=bool(force & {"gpu"}))
     problems += collect_gpu(ctx, wait=wait)
     for interview in interviews:
         local_pass(ctx, interview.id, force)
-    allowed = [i for i in interviews if asr_resemble_allowed(ctx, i.id)]
-    for i in interviews:
-        if i not in allowed:
-            checked = ctx.manifest(i.id).stages.get("qa_resemble")
-            why = "failed its time-integrity check" if checked else "is not checked yet (needs asr_original)"
-            say(f"{i.id}: asr_resemble not submitted -- the Resemble version {why}")
-    submit_gpu(ctx, ["asr_resemble"], allowed, force=bool(force & {"gpu"}))
+    second = ["asr_reuse"] + (["asr_resemble"] if with_resemble else [])
+    for stage in second:
+        variant = stage.removeprefix("asr_")
+        allowed = [i for i in interviews if asr_variant_allowed(ctx, i.id, variant)]
+        for i in interviews:
+            if i not in allowed:
+                checked = ctx.manifest(i.id).stages.get(f"qa_{variant}")
+                why = "failed its time-integrity check" if checked else "is not checked yet"
+                say(f"{i.id}: {stage} not submitted -- the {variant} version {why}")
+        submit_gpu(ctx, [stage], allowed, force=bool(force & {"gpu"}))
     problems += collect_gpu(ctx, wait=wait)
     for interview in interviews:
         local_pass(ctx, interview.id, force)
@@ -628,8 +835,8 @@ def run(name: str, *, only: list[str] | None = None, roots: Roots | None = None,
 def status(name: str, roots: Roots | None = None) -> None:
     ctx = Context.open(name, roots)
     say(ctx.location.describe())
-    order = ["prepare", *GPU_STAGES, "master_resemble", "master_reuse", "master_original", "qa_resemble", "qa_reuse",
-             "qa_original", "qa_asr", "transcript", "playback", "render"]
+    order = ["prepare", *GPU_STAGES, "master_reuse", "master_original", "master_resemble", "asr_input_reuse", "qa_reuse",
+             "qa_original", "qa_resemble", "qa_asr", "loss_reuse", "transcript", "playback", "render"]
     for interview in ctx.intake.interviews:
         m = ctx.manifest(interview.id)
         cells = []

@@ -205,7 +205,8 @@ von Hand gepflegte Ortsverzeichnis `network_v1/reference/gazetteer.csv` (Quelle 
 Stelle im `PRIMARY`-Layout wird bei dessen Einrichtung festgelegt.
 
 **Serienablage der narrativen Interviews (Übergang).** Bis `PRIMARY` eingerichtet ist, legt `mares.transcription` je
-Serie `INTAKE:narratives/<Serie>/` an (Arbeitsfassungen, Modellausgaben, Transkripte, Player, Berichte; ADR-0033,
+Serie `INTAKE:narratives/<Serie>/` an (Arbeitsfassungen, Modellausgaben, Transkripte, Player-Daten, Berichte; ADR-0033,
+ADR-0034, dazu der universelle Player `INTAKE:narratives/MARES_Player.html`;
 [`narratives.md`](narratives.md) §1). Die Originale bleiben in `INTAKE:inbox/<Serie>/`. Die Serienablage ist weder
 erhalten noch gesichert; ist `PRIMARY` konfiguriert, verweigert das Modul die Arbeit.
 
