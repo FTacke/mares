@@ -53,3 +53,11 @@ required = false
 authoritative = false
 read_only = true
 purpose = "Provisorischer Altbestand als Quelle eines späteren kontrollierten Imports. Nur lesend."
+
+# Remote-Roots: Speicherbereiche auf einer anderen Maschine, per SSH erreicht. Wert der Variablen:
+# ssh://user@host[:port]/absoluter/pfad[?identity=schluesseldatei] -- nur in .env, nie hier.
+
+[remotes.HPC]
+env = "MARES_HPC_ROOT"
+purpose = "Rechen-Arbeitsbereich auf MaRC3a (Slurm): Modellumgebungen, Gewichte, Job-Verzeichnisse. Regenerierbar, kein Archiv; Forschungsaudio dort nur während der Verarbeitung."
+

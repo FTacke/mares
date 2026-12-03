@@ -25,10 +25,15 @@ Ein Root ist eine **Funktion**, kein Laufwerk und kein Ordnername. Jeder Root ha
 | `BACKUP` | `MARES_BACKUP_ROOT` | nein | unabhängige, separat verifizierte Zweitkopie von `PRIMARY` (§4.2) | Primärquelle, Arbeitsquelle, Fallback |
 | `EXCHANGE` | `MARES_EXCHANGE_ROOT` | nein | kontrollierter Dateiaustausch über Nextbox (§4.3) | Primärarchiv, Backup |
 | `LEGACY_IMPORT` | `MARES_LEGACY_IMPORT_ROOT` | nein | provisorischer Altbestand, **nur lesend**, nur für den Import-Run | Ziel irgendeines Schreibzugriffs |
+| `HPC` *(Remote)* | `MARES_HPC_ROOT` | nein | Rechen-Arbeitsbereich auf MaRC3a: Umgebungen, Modellgewichte, `runs/<RUN-ID>/` mit Arbeitskopien (ADR-0032) | Datenquelle, Archiv, einzige Kopie von irgendetwas |
 
 „Pflicht“ heißt: Code, der den Root braucht, bricht mit einem Fehler ab, der die Variable nennt.
 `PRIMARY` ist Pflicht für jede Arbeit mit echten Daten; Tests und reine Entwicklungsarbeit brauchen
 ihn nicht, weil sie ihn nie anfordern.
+
+**Remote-Roots** stehen in der Deklaration unter `[remotes.<NAME>]`. Ihr Wert ist
+`ssh://<user>@<host>[:<port>]/<absoluter Pfad>[?identity=<Schlüsseldatei>]`; nicht gesetzt oder nicht in dieser Form
+ist ein Fehler, kein Fallback. Zugriff nur über `Roots.remote(name)`; jede übertragene Datei wird per SHA-256 geprüft.
 
 ## 2. Topologie: Soll und Ist (Stand 2026-10-12)
 
@@ -45,6 +50,7 @@ Root in Betrieb genommen wird; ein geplanter Ort wird nie so beschrieben, als ex
 | `BACKUP` | geplant: MARES-Bereich im bestehenden Forschungsbackup auf der externen SSD (`D:\projects\…`) | **nicht angelegt** | nein |
 | `EXCHANGE` | geplant: Ordner `MARES` im synchronisierten Nextbox-Verzeichnis | **nicht angelegt** | nein |
 | `LEGACY_IMPORT` | `C:\dev\mares_provisorisch` | vorhanden, unverändert | nein (bewusst, bis zum Import-Run) |
+| `HPC` | MaRC3a, `$HOME/mares` des Projektkontos (Stand 2026-12-03) | **vorhanden**; Umgebungen, Gewichte, Laufordner | ja (`.env`) |
 
 Was vor der Inbetriebnahme der drei externen Roots zu klären ist:
 [`docs/plans/external-storage-setup.md`](../plans/external-storage-setup.md).
@@ -197,6 +203,11 @@ studentischen Peer-Piloten, [`network-v1.md`](network-v1.md) §7) sowie das
 von Hand gepflegte Ortsverzeichnis `network_v1/reference/gazetteer.csv` (Quelle der Standardgrafik X1, §6.1 dort)
 ([`network-versions.md`](network-versions.md) §2). Sie werden nur als logische Referenz angesprochen; ihr Ziel ist `PRIMARY`, die
 Stelle im `PRIMARY`-Layout wird bei dessen Einrichtung festgelegt.
+
+**Serienablage der narrativen Interviews (Übergang).** Bis `PRIMARY` eingerichtet ist, legt `mares.transcription` je
+Serie `INTAKE:narratives/<Serie>/` an (Arbeitsfassungen, Modellausgaben, Transkripte, Player, Berichte; ADR-0033,
+[`narratives.md`](narratives.md) §1). Die Originale bleiben in `INTAKE:inbox/<Serie>/`. Die Serienablage ist weder
+erhalten noch gesichert; ist `PRIMARY` konfiguriert, verweigert das Modul die Arbeit.
 
 Beide liegen außerhalb jedes Git-Checkouts. `INTAKE` kann die einzige Kopie einer noch nicht
 erhaltenen Datei enthalten und wird deshalb nie automatisch bereinigt.

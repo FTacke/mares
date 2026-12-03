@@ -24,6 +24,9 @@ mares-networks = "mares.networks.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"mares.transcription" = ["templates/*.html", "remote/*.py", "remote/*.sh", "remote/*.md"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]

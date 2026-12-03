@@ -59,7 +59,9 @@ def test_env_example_holds_names_only():
 def test_env_example_lists_exactly_the_declared_variables():
     from mares.core.roots import load_root_specs
 
-    declared = {spec.variable for spec in load_root_specs().values()}
+    from mares.core.roots import load_remote_specs
+
+    declared = {spec.variable for spec in load_root_specs().values()} | {spec.variable for spec in load_remote_specs().values()}
     listed = {
         line.split("=")[0]
         for line in (REPO / ".env.example").read_text(encoding="utf-8").splitlines()

@@ -75,16 +75,68 @@ class RootSpec:
     purpose: str
 
 
-def load_root_specs(path: Path | None = None) -> dict[str, RootSpec]:
-    """Read the declared roots. Anything but the documented shape is an error, not interpreted."""
+@dataclass(frozen=True)
+class RemoteSpec:
+    """A storage area on another machine, reached over SSH (e.g. the HPC work area)."""
+
+    name: str
+    variable: str
+    purpose: str
+
+
+@dataclass(frozen=True)
+class RemoteRoot:
+    """A configured remote root: ``ssh://user@host[:port]/absolute/path[?identity=<key file>]``."""
+
+    name: str
+    user: str
+    host: str
+    port: int
+    path: str
+    identity: str | None
+
+    @property
+    def destination(self) -> str:
+        return f"{self.user}@{self.host}"
+
+    def ssh_options(self) -> list[str]:
+        options = ["-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes"]
+        if self.identity:
+            options += ["-i", os.path.expanduser(self.identity)]
+        return options
+
+
+_REMOTE_VALUE = re.compile(r"ssh://([A-Za-z0-9._-]+)@([A-Za-z0-9.-]+)(?::(\d+))?(/[^?\s]*)(?:\?identity=(\S+))?")
+
+
+def _read_declaration(path: Path | None) -> tuple[Path, dict]:
     path = repo_path("config", "storage_roots.toml") if path is None else Path(path)
     try:
         with open(path, "rb") as handle:
             data = tomllib.load(handle)
     except (OSError, tomllib.TOMLDecodeError) as error:
         raise RootConfigError(f"{path.name}: cannot be read: {error}") from error
-    if data.get("schema") != SCHEMA or set(data) != {"schema", "roots"}:
-        raise RootConfigError(f"{path.name}: expected schema {SCHEMA!r} and a [roots] table only")
+    if data.get("schema") != SCHEMA or not {"schema", "roots"} <= set(data) <= {"schema", "roots", "remotes"}:
+        raise RootConfigError(f"{path.name}: expected schema {SCHEMA!r}, a [roots] table and optionally [remotes]")
+    return path, data
+
+
+def load_remote_specs(path: Path | None = None) -> dict[str, RemoteSpec]:
+    """Declared remote roots (``[remotes.<NAME>]`` with ``env`` and ``purpose``)."""
+    path, data = _read_declaration(path)
+    specs: dict[str, RemoteSpec] = {}
+    for name, fields in data.get("remotes", {}).items():
+        if not ROOT_NAME.fullmatch(name) or not isinstance(fields, dict) or set(fields) != {"env", "purpose"}:
+            raise RootConfigError(f"{path.name}: remote {name!r} must have exactly ['env', 'purpose']")
+        if not isinstance(fields["env"], str) or not _VARIABLE.fullmatch(fields["env"]):
+            raise RootConfigError(f"{path.name}: {name}.env must be a MARES_*_ROOT variable name")
+        specs[name] = RemoteSpec(name, fields["env"], str(fields["purpose"]))
+    return specs
+
+
+def load_root_specs(path: Path | None = None) -> dict[str, RootSpec]:
+    """Read the declared roots. Anything but the documented shape is an error, not interpreted."""
+    path, data = _read_declaration(path)
 
     specs: dict[str, RootSpec] = {}
     for name, fields in data["roots"].items():
@@ -266,3 +318,21 @@ class Roots:
     def resolve(self, ref: StorageRef, *, writable: bool = False) -> Path:
         """The physical path of a logical reference on this machine."""
         return self.require(ref.root, writable=writable).joinpath(*ref.parts)
+
+    def remote(self, name: str, *, config_file: Path | None = None) -> RemoteRoot:
+        """A declared remote root as configured on this machine, or a :class:`RootError`.
+
+        Only the form of the value is checked here; whether the machine answers is the caller's
+        first SSH call. There is no default host and no second candidate.
+        """
+        spec = load_remote_specs(config_file).get(name)
+        if spec is None:
+            raise RootError(name, RootState.NOT_DECLARED, f"{name}: no such remote is declared in config/storage_roots.toml")
+        value = self._env.get(spec.variable, "").strip()
+        if not value:
+            raise RootError(name, RootState.NOT_CONFIGURED, f"{name}: {spec.variable} is not set")
+        match = _REMOTE_VALUE.fullmatch(value)
+        if match is None or match.group(4) in ("/", ""):
+            raise RootError(name, RootState.UNUSABLE, f"{name} ({spec.variable}): expected ssh://user@host[:port]/absolute/path[?identity=keyfile]")
+        user, host, port, path, identity = match.groups()
+        return RemoteRoot(name, user, host, int(port or 22), path.rstrip("/"), identity)

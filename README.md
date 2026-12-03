@@ -14,7 +14,9 @@ gemeinsamen Datenbestand.
 > `network_v1` (neue Netzwerkerhebung: Fallordner, Prüfung, elf Standardgrafiken, zwei Testfälle) und `network_v0` (früheres Design:
 > Import eines CSV-Pakets, Validierung, Beziehungen aus bestätigten Gruppen, beschreibende Auswertung,
 > neunzehn Grafiken in drei Gruppen – `core`, `supplementary`, `diagnostic` – (darunter kraftbasierte Netzwerkdarstellungen ohne und mit Ego, geografische Zonen und Beziehungsnetze, drei analytische Perspektiven P1–P3) in einem einheitlichen, reduzierten Designsystem und eine Kommandozeile, getestet mit synthetischen Daten. **Nicht vorhanden** sind
-> Intake, Erhaltung, Backup-Läufe, der Import der Excel-Sheets, Register und Transkription. Eine erste
+> Intake, Erhaltung, Backup-Läufe, der Import der Excel-Sheets und Register. Seit 2026-12-03 gibt es zusätzlich
+> `mares.transcription` für narrative Interviews ([`narratives.md`](docs/architecture/narratives.md)), vorerst mit einer
+> Übergangsablage in `INTAKE`. Eine erste
 > Datenlieferung (Pilotfall `001-2`) liegt im lokalen Eingang `INTAKE`, ist aber weder nach dem
 > Intake-Vertrag geprüft noch erhalten oder gesichert; der Primärspeicher, das Backup und der
 > Austauschordner sind geplant, aber nicht eingerichtet.
@@ -64,7 +66,7 @@ src/mares/
   intake/          (geplant) Eingang und Prüfung
   preservation/    (geplant) Erhaltung und Backup
   networks/        Netzwerkpaket-Import, Prüfung, Beziehungen, Auswertung, Grafiken, Kommandozeile
-  transcription/   (geplant) Audio und Transkription
+  transcription/   narrative Interviews: Studio-Hörfassungen, Transkripte, Offline-Player
   exports/         (geplant) versionierte Datensätze
 tests/             Tests des Fundaments; brauchen keinen Root, kein Netz, keine Daten
 config/            Deklaration der Storage-Roots (Namen, keine Pfade)
@@ -148,4 +150,5 @@ abgegrenzter Run:
 3. Register, Intake und Erhaltung implementieren; danach Backup mit Verifikation.
 4. Altbestand kontrolliert importieren ([`docs/plans/legacy-import.md`](docs/plans/legacy-import.md)).
 5. Netzwerk: Import der Excel-Sheets, Ablage in `PRIMARY`, Kennzahlen bei vollständiger Erhebung (CSV-Import, Validierung und Visualisierung gibt es bereits).
-6. Transkription, nach geklärter Freigabe der Recheninfrastruktur für personenbezogene Daten.
+6. Transkription: v1 für narrative Interviews ist vorhanden ([`narratives.md`](docs/architecture/narratives.md));
+   offen sind der Weg über `PRIMARY`, ein Korrekturwerkzeug und Pseudonymisierung.

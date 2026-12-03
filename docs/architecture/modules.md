@@ -1,8 +1,8 @@
 # Geplante Module
 
-**Status: Planung, mit einer Ausnahme.** `mares.networks` ist in einer ersten Fassung implementiert
-([`network-module.md`](network-module.md) beschreibt den Ist-Stand); `transcription` und `exports` sind nicht
-implementiert, ihre Pakete enthalten nur ihre Beschreibung. Dieses Dokument legt die Grenzen der Module fest: was
+**Status: Planung, mit zwei Ausnahmen.** `mares.networks` ist in einer ersten Fassung implementiert
+([`network-module.md`](network-module.md) beschreibt den Ist-Stand), ebenso `mares.transcription` für narrative
+Interviews ([`narratives.md`](narratives.md), v1 seit 2026-12-03). `exports` ist nicht implementiert. Dieses Dokument legt die Grenzen der Module fest: was
 hinein- und was herausgeht.
 
 Gemeinsam für alle Module:
@@ -65,15 +65,22 @@ Vorgesehene Funktionen:
 - pseudonymisierte beziehungsweise anonymisierte Forschungsfassungen;
 - Verknüpfung mit Fall-IDs und gegebenenfalls Kontakten.
 
+**Ist-Stand (v1, 2026-12-03):** [`narratives.md`](narratives.md). Vorhanden sind Intake einer Serie,
+Arbeitsfassungen, zwei Enhancement-Verfahren mit Zeitprüfung, ein gemeinsames Mastering, Whisper-ASR,
+Diarisierung mit Wortzuordnung, Sprecherkürzel, das kanonische Transkript mit TXT/Markdown, ein Offline-Player und
+Hörvergleiche. Weil `PRIMARY` fehlt, arbeitet das Modul in einer Übergangsablage in `INTAKE`
+([ADR-0033](../decisions/ADR-0033_2026-12-03_narrative-interviews-transkription-v1.md)). Noch nicht vorhanden sind
+der Weg über Preservation nach `derived/transcripts`, die Nachbearbeitung mit dokumentierten Korrekturen und die
+pseudonymisierten Fassungen.
+
 Datenschutz, verbindlich:
 
 - **Keine Übertragung von Audio oder Transkripten an Cloud-Anbieter oder externe APIs.**
   Transkribiert wird ausschließlich auf eigener beziehungsweise universitärer Infrastruktur.
-- **Vor der ersten produktiven Nutzung von MaRC3a ist gesondert zu prüfen**, ob der Cluster für
-  personenbezogene Forschungsdaten freigegeben ist und unter welchen Auflagen (Speicherorte,
-  Löschfristen, Zugriff). Bis dahin läuft dort nur synthetisches Audio.
-- Der Cluster ist ein weiterer Speicherort mit eigener Rolle (voraussichtlich ein zusätzlicher
-  benannter Root für den Rechen-Arbeitsbereich); er wird nicht durch Pfade im Code angesprochen.
+- MaRC3a ist für personenbezogene MARES-Forschungsdaten freigegeben
+  ([ADR-0032](../decisions/ADR-0032_2026-12-03_marc3a-freigabe-personenbezogene-daten.md)).
+- Der Cluster ist ein eigener Remote-Root `HPC` für den Rechen-Arbeitsbereich ([Storage-Vertrag](storage-contract.md)
+  §1); er wird nicht durch Pfade im Code angesprochen.
 
 ## EXPORTS – `mares.exports`
 
@@ -88,6 +95,6 @@ Auswahlregel galt; die Herkunft jedes Falls bleibt als Attribut erhalten.
 
 ## In diesem Stand nicht vorhanden
 
-Import der Excel-Erhebungssheets, Netzwerkkennzahlen auf vollständiger Grundlage, ASR, HPC-Anbindung,
-Modellinstallation, Register (SQLite), Intake- und Preservation-Automatisierung, Backup-Läufe. (Die
-Kommandozeile gibt es nur für das Netzwerkmodul.)
+Import der Excel-Erhebungssheets, Netzwerkkennzahlen auf vollständiger Grundlage, Register (SQLite), Intake- und
+Preservation-Automatisierung, Backup-Läufe. (Kommandozeilen gibt es für das Netzwerkmodul und für
+`mares.transcription`; ASR, HPC-Anbindung und Modellinstallation gibt es nur dort, für narrative Interviews.)
