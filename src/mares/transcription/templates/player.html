@@ -321,7 +321,7 @@ footer p { margin: .15rem 0; }
     }
     for (var i = 0; i < D.turns.length; i++) {
       var turn = D.turns[i];
-      var sp = D.speakers[turn.sp] || { kind: 'unk', name: turn.sp };
+      var sp = D.speakers[turn.k === null || turn.k === undefined ? 'UNK' : turn.k] || { kind: 'unk', name: turn.sp };   /* data v2: speakers are keyed by person */
       var el = document.createElement('div');
       el.className = 'turn k-' + sp.kind + (turn.c ? ' cont' : '');
       var gut = document.createElement('div');

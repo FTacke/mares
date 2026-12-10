@@ -420,10 +420,11 @@ def test_ambiguous_package_in_a_series_is_listed_but_not_openable(page, tmp_path
     [
         ("{not json", "no es un JSON válido"),
         (json.dumps({"schema": "mares-narrative-transcript/v9"}), "Versión de transcripción no admitida"),
-        (json.dumps({"schema": "mares-player-transcript/v2"}), "Versión de transcripción no admitida"),
+        (json.dumps({"schema": "mares-player-transcript/v9"}), "Versión de transcripción no admitida"),
         (json.dumps({"hello": "world"}), "no es una transcripción de MARES"),
         (json.dumps([1, 2, 3]), "no contiene una transcripción de MARES"),
         (json.dumps({"schema": "mares-player-transcript/v1", "id": "x"}), "no tiene el formato esperado"),
+        (json.dumps({"schema": "mares-player-transcript/v2", "id": "x"}), "no tiene el formato esperado"),
     ],
 )
 @needs_audio

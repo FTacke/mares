@@ -14,12 +14,18 @@ The portable player transcript (``transcript.player.json``, :data:`PLAYER_SCHEMA
 ``<script type="application/json" id="mares-data">`` block and plays the audio file
 ``audio_playback.mp3`` from the same folder. No network access, no external fonts or scripts.
 
-Only what the reader needs goes into the data: the id, a title, the duration, a status line, the
-speaker labels, the turns with their words and times, and the plain-text transcript for download.
-Nothing else from the canonical transcript (provenance, hashes, file names, model information,
-confidence values, technical speaker ids) reaches the data. A word is ``[text, start, end]`` (times
-``null`` for an untimed word) with an optional fourth element ``1``: the speaker of this word was
-reconstructed from context, not assigned acoustically (canonical ``attribution == "reconstructed"``).
+Only what the reader and the editor need goes into the data (v2, ADR-0037): the id, a title, the
+duration, a status line, the speakers (keyed by the neutral technical person id, e.g.
+``SPEAKER_00``, with display label, kind and confirmation), the turns with their words and times,
+the *base digest* that binds corrections to this automatic transcript, the places to review (kind
+and times only) and the plain-text transcript for download. Nothing else from the canonical
+transcript (provenance, hashes of files, file names, model information, confidence values, cluster
+evidence) reaches the data. A word is ``[text, start, end, flags, id]``: times ``null`` for an
+untimed word, ``flags`` the bit marks of :data:`.curation.FLAGS` (1: speaker reconstructed from
+context, 2: speaker set by a person, 4: text changed by a person, 8: inserted by a person, 16:
+inserted by the automatic ASR repair), ``id`` the stable word id. A turn carries ``sp`` (label) and
+``k`` (speaker key, ``null`` for unassigned). Version 1 data (``[text, start, end]`` with an optional
+``1``) stays readable by the player.
 
 The JSON is embedded with ``<``, ``>``, ``&`` and the line separators U+2028/U+2029 written as
 Unicode escape sequences (backslash, ``u``, four hex digits); the script block therefore cannot be closed from inside the data. The page inserts all
@@ -36,12 +42,13 @@ from typing import Any
 
 from .transcript import UNKNOWN_LABEL, TranscriptError, label_of, t
 
-PLAYER_SCHEMA = "mares-player-transcript/v1"
+PLAYER_SCHEMA = "mares-player-transcript/v2"
+PLAYER_SCHEMA_V1 = "mares-player-transcript/v1"
 DEFAULT_AUDIO_NAME = "audio_playback.mp3"
 INTERVIEWER_LABEL = "INT"
 RECONSTRUCTED = "reconstructed"
 
-_PROCESSING = {"automatic": "Transcripción automática"}
+_PROCESSING = {"automatic": "Transcripción automática", "curated": "Transcripción automática con correcciones humanas"}
 _REVIEW = {"unreviewed": "no revisada", "in_review": "en revisión", "reviewed": "revisada"}
 _SPEAKERS = {"provisional": "Hablantes provisionales", "confirmed": "Hablantes confirmados"}
 _FOOTER = {
@@ -80,20 +87,33 @@ def status_text(status: dict[str, Any]) -> str:
     return " · ".join(parts)
 
 
-def build_player_data(doc: dict[str, Any], *, txt: str, audio_name: str = DEFAULT_AUDIO_NAME) -> dict[str, Any]:
-    """Reduce the canonical transcript to the compact data the player needs (see the module docstring)."""
+def build_player_data(doc: dict[str, Any], *, txt: str, audio_name: str = DEFAULT_AUDIO_NAME, base: str | None = None,
+                      review: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """Reduce the canonical transcript to the compact data the player needs (see the module docstring).
+
+    ``base``: digest of the *automatic* transcript the editor binds corrections to (for a curated
+    transcript, the digest of the automatic one it was derived from). ``review``: places to check
+    (times and kinds only, no text).
+    """
+    from . import curation
     if not audio_name or any(ch in audio_name for ch in '/\\:"<>|?*'):
         raise ValueError("audio_name must be a plain file name in the folder of the player")
     interview_id = str(doc["interview_id"])
     interviewee = interview_id.upper()
     words = {word["id"]: word for word in doc["words"]}
 
-    speakers: dict[str, dict[str, str]] = {}
+    model = curation.model_from_transcript(doc)
+    flags = {w["id"]: w["flags"] for w in model["words"]}
+    speakers: dict[str, dict[str, Any]] = {}
+    for key, entry in model["speakers"].items():  # every person, also one without words yet (for the editor)
+        speakers[key] = {"kind": speaker_kind(entry["label"], interviewee), "name": entry["label"],
+                         "confirmed": entry["status"] == "confirmed"}
     turns: list[dict[str, Any]] = []
     for turn in doc["turns"]:
         label = label_of(doc, turn["speaker"])
-        if label not in speakers:
-            speakers[label] = {"kind": speaker_kind(label, interviewee), "name": label}
+        key = turn["speaker"] if turn["speaker"] is not None else "UNK"
+        if key not in speakers:
+            speakers[key] = {"kind": speaker_kind(label, interviewee), "name": label, "confirmed": False}
         packed: list[list[Any]] = []
         for word_id in turn["word_ids"]:
             try:
@@ -104,14 +124,14 @@ def build_player_data(doc: dict[str, Any], *, txt: str, audio_name: str = DEFAUL
                 entry: list[Any] = [word["text"], t(word["start"]), t(word["end"])]
             else:
                 entry = [word["text"], None, None]
-            if word.get("attribution") == RECONSTRUCTED:
-                entry.append(1)
+            entry += [flags[word_id], word_id]
             packed.append(entry)
         turns.append(
             {
                 "s": t(turn["start"]),
                 "e": t(turn["end"]),
                 "sp": label,
+                "k": turn["speaker"],
                 "c": bool(turn["continues"]),
                 "o": bool(turn["overlap"]),
                 "u": bool(turn["uncertain"]),
@@ -128,8 +148,10 @@ def build_player_data(doc: dict[str, Any], *, txt: str, audio_name: str = DEFAUL
         "status": {key: status.get(key) for key in ("processing", "review", "speakers")},
         "statusText": status_text(status),
         "footer": _FOOTER.get(status.get("review"), _FOOTER["unreviewed"]),
+        "base": base or curation.digest(model),
         "speakers": speakers,
         "turns": turns,
+        "review": [{k: r[k] for k in ("id", "kind", "s", "e") if k in r} for r in (review or [])],
         "txt": txt,
         "audio": audio_name,
     }
@@ -140,10 +162,11 @@ def player_json(data: dict[str, Any]) -> str:
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
 
-def write_player_json(path: Path | str, doc: dict[str, Any], txt: str, audio_name: str = DEFAULT_AUDIO_NAME) -> Path:
+def write_player_json(path: Path | str, doc: dict[str, Any], txt: str, audio_name: str = DEFAULT_AUDIO_NAME,
+                      base: str | None = None, review: list[dict[str, Any]] | None = None) -> Path:
     """Write ``transcript.player.json`` for ``doc`` to ``path`` (deterministic, UTF-8, no trailing newline)."""
     target = Path(path)
-    target.write_bytes(player_json(build_player_data(doc, txt=txt, audio_name=audio_name)).encode("utf-8"))
+    target.write_bytes(player_json(build_player_data(doc, txt=txt, audio_name=audio_name, base=base, review=review)).encode("utf-8"))
     return target
 
 

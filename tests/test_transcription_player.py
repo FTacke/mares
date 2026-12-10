@@ -108,7 +108,7 @@ def embedded_json(page: str) -> str:
 
 def test_top_level_data_shape(doc):
     data = build(doc)
-    assert data["schema"] == player.PLAYER_SCHEMA == "mares-player-transcript/v1"
+    assert data["schema"] == player.PLAYER_SCHEMA == "mares-player-transcript/v2"
     assert data["id"] == "test_001"
     assert data["title"] == "MARES – Entrevista TEST_001"
     assert data["duration"] == 12.5
@@ -116,25 +116,29 @@ def test_top_level_data_shape(doc):
     assert data["audio"] == "audio_playback.mp3"
     assert data["txt"] == TXT
     assert data["status"] == {"processing": "automatic", "review": "unreviewed", "speakers": "provisional"}
-    assert set(data) == {"schema", "id", "title", "duration", "status", "statusText", "footer", "speakers", "turns", "txt", "audio"}
+    assert set(data) == {"schema", "id", "title", "duration", "status", "statusText", "footer", "base", "speakers", "turns", "review", "txt", "audio"}
+    assert re.fullmatch(r"[0-9a-f]{64}", data["base"]) and data["review"] == []
 
 
 def test_speaker_labels_and_kinds(doc):
     data = build(doc)
+    # speakers are keyed by the technical person id (v2); the turn carries the label (sp) and the key (k)
     assert data["speakers"] == {
-        "INT": {"kind": "int", "name": "INT"},
-        "TEST_001": {"kind": "main", "name": "TEST_001"},
-        "SPK_03": {"kind": "third", "name": "SPK_03"},
-        "UNK": {"kind": "unk", "name": "UNK"},
+        "SPEAKER_00": {"kind": "main", "name": "TEST_001", "confirmed": False},
+        "SPEAKER_01": {"kind": "int", "name": "INT", "confirmed": False},
+        "SPEAKER_02": {"kind": "third", "name": "SPK_03", "confirmed": False},
+        "UNK": {"kind": "unk", "name": "UNK", "confirmed": False},
     }
     assert [turn["sp"] for turn in data["turns"]] == ["INT", "TEST_001", "TEST_001", "SPK_03", "UNK", "TEST_001"]
+    assert [turn["k"] for turn in data["turns"]] == ["SPEAKER_01", "SPEAKER_00", "SPEAKER_00", "SPEAKER_02", None, "SPEAKER_00"]
     for turn in data["turns"]:
-        assert turn["sp"] in data["speakers"]
+        key = "UNK" if turn["k"] is None else turn["k"]
+        assert data["speakers"][key]["name"] == turn["sp"]
 
 
 def test_turn_flags_and_times(doc):
     turns = build(doc)["turns"]
-    assert set(turns[0]) == {"s", "e", "sp", "c", "o", "u", "w"}
+    assert set(turns[0]) == {"s", "e", "sp", "k", "c", "o", "u", "w"}
     assert (turns[0]["s"], turns[0]["e"]) == (1.0, 2.0)
     assert [turn["c"] for turn in turns] == [False, False, True, False, False, False]
     assert turns[3]["o"] is True and turns[3]["u"] is True
@@ -143,14 +147,15 @@ def test_turn_flags_and_times(doc):
 
 def test_untimed_word_has_null_times(doc):
     words = build(doc)["turns"][1]["w"]
-    assert words == [["Bien,", 3.0, 3.5], ["gracias.", 3.5, 4.2], ["añadida", None, None]]
+    # [text, start, end, flags, id]; make_word marks an untimed word with a non-ASR origin (flag 16)
+    assert words == [["Bien,", 3.0, 3.5, 0, "w000002"], ["gracias.", 3.5, 4.2, 0, "w000003"], ["añadida", None, None, 16, "w000004"]]
 
 
 def test_interviewee_label_is_the_upper_cased_interview_id(doc):
     doc["interview_id"] = "test_002"
     data = build(doc)
     assert data["title"].endswith("TEST_002")
-    assert data["speakers"]["TEST_001"]["kind"] == "third"
+    assert data["speakers"]["SPEAKER_00"]["kind"] == "third"
 
 
 @pytest.mark.parametrize(
@@ -180,9 +185,11 @@ def test_custom_audio_name_and_rejection_of_paths(doc):
 
 def test_no_foreign_content_reaches_the_html(doc):
     page = player.render_player(build(doc))
-    for secret in (SECRET_NAME, SECRET_HASH, SECRET_MODEL, "provenance", "asset_sha256", "SPEAKER_0", "probability",
-                   "asr_index", "attribution", "case_id", "basis", "word_ids", "w000001", "t0001"):
+    for secret in (SECRET_NAME, SECRET_HASH, SECRET_MODEL, "provenance", "asset_sha256", "probability",
+                   "asr_index", "attribution", "case_id", "basis", "word_ids", "t0001"):
         assert secret not in page, secret
+    # speaker keys and word ids are part of the data now (v2: the editor binds corrections to them)
+    assert "SPEAKER_00" in page and "w000001" in page
 
 
 def test_malicious_text_cannot_leave_the_json_block(doc):

@@ -61,9 +61,12 @@ TIME_DECIMALS = 3
 
 WORD_FIELDS_V1 = {"id", "text", "start", "end", "probability", "speaker", "attribution", "overlap", "timed", "origin", "asr_index"}
 WORD_FIELDS = WORD_FIELDS_V1 | {"acoustic_speaker", "wsa1", "wsa1_speaker", "rule"}
+# only in a curated transcript (ADR-0037): ``edited`` (text changed by a person, ``true``) and ``attribution_auto``
+# (the automatic attribution under a manual speaker, kept so the mark "reconstructed" is not lost)
+WORD_FIELDS_CURATED = {"edited", "attribution_auto"}
 TURN_FIELDS = {"id", "speaker", "start", "end", "text", "word_ids", "continues", "overlap", "uncertain"}
 ATTRIBUTIONS_V1 = {"assigned", "overlap", "unassigned"}
-ATTRIBUTIONS = ATTRIBUTIONS_V1 | {"reconstructed"}
+ATTRIBUTIONS = ATTRIBUTIONS_V1 | {"reconstructed", "manual"}  # manual: set by a person (curation, ADR-0037)
 SPEAKER_ROLES = {"main", "merged", "minor"}
 REVIEW_STATES = {"unreviewed", "in_review", "reviewed"}
 SPEAKER_STATES = {"provisional", "confirmed"}
@@ -115,8 +118,8 @@ def validate(doc: dict[str, Any]) -> None:
     words: dict[str, dict] = {}
     previous_start = -1.0
     for word in doc["words"]:
-        if set(word) != word_fields:
-            problems.append(f"word {word.get('id')}: fields {sorted(set(word) ^ word_fields)} differ from the schema")
+        if set(word) - (WORD_FIELDS_CURATED if v2 else set()) != word_fields:
+            problems.append(f"word {word.get('id')}: fields {sorted((set(word) - WORD_FIELDS_CURATED) ^ word_fields)} differ from the schema")
             continue
         if word["id"] in words:
             problems.append(f"word {word['id']}: duplicate id")

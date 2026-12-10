@@ -68,6 +68,8 @@ button, input, select, summary { font: inherit; color: inherit; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.top .chip { margin-left: auto; }
+.top .chip + .sub { margin-left: .75rem; }
 .sub {
   margin: 0 0 0 auto;
   font-size: .82rem;
@@ -256,6 +258,137 @@ p.txt {
 .w.hit-cur { background: #8CC6EA; box-shadow: 0 0 0 2px #8CC6EA; outline: 2px solid var(--accent); outline-offset: 1px; }
 .w.cur, .w.cur:hover { background: var(--word-cur); box-shadow: 0 0 0 2px var(--word-cur); }
 .empty { color: var(--ink2); }
+
+/* ---------- editor mode (hidden unless "Modo edición" is on) ---------- */
+.btn.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn.on:hover { background: #005f93; }
+.btn.na { opacity: .6; }
+.edbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem .5rem;
+  padding: .3rem 1rem .5rem;
+  max-width: 62rem;
+  margin: 0 auto;
+  border-top: 1px dashed var(--rule);
+}
+.edbar .gap { flex: 1 1 auto; }
+.chip {
+  display: inline-block;
+  font-size: .8rem;
+  padding: .1rem .6rem;
+  border-radius: 999px;
+  border: 1px solid var(--muted2);
+  color: var(--ink2);
+  white-space: nowrap;
+}
+.chip.dirty { background: #FFF4E5; border-color: #E0A34A; color: #7A2E00; font-weight: 600; }
+.edmsg { margin: 0 auto; padding: .25rem 1rem; max-width: 62rem; font-size: .86rem; color: var(--ink2); }
+.edmsg.err { color: #7A2E00; }
+body.editing .who { cursor: pointer; }
+body.editing .who::after { content: " \25BE"; color: var(--muted); font-weight: 400; }
+body.editing .who:hover { text-decoration: underline; }
+body.editing .w { cursor: pointer; -webkit-user-select: none; user-select: none; }
+body.editing .w.ar { text-decoration: underline dashed #CBA24C; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+body.editing .w.ed { text-decoration: underline solid #5AA469; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+body.editing .w.ms { box-shadow: inset 0 -.2em 0 rgba(155, 107, 208, .35); }
+body.editing .w.mw { background: #EAF6E6; font-style: italic; }
+body.editing .w.nt { cursor: pointer; }
+.w.sel, .w.sel:hover { background: #BBD7F0; box-shadow: 0 0 0 2px #BBD7F0; }
+.w.sel.cur { background: var(--word-cur); box-shadow: 0 0 0 2px var(--word-cur), 0 0 0 4px #BBD7F0; }
+body.editing main.transcript { padding-bottom: 9rem; }
+.dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9;
+  background: #fff;
+  border-top: 1px solid var(--muted2);
+  box-shadow: 0 -4px 14px rgba(31, 41, 51, .12);
+  padding: .45rem 1rem .6rem;
+}
+.dock .in { max-width: 62rem; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
+.dock .info { flex: 1 1 100%; font-size: .85rem; color: var(--ink2); overflow-wrap: anywhere; }
+.dock .lab { font-size: .82rem; color: var(--ink2); }
+.dock kbd, .menu kbd, .help kbd {
+  font-family: var(--ui);
+  font-size: .72rem;
+  border: 1px solid var(--muted2);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 .3rem;
+  background: var(--tint);
+  color: var(--ink2);
+}
+.dock .sepv { width: 1px; align-self: stretch; background: var(--rule); margin: 0 .2rem; }
+.drawer {
+  position: fixed;
+  right: 0;
+  top: var(--sticky-h);
+  bottom: 0;
+  width: 23rem;
+  max-width: 100%;
+  z-index: 9;
+  background: #fff;
+  border-left: 1px solid var(--muted2);
+  overflow-y: auto;
+  padding: 0 .9rem 7rem;
+}
+.drawer .tabs { position: sticky; top: 0; background: #fff; display: flex; gap: .25rem; padding: .5rem 0; border-bottom: 1px solid var(--rule); z-index: 1; }
+.drawer .tab { appearance: none; background: none; border: 0; border-bottom: 3px solid transparent; padding: .25rem .5rem; cursor: pointer; color: var(--ink2); }
+.drawer .tab[aria-selected=true] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+.drawer .tab.x { margin-left: auto; }
+.drawer h3 { font-size: .98rem; margin: 1rem 0 .4rem; }
+.drawer p, .drawer li { font-size: .88rem; }
+.drawer .note { color: var(--ink2); font-size: .84rem; margin: .4rem 0; }
+.drawer ul.items { list-style: none; margin: .5rem 0; padding: 0; display: grid; gap: .35rem; }
+.drawer ul.items li { border: 1px solid var(--rule); border-radius: 6px; padding: .35rem .5rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .5rem; align-items: center; }
+.drawer ul.items li.done { background: #F6F8F9; color: var(--ink2); }
+.drawer .go { appearance: none; background: none; border: 0; text-align: left; cursor: pointer; padding: .1rem 0; overflow-wrap: anywhere; }
+.drawer .go:hover { color: var(--accent); text-decoration: underline; }
+.drawer .go small { display: block; color: var(--ink2); }
+.drawer select { min-height: 2rem; font-size: .85rem; }
+.drawer .spk { display: grid; gap: .1rem .6rem; grid-template-columns: minmax(0, 1fr) auto; border: 1px solid var(--rule); border-radius: 6px; padding: .4rem .5rem; margin: .4rem 0; }
+.drawer .spk .actions { grid-column: 1 / -1; margin: .2rem 0 0; }
+.drawer .spk b { overflow-wrap: anywhere; }
+.drawer .more { margin: .4rem 0; }
+.help p, .help li { line-height: 1.45; }
+.help ul { padding-left: 1.1rem; margin: .3rem 0; }
+.menu {
+  position: fixed;
+  z-index: 40;
+  min-width: 12rem;
+  max-width: 20rem;
+  max-height: 70vh;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid var(--muted);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
+  padding: .3rem;
+}
+.menu button { appearance: none; display: flex; width: 100%; gap: .5rem; justify-content: space-between; align-items: center; text-align: left; background: none; border: 0; border-radius: 5px; padding: .35rem .55rem; cursor: pointer; }
+.menu button:hover, .menu button:focus-visible { background: var(--tint); }
+.menu .sep { height: 1px; background: var(--rule); margin: .25rem 0; }
+.menu .cap { font-size: .75rem; color: var(--ink2); padding: .2rem .55rem; }
+.dlg-box { width: min(34rem, 100%); max-height: 90vh; overflow-y: auto; }
+.dlg-box label { display: block; margin: .5rem 0 .2rem; font-size: .9rem; color: var(--ink2); }
+.dlg-box input[type=text], .dlg-box input[type=number], .dlg-box select, .dlg-box textarea {
+  width: 100%;
+  font: inherit;
+  border: 1px solid var(--muted2);
+  border-radius: 6px;
+  padding: .35rem .5rem;
+  background: #fff;
+}
+.dlg-box .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.dlg-box .sm { font-size: .84rem; color: var(--ink2); margin: .3rem 0; }
+@media (min-width: 1000px) {
+  body.drawer-open #v-player { padding-right: 23.5rem; }
+  body.drawer-open .dock { right: 23rem; }
+}
 footer { max-width: 62rem; margin: 0 auto; padding: 1rem 1rem 2rem; border-top: 1px solid var(--rule); font-size: .82rem; color: var(--ink2); }
 footer p { margin: .15rem 0; }
 
@@ -279,7 +412,7 @@ footer p { margin: .15rem 0; }
 }
 @media print {
   .sticky { position: static; }
-  .bar, .notice { display: none; }
+  .bar, .notice, .edbar, .edmsg, .dock, .drawer { display: none; }
   .turn.on { background: none; box-shadow: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
@@ -331,10 +464,12 @@ footer p { margin: .15rem 0; }
     <header class="top">
       <span class="brand">MARES</span>
       <h1 id="title"></h1>
+      <span class="chip" id="dirty" role="status" hidden></span>
       <p class="sub" id="sub"></p>
     </header>
     <div class="bar" role="toolbar" aria-label="Controles de reproducción">
       <button type="button" class="btn small" id="back-sel" title="Cerrar esta entrevista y volver a la selección">&larr; Volver a la selección</button>
+      <button type="button" class="btn small" id="mode" aria-pressed="false" title="Activar o desactivar la edición de hablantes y texto">Modo edición</button>
       <button type="button" class="btn primary" id="play"><span class="glyph" id="play-glyph" aria-hidden="true">&#9654;</span><span id="play-text">Reproducir</span></button>
       <button type="button" class="btn" id="back" title="Retroceder 10 segundos">&minus;10 s</button>
       <button type="button" class="btn" id="fwd" title="Avanzar 10 segundos">+10 s</button>
@@ -361,7 +496,19 @@ footer p { margin: .15rem 0; }
       </div>
       <button type="button" class="btn" id="dl">Descargar transcripción</button>
     </div>
+    <div class="edbar" id="edbar" role="toolbar" aria-label="Edición" hidden>
+      <button type="button" class="btn small" id="undo" title="Deshacer (Ctrl+Z)" disabled>&#8630; Deshacer</button>
+      <button type="button" class="btn small" id="redo" title="Rehacer (Ctrl+Y o Ctrl+Mayús+Z)" disabled>&#8631; Rehacer</button>
+      <button type="button" class="btn small" id="save-dl" title="Descarga transcript.corrections.json (Ctrl+S)">Descargar correcciones</button>
+      <button type="button" class="btn small" id="save-as" title="Guardar el archivo de correcciones donde se elija" hidden>Guardar en…</button>
+      <button type="button" class="btn small" id="open-corr" title="Cargar un archivo de correcciones (sustituye las correcciones actuales)">Abrir correcciones</button>
+      <input type="file" id="pick-corr" accept=".json,application/json" hidden>
+      <button type="button" class="btn small" id="export-cur" title="Descarga una copia de la transcripción con las correcciones aplicadas">Exportar transcripción curada</button>
+      <span class="gap"></span>
+      <button type="button" class="btn small" id="t-panel" aria-expanded="false" title="Revisión, hablantes, archivo y ayuda">Panel &#9656;</button>
+    </div>
     <p class="notice" id="notice" role="alert" hidden></p>
+    <p class="edmsg" id="edmsg" role="status" aria-live="polite" hidden></p>
   </div>
   <main class="transcript" id="transcript" aria-label="Transcripción"></main>
   <footer>
@@ -369,6 +516,89 @@ footer p { margin: .15rem 0; }
     <p id="foot-note"></p>
     <p>Espacio: reproducir o pausar · Flechas izquierda y derecha: &minus;5 s y +5 s · Clic en una palabra o en una hora: saltar a ese punto.</p>
   </footer>
+
+  <aside class="drawer" id="drawer" aria-label="Panel de edición" hidden>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab" role="tab" data-tab="review" id="tab-review">Revisión</button>
+      <button type="button" class="tab" role="tab" data-tab="speakers" id="tab-speakers">Hablantes</button>
+      <button type="button" class="tab" role="tab" data-tab="file" id="tab-file">Archivo</button>
+      <button type="button" class="tab" role="tab" data-tab="help" id="tab-help">Ayuda</button>
+      <button type="button" class="tab x" id="drawer-close" aria-label="Cerrar el panel">&#10005;</button>
+    </div>
+    <section class="pane" id="pane-review" role="tabpanel" hidden>
+      <h3>Estado de la entrevista</h3>
+      <p id="iv-status"></p>
+      <p class="note">Es una decisión aparte: marcar la entrevista como «revisada» no marca los elementos de la lista de abajo ni confirma las asignaciones de hablante una por una.</p>
+      <p><button type="button" class="btn small" id="iv-change">Cambiar el estado de la entrevista…</button></p>
+      <h3>Puntos que revisar</h3>
+      <div class="row">
+        <label class="field" for="rv-filter">Mostrar
+          <select id="rv-filter">
+            <option value="all">Todo</option>
+            <option value="asr_repaired">Huecos de transcripción reparados</option>
+            <option value="asr_open">Huecos de transcripción abiertos</option>
+            <option value="audio">Audio</option>
+            <option value="unk">Palabras sin hablante (UNK)</option>
+            <option value="recon">Hablante reconstruido</option>
+            <option value="autorepair">Reparadas automáticamente</option>
+            <option value="manual">Ediciones manuales</option>
+          </select>
+        </label>
+        <label class="check" for="rv-hide"><input type="checkbox" id="rv-hide">Ocultar los revisados</label>
+      </div>
+      <p class="note" id="rv-count"></p>
+      <ul class="items" id="rv-list"></ul>
+      <p class="more"><button type="button" class="btn small" id="rv-more" hidden>Mostrar más</button></p>
+    </section>
+    <section class="pane" id="pane-speakers" role="tabpanel" hidden>
+      <h3>Hablantes de la entrevista</h3>
+      <p class="note">Confirmar el papel de un hablante («INT» es la persona entrevistadora, por ejemplo) no confirma cada asignación palabra por palabra: las asignaciones reconstruidas o automáticas siguen siendo propuestas hasta que se revisen.</p>
+      <div id="sp-list"></div>
+      <p><button type="button" class="btn small" id="sp-add">Añadir hablante…</button></p>
+    </section>
+    <section class="pane" id="pane-file" role="tabpanel" hidden>
+      <h3>Archivo de correcciones</h3>
+      <p id="file-info"></p>
+      <p class="note">Las correcciones no se guardan solas: «Descargar correcciones» crea un archivo que usted guarda junto a la entrevista. Hasta entonces solo están en la memoria de esta página.</p>
+      <h3>Operaciones en conflicto</h3>
+      <div id="file-conf"></div>
+    </section>
+    <section class="pane help" id="pane-help" role="tabpanel" hidden>
+      <h3>Cómo editar</h3>
+      <ul>
+        <li><b>Hablante de un turno:</b> clic en su nombre (a la izquierda) y elegir hablante.</li>
+        <li><b>Palabras:</b> clic = seleccionar una palabra (y saltar a ella en el audio). <kbd>Mayús</kbd>+clic o arrastrar = rango, también entre turnos. <kbd>Mayús</kbd>+<kbd>&larr;</kbd>/<kbd>&rarr;</kbd> amplía o reduce el rango. <kbd>Esc</kbd> quita la selección.</li>
+        <li><b>Asignar hablante:</b> con palabras seleccionadas, pulse <kbd>1</kbd>&ndash;<kbd>9</kbd> (orden de la barra inferior) o <kbd>0</kbd> (sin asignar, UNK), o use los botones.</li>
+        <li><b>Texto:</b> <kbd>E</kbd> corrige o divide la palabra (un espacio la divide); <kbd>M</kbd> une palabras vecinas; <kbd>Supr</kbd> elimina; <kbd>I</kbd> inserta palabras después; <kbd>Mayús</kbd>+<kbd>I</kbd> antes.</li>
+        <li><b>Turnos:</b> <kbd>T</kbd> divide el turno antes de la palabra, <kbd>Mayús</kbd>+<kbd>T</kbd> después, <kbd>P</kbd> abre un párrafo. Unir turnos: menú del nombre del hablante.</li>
+        <li><b>Deshacer:</b> <kbd>Ctrl</kbd>+<kbd>Z</kbd>; rehacer: <kbd>Ctrl</kbd>+<kbd>Y</kbd> o <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>Z</kbd>. <kbd>Ctrl</kbd>+<kbd>S</kbd> descarga las correcciones.</li>
+        <li><b>Audio:</b> <kbd>Espacio</kbd> reproduce o pausa; <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> &minus;5 s/+5 s (sin <kbd>Mayús</kbd>).</li>
+      </ul>
+      <h3>Palabras añadidas y sin tiempo</h3>
+      <p>Las palabras insertadas por una persona no tienen marca temporal propia: se ven en cursiva y con fondo verde, nunca se resaltan durante la reproducción. Un intervalo opcional indica solo dónde se dijeron aproximadamente.</p>
+      <h3>Guardar</h3>
+      <p>Las correcciones son un archivo aparte (<code>transcript.corrections.json</code>); la transcripción automática no se modifica. «Exportar transcripción curada» crea una copia de lectura con las correcciones aplicadas; no sustituye al archivo de correcciones.</p>
+      <p>Nada se guarda en el navegador: si cierra la página sin descargar, se pierden los cambios.</p>
+    </section>
+  </aside>
+  <div class="dock" id="dock" role="toolbar" aria-label="Palabras seleccionadas" hidden>
+    <div class="in">
+      <div class="info" id="dock-info" aria-live="polite"></div>
+      <span class="lab">Hablante:</span>
+      <span id="dock-spk" class="row"></span>
+      <span class="sepv"></span>
+      <button type="button" class="btn small" id="a-tb" title="Dividir el turno antes de la primera palabra (T)">Dividir antes</button>
+      <button type="button" class="btn small" id="a-ta" title="Dividir el turno después de la última palabra (Mayús+T)">Dividir después</button>
+      <button type="button" class="btn small" id="a-pa" title="Abrir un párrafo antes de la primera palabra (P)">Párrafo</button>
+      <span class="sepv"></span>
+      <button type="button" class="btn small" id="a-edit" title="Corregir o dividir la palabra (E)">Corregir</button>
+      <button type="button" class="btn small" id="a-merge" title="Unir palabras vecinas (M)">Unir palabras</button>
+      <button type="button" class="btn small" id="a-del" title="Eliminar las palabras (Supr)">Eliminar</button>
+      <button type="button" class="btn small" id="a-insb" title="Insertar palabras antes (Mayús+I)">Insertar antes</button>
+      <button type="button" class="btn small" id="a-insa" title="Insertar palabras después (I)">Insertar después</button>
+      <button type="button" class="btn small" id="a-clear" title="Quitar la selección (Esc)">&#10005;</button>
+    </div>
+  </div>
 </div>
 
 <!-- ======== blocking notice: audio and transcript do not share a time base ======== -->
@@ -384,6 +614,16 @@ footer p { margin: .15rem 0; }
   </div>
 </div>
 
+<div class="menu" id="menu" role="menu" hidden></div>
+<div class="gate" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-title" hidden>
+  <div class="gate-box dlg-box">
+    <h2 id="dlg-title"></h2>
+    <div id="dlg-body"></div>
+    <p class="msg" id="dlg-err" role="alert" hidden></p>
+    <div class="actions" id="dlg-actions"></div>
+  </div>
+</div>
+
 <audio id="audio" preload="metadata"></audio>
 <noscript><p class="msg">Este reproductor necesita JavaScript.</p></noscript>
 <script>
@@ -393,16 +633,23 @@ footer p { margin: .15rem 0; }
   /* ================================================================
      Constants and small helpers
      ================================================================ */
-  var SCHEMA_PLAYER = 'mares-player-transcript/v1';
+  var SCHEMA_PLAYER_V2 = 'mares-player-transcript/v2';
+  var SCHEMA_PLAYER_V1 = 'mares-player-transcript/v1';
   var SCHEMA_CANON = ['mares-narrative-transcript/v1', 'mares-narrative-transcript/v2'];
   var NAME_PLAYER_JSON = 'transcript.player.json';
   var NAME_CANON_JSON = 'transcript.json';
   var NAME_PREFERRED_AUDIO = 'audio_playback.mp3';
+  var NAME_CORRECTIONS = 'transcript.corrections.json';
+  var NAME_AUTO_PLAYER = 'transcript.auto.player.json';
+  var NAME_CURATED = 'transcript.curated.player.json';
   var AUDIO_TYPES = {
     mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', oga: 'audio/ogg',
     opus: 'audio/ogg; codecs="opus"', wav: 'audio/wav', flac: 'audio/flac', webm: 'audio/webm'
   };
-  var LIMITS = { bytes: 400 * 1024 * 1024, turns: 200000, words: 3000000, speakers: 1000, text: 5000, txt: 80 * 1000 * 1000, label: 200 };
+  var LIMITS = {
+    bytes: 400 * 1024 * 1024, turns: 200000, words: 3000000, speakers: 1000, text: 5000, txt: 80 * 1000 * 1000, label: 200,
+    corrections: 5 * 1024 * 1024, ops: 200000, review: 100000
+  };
   var REVIEW_ES = { unreviewed: 'no revisada', in_review: 'en revisión', reviewed: 'revisada' };
   var KINDS = ['int', 'main', 'third', 'unk'];
   var GAP = 1.5;          /* seconds a word stays "current" after its end */
@@ -428,34 +675,346 @@ footer p { margin: .15rem 0; }
     var i = name.lastIndexOf('.');
     return i > 0 ? name.slice(i + 1).toLowerCase() : '';
   }
-  function fail(message) {
+  function userError(message) {
     var e = new Error(message);
     e.user = true;
-    throw e;
+    return e;
   }
+  function fail(message) { throw userError(message); }
   function short(s) { s = String(s); return s.length > 60 ? s.slice(0, 60) + '…' : s; }
 
   /* ================================================================
+     Curation: JavaScript port of mares.transcription.curation (ADR-0037).
+     The Python module is the reference. Corrections are operations on an
+     edit model (speakers, words, breaks, joins); the shared synthetic cases
+     in examples/synthetic/curation check that both give the same result.
+     Everything in this block is pure: no DOM, no state.
+     ================================================================ */
+  var CORR_SCHEMA = 'mares-transcript-corrections/v1';
+  var OPS = ['set_speaker', 'break', 'join', 'text', 'delete', 'insert', 'split_word', 'merge_words',
+             'speaker_label', 'speaker_confirm', 'speaker_add', 'review', 'interview_review'];
+  var BREAK_KINDS = ['paragraph', 'turn'];
+  var REVIEW_STATES = ['checked', 'accepted', 'open'];
+  var INTERVIEW_REVIEW = ['unreviewed', 'in_review', 'reviewed'];
+  var F_RECON = 1, F_MANUAL_SPEAKER = 2, F_EDITED = 4, F_MANUAL_WORD = 8, F_ASR_REPAIR = 16;
+  var ID_RE = /^[A-Za-z0-9_.:@-]{1,64}$/;
+  var NEW_ID_RE = /^m[0-9A-Za-z_.-]{1,40}$/;
+  var LABEL_RE = /^[A-Za-z0-9_ÁÉÍÓÚÑáéíóúñ .-]{1,32}$/;
+  var DIGEST_RE = /^[0-9a-f]{64}$/;
+  var MAX_TEXT = 200;
+  /* the characters Python's str.strip() removes */
+  var WS_LEAD = /^[\t-\r\x1c-\x1f \x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/;
+  var WS_TRAIL = /[\t-\r\x1c-\x1f \x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+$/;
+
+  function dict() { return Object.create(null); }
+  function has(d, k) { return typeof k === 'string' && d[k] !== undefined; }
+  function isId(x) { return typeof x === 'string' && ID_RE.test(x); }
+  function pyStrip(s) { return s.replace(WS_LEAD, '').replace(WS_TRAIL, ''); }
+  function cpLen(s) { return Array.from(s).length; }
+  function textOk(v) {
+    if (typeof v !== 'string' || v.length > 2 * MAX_TEXT) return false;
+    var n = cpLen(v);
+    return n > 0 && n <= MAX_TEXT && v === pyStrip(v) && !/[\n\r\t]/.test(v);
+  }
+  function sameList(a, b) {
+    if (!Array.isArray(b) || a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+
+  /* shape of a corrections file; returns the list of problems (empty: valid) */
+  function validateCorrections(doc) {
+    var problems = [];
+    function need(cond, message) { if (!cond) problems.push(message); }
+    if (!isObj(doc)) return ['un archivo de correcciones es un objeto JSON'];
+    need(doc.schema === CORR_SCHEMA, 'el esquema debe ser ' + CORR_SCHEMA);
+    need(isId(doc.interview_id), 'interview_id');
+    need(isObj(doc.base) && typeof doc.base.digest === 'string' && DIGEST_RE.test(doc.base.digest), 'base.digest debe ser un sha256');
+    var ops = doc.operations;
+    need(Array.isArray(ops), 'operations debe ser una lista');
+    if (Array.isArray(ops) && ops.length > LIMITS.ops) return ['demasiadas operaciones'];
+    var seen = new Set();
+    var list = Array.isArray(ops) ? ops : [];
+    for (var k = 0; k < list.length; k++) {
+      var op = list[k], where = 'operación ' + (k + 1);
+      if (!isObj(op)) { problems.push(where + ': no es un objeto'); continue; }
+      var oid = op.id, kind = op.op, ids = op.words, i;
+      need(isId(oid) && !seen.has(oid), where + ': id ausente, no válido o repetido');
+      seen.add(typeof oid === 'string' ? oid : '');
+      need(OPS.indexOf(kind) >= 0, where + ': operación desconocida');
+      need(typeof op.by === 'string' && op.by.length > 0 && cpLen(op.by) <= 40, where + ': faltan las iniciales (by)');
+      if (kind === 'set_speaker' || kind === 'delete' || kind === 'merge_words') {
+        var okIds = Array.isArray(ids) && ids.length > 0 && ids.every(isId) && new Set(ids).size === ids.length;
+        need(okIds, where + ': words debe ser una lista de identificadores de palabra');
+        need(Array.isArray(op.prev) && Array.isArray(ids) && op.prev.length === ids.length, where + ': prev debe dar el estado esperado de cada palabra');
+      }
+      if (kind === 'set_speaker') need(op.speaker === null || isId(op.speaker), where + ': speaker');
+      if (kind === 'break' || kind === 'join') need(isId(op.before), where + ': before');
+      if (kind === 'break') need(BREAK_KINDS.indexOf(op.kind) >= 0, where + ': kind debe ser paragraph o turn');
+      if (kind === 'text' || kind === 'split_word') {
+        need(isId(op.word), where + ': word');
+        need(typeof op.prev === 'string', where + ': prev (texto)');
+      }
+      if (kind === 'text' || kind === 'merge_words') need(textOk(op.text), where + ': text debe ser una línea de 1 a ' + MAX_TEXT + ' caracteres');
+      if (kind === 'split_word') need(Array.isArray(op.texts) && op.texts.length >= 2 && op.texts.length <= 10 && op.texts.every(textOk), where + ': texts');
+      if (kind === 'insert') {
+        var nw = op.new;
+        need(op.after === null || isId(op.after), where + ': after');
+        var okNew = Array.isArray(nw) && nw.length > 0 && nw.length <= 200 && nw.every(function (w) {
+          return isObj(w) && typeof w.id === 'string' && NEW_ID_RE.test(w.id) && textOk(w.text);
+        });
+        need(okNew, where + ': las palabras nuevas necesitan id m… y texto');
+        if (okNew) need(new Set(nw.map(function (w) { return w.id; })).size === nw.length, where + ': ids repetidos entre las palabras nuevas');
+        var sp = op.span;
+        need(sp === undefined || sp === null || (Array.isArray(sp) && sp.length === 2 && typeof sp[0] === 'number' && typeof sp[1] === 'number' &&
+          isFinite(sp[0]) && isFinite(sp[1]) && sp[0] >= 0 && sp[0] <= sp[1]), where + ': span debe ser [inicio, fin] o null');
+      }
+      if (kind === 'speaker_label' || kind === 'speaker_add') {
+        need(isId(op.speaker), where + ': speaker');
+        need(typeof op.label === 'string' && LABEL_RE.test(op.label), where + ': label');
+      }
+      if (kind === 'speaker_confirm') need(typeof op.speaker === 'string', where + ': speaker');
+      if (kind === 'review') {
+        need(isId(op.target), where + ': target');
+        need(REVIEW_STATES.indexOf(op.status) >= 0, where + ': status');
+      }
+      if (kind === 'interview_review') need(INTERVIEW_REVIEW.indexOf(op.status) >= 0, where + ': status');
+      if (problems.length > 60) break;
+    }
+    var more = problems.length - 20;
+    return more > 0 ? problems.slice(0, 20).concat(['(+' + more + ' más)']) : problems;
+  }
+
+  function cloneModel(m) {
+    var words = new Array(m.words.length);
+    for (var i = 0; i < words.length; i++) {
+      var w = m.words[i];
+      var c = { id: w.id, text: w.text, start: w.start, end: w.end, timed: w.timed, speaker: w.speaker, flags: w.flags };
+      if (w.span) c.span = w.span.slice();
+      words[i] = c;
+    }
+    var speakers = dict(), breaks = dict(), review = dict();
+    Object.keys(m.speakers).forEach(function (k) { speakers[k] = { label: m.speakers[k].label, status: m.speakers[k].status }; });
+    Object.keys(m.breaks).forEach(function (k) { breaks[k] = m.breaks[k]; });
+    Object.keys(m.review).forEach(function (k) { review[k] = m.review[k]; });
+    return { speakers: speakers, words: words, breaks: breaks, joins: m.joins.slice(), review: review, interview_review: m.interview_review };
+  }
+
+  /* edit model of validated player data v2 (equal to curation.model_from_player) */
+  function modelFromPlayer(d) {
+    var speakers = dict();
+    Object.keys(d.speakers).sort().forEach(function (k) {
+      if (k !== 'UNK') speakers[k] = { label: d.speakers[k].name, status: d.speakers[k].confirmed ? 'confirmed' : 'provisional' };
+    });
+    var words = [], breaks = dict();
+    d.turns.forEach(function (t) {
+      t.w.forEach(function (w, i) {
+        if (i === 0 && t.c) breaks[w[4]] = 'auto';
+        words.push({ id: w[4], text: w[0], start: w[1], end: w[2], timed: w[1] !== null, speaker: t.k, flags: w[3] });
+      });
+    });
+    return { speakers: speakers, words: words, breaks: breaks, joins: [], review: dict(), interview_review: null };
+  }
+
+  /* derived turns: a new turn at a change of speaker, or at a break that is not joined */
+  function deriveTurns(m) {
+    var out = [], joins = new Set(m.joins), prev = null;
+    for (var i = 0; i < m.words.length; i++) {
+      var w = m.words[i], kind = null;
+      if (prev === null) kind = 'start';
+      else if (w.speaker !== prev.speaker) kind = 'speaker';
+      else if (m.breaks[w.id] !== undefined && !joins.has(w.id)) kind = m.breaks[w.id];
+      if (kind) out.push({ speaker: w.speaker, words: [w], continues: kind !== 'start' && kind !== 'speaker', kind: kind });
+      else out[out.length - 1].words.push(w);
+      prev = w;
+    }
+    return out;
+  }
+
+  /* apply one operation in place; returns a conflict reason (then m is unchanged) or null */
+  function applyOne(m, op) {
+    var words = m.words, index = new Map(), i;
+    for (i = 0; i < words.length; i++) index.set(words[i].id, i);
+    var kind = op.op;
+    function wordsOf(ids) {
+      var out = [];
+      for (var q = 0; q < ids.length; q++) {
+        var at = index.get(ids[q]);
+        if (at === undefined) return null;
+        out.push(words[at]);
+      }
+      return out;
+    }
+    var ws, w, at, k;
+    if (kind === 'set_speaker') {
+      ws = wordsOf(op.words);
+      if (ws === null) return 'word not found';
+      if (!sameList(ws.map(function (x) { return x.speaker; }), op.prev)) return 'speaker of a word changed since the correction was made';
+      if (op.speaker === undefined || (op.speaker !== null && !has(m.speakers, op.speaker))) return 'unknown speaker';
+      for (i = 0; i < ws.length; i++) { ws[i].speaker = op.speaker; ws[i].flags |= F_MANUAL_SPEAKER; }
+      return null;
+    }
+    if (kind === 'break') {
+      if (!index.has(op.before)) return 'word not found';
+      m.breaks[op.before] = op.kind;
+      k = m.joins.indexOf(op.before);
+      if (k >= 0) m.joins.splice(k, 1);
+      return null;
+    }
+    if (kind === 'join') {
+      at = index.get(op.before);
+      if (at === undefined || at === 0) return 'word not found';
+      if (words[at - 1].speaker !== words[at].speaker) return 'the turns have different speakers';
+      if (m.joins.indexOf(op.before) < 0) m.joins.push(op.before);
+      if (BREAK_KINDS.indexOf(m.breaks[op.before]) >= 0) delete m.breaks[op.before];
+      return null;
+    }
+    if (kind === 'text') {
+      at = index.get(op.word);
+      if (at === undefined) return 'word not found';
+      w = words[at];
+      if (w.text !== op.prev) return 'text of the word changed since the correction was made';
+      w.text = op.text;
+      w.flags |= F_EDITED;
+      return null;
+    }
+    if (kind === 'delete') {
+      ws = wordsOf(op.words);
+      if (ws === null) return 'word not found';
+      if (!sameList(ws.map(function (x) { return x.text; }), op.prev)) return 'text of a word changed since the correction was made';
+      var gone = new Set(op.words);
+      op.words.forEach(function (wid) {   /* a boundary before a deleted word moves to the next remaining word */
+        var before = m.breaks[wid];
+        delete m.breaks[wid];
+        var j = index.get(wid) + 1;
+        while (j < words.length && gone.has(words[j].id)) j++;
+        if (before !== undefined && j < words.length && m.breaks[words[j].id] === undefined) m.breaks[words[j].id] = before;
+        var jk = m.joins.indexOf(wid);
+        if (jk >= 0) m.joins.splice(jk, 1);
+      });
+      m.words = words.filter(function (x) { return !gone.has(x.id); });
+      return null;
+    }
+    if (kind === 'insert') {
+      for (i = 0; i < op.new.length; i++) if (index.has(op.new[i].id)) return 'inserted word id already exists';
+      if (op.after !== null && !index.has(op.after)) return 'word not found';
+      at = op.after === null ? 0 : index.get(op.after) + 1;
+      var neighbour = at > 0 ? words[at - 1] : (words.length ? words[0] : null);
+      var speaker = own(op, 'speaker') ? op.speaker : (neighbour ? neighbour.speaker : null);
+      if (speaker !== null && !has(m.speakers, speaker)) return 'unknown speaker';
+      var fresh = op.new.map(function (nw) {
+        var c = { id: nw.id, text: nw.text, start: null, end: null, timed: false, speaker: speaker, flags: F_MANUAL_WORD };
+        if (Array.isArray(op.span) && op.span.length) c.span = op.span.slice();
+        return c;
+      });
+      Array.prototype.splice.apply(words, [at, 0].concat(fresh));
+      return null;
+    }
+    if (kind === 'split_word') {
+      at = index.get(op.word);
+      if (at === undefined) return 'word not found';
+      w = words[at];
+      if (w.text !== op.prev) return 'text of the word changed since the correction was made';
+      var span = w.timed ? [w.start, w.end] : (w.span || null);
+      var parts = op.texts.map(function (text, n) {
+        var c = { id: w.id + '.' + (n + 1), text: text, start: null, end: null, timed: false, speaker: w.speaker, flags: w.flags | F_EDITED };
+        if (span) c.span = span.slice();
+        return c;
+      });
+      for (i = 0; i < parts.length; i++) if (index.has(parts[i].id)) return 'split word id already exists';
+      if (m.breaks[w.id] !== undefined) { m.breaks[parts[0].id] = m.breaks[w.id]; delete m.breaks[w.id]; }
+      Array.prototype.splice.apply(words, [at, 1].concat(parts));
+      return null;
+    }
+    if (kind === 'merge_words') {
+      ws = wordsOf(op.words);
+      if (ws === null) return 'word not found';
+      var pos = op.words.map(function (id) { return index.get(id); });
+      for (i = 0; i < pos.length; i++) if (pos[i] !== pos[0] + i) return 'words to merge are not neighbours';
+      if (!sameList(ws.map(function (x) { return x.text; }), op.prev)) return 'text of a word changed since the correction was made';
+      for (i = 1; i < ws.length; i++) if (ws[i].speaker !== ws[0].speaker) return 'words to merge have different speakers';
+      var first = ws[0], last = ws[ws.length - 1], timed = first.timed && last.timed;
+      var merged = { id: first.id, text: op.text, start: timed ? first.start : null, end: timed ? last.end : null, timed: timed,
+                     speaker: first.speaker, flags: first.flags | F_EDITED };
+      if (first.span) merged.span = first.span.slice();
+      for (i = 1; i < ws.length; i++) delete m.breaks[ws[i].id];
+      words.splice(pos[0], ws.length, merged);
+      return null;
+    }
+    if (kind === 'speaker_add') {
+      if (has(m.speakers, op.speaker)) return 'speaker exists already';
+      m.speakers[op.speaker] = { label: op.label, status: 'confirmed' };
+      return null;
+    }
+    if (kind === 'speaker_label') {
+      if (!has(m.speakers, op.speaker)) return 'unknown speaker';
+      m.speakers[op.speaker].label = op.label;
+      return null;
+    }
+    if (kind === 'speaker_confirm') {
+      if (!has(m.speakers, op.speaker)) return 'unknown speaker';
+      m.speakers[op.speaker].status = 'confirmed';
+      return null;
+    }
+    if (kind === 'review') { m.review[op.target] = op.status; return null; }
+    if (kind === 'interview_review') { m.interview_review = op.status; return null; }
+    return 'unknown op';
+  }
+
+  /* apply a whole corrections file to a model; the model is not changed */
+  function applyCorrections(model, corr, baseDigest) {
+    var problems = validateCorrections(corr);
+    if (problems.length) fail('El archivo de correcciones no es válido: ' + problems.slice(0, 5).join('; '));
+    var m = cloneModel(model), applied = [], conflicts = [];
+    corr.operations.forEach(function (op) {
+      var reason = applyOne(m, op);
+      if (reason === null) applied.push(op.id);
+      else conflicts.push({ id: op.id, op: op.op, reason: reason });
+    });
+    return { model: m, result: { base_matches: corr.base.digest === baseDigest, applied: applied, conflicts: conflicts } };
+  }
+
+  function labelsOfLines(m) {
+    var text = new Map();
+    m.words.forEach(function (w) { text.set(w.id, w.text); });
+    return deriveTurns(m).map(function (t) {
+      return [t.speaker !== null ? m.speakers[t.speaker].label : 'UNK', t.words.map(function (w) { return text.get(w.id); }).join(' ')];
+    });
+  }
+
+  /* JSON-ready view of a model, in the shape of the shared fixtures (tests/curation_fixtures.py) */
+  function snapshotModel(m) {
+    return {
+      words: m.words.map(function (w) { return [w.id, w.text, w.start, w.end, w.timed, w.speaker, w.flags, w.span || null]; }),
+      turns: deriveTurns(m).map(function (t) { return [t.speaker, t.words.map(function (w) { return w.id; }), t.continues]; }),
+      lines: labelsOfLines(m), speakers: m.speakers, review: m.review, interview_review: m.interview_review
+    };
+  }
+
+  /* ================================================================
      Validation of loaded JSON (always untrusted) -> one view model
+     View turn: { s, e, sp (label), k (speaker key or null), kind, c, o, u, w: [[text, start, end, flags, id, span], ...] }
      ================================================================ */
   function bad(what) { fail('La transcripción no tiene el formato esperado (' + what + ').'); }
 
   function checkSchema(o) {
     if (!isObj(o)) fail('El archivo es un JSON válido, pero no contiene una transcripción de MARES.');
     var s = o.schema;
-    if (s === SCHEMA_PLAYER) return 'player';
+    if (s === SCHEMA_PLAYER_V2) return 'player2';
+    if (s === SCHEMA_PLAYER_V1) return 'player1';
     if (SCHEMA_CANON.indexOf(s) >= 0) return 'canonical';
     if (typeof s === 'string' && /^mares-(player|narrative)-transcript\//.test(s)) {
-      fail('Versión de transcripción no admitida: «' + short(s) + '». Este reproductor abre «' + SCHEMA_PLAYER + '» y «' +
-        SCHEMA_CANON.join('», «') + '». Use una versión más reciente del reproductor.');
+      fail('Versión de transcripción no admitida: «' + short(s) + '». Este reproductor abre «' + SCHEMA_PLAYER_V2 + '», «' + SCHEMA_PLAYER_V1 +
+        '» y «' + SCHEMA_CANON.join('», «') + '». Use una versión más reciente del reproductor.');
     }
-    fail('El archivo es un JSON válido, pero no es una transcripción de MARES (falta un esquema «' + SCHEMA_PLAYER + '» o «' + SCHEMA_CANON[0] + '»).');
+    fail('El archivo es un JSON válido, pero no es una transcripción de MARES (falta un esquema «' + SCHEMA_PLAYER_V2 + '» o «' + SCHEMA_CANON[0] + '»).');
     return '';
   }
 
   function checkWordCount(n) { if (n > LIMITS.words) bad('demasiadas palabras'); }
 
-  function normalizePlayer(o) {
+  /* the fields every player document has (v1 and v2) */
+  function checkPlayerCommon(o) {
     if (!isStr(o.id, LIMITS.label) || !o.id) bad('id');
     if (!isStr(o.title, 300) || !o.title) bad('título');
     if (!isNum(o.duration) || !(o.duration > 0)) bad('duración');
@@ -463,23 +1022,38 @@ footer p { margin: .15rem 0; }
     if (!isStr(o.statusText, 500) || !isStr(o.footer, 500)) bad('textos de estado');
     if (!isStr(o.txt, LIMITS.txt)) bad('texto para descargar');
     if (!isObj(o.speakers)) bad('hablantes');
-    var names = Object.keys(o.speakers);
-    if (names.length > LIMITS.speakers) bad('demasiados hablantes');
+    if (Object.keys(o.speakers).length > LIMITS.speakers) bad('demasiados hablantes');
+    if (!Array.isArray(o.turns)) bad('turnos');
+    if (o.turns.length > LIMITS.turns) bad('demasiados turnos');
+  }
+  function turnTimes(t, i) {
+    var s = t.s === undefined ? null : t.s, e = t.e === undefined ? null : t.e;
+    if ((s !== null && !isNum(s)) || (e !== null && !isNum(e))) bad('tiempos del turno ' + (i + 1));
+    return [s, e];
+  }
+
+  var MSG_V1 = 'Este archivo usa un formato anterior (v1), sin identificadores de palabra: se puede leer, pero no editar. ' +
+    'Genere de nuevo «transcript.player.json» para poder editar.';
+  var MSG_CANON = 'Esta transcripción se abrió desde «transcript.json». Para editar se necesita «transcript.player.json» (versión 2).';
+  var MSG_CURATED = 'Esta transcripción ya incluye correcciones humanas. Para seguir editando se necesita la transcripción automática original: ' +
+    'el archivo «' + NAME_AUTO_PLAYER + '», que escribe «render» y debe estar en la misma carpeta. ' +
+    'Si falta, ejecute «render» de nuevo; también puede abrir la transcripción automática original y cargar sus correcciones.';
+  var MSG_AUTO_MISMATCH = 'Esta transcripción ya incluye correcciones humanas, pero «' + NAME_AUTO_PLAYER + '» no es su base: ';
+
+  function normalizePlayerV1(o) {
+    checkPlayerCommon(o);
     var speakers = new Map();
-    names.forEach(function (name) {
+    Object.keys(o.speakers).forEach(function (name) {
       var sp = o.speakers[name];
       if (!isObj(sp) || KINDS.indexOf(sp.kind) < 0 || !isStr(sp.name, LIMITS.label) || !sp.name) bad('hablante');
       speakers.set(name, { kind: sp.kind, name: sp.name });
     });
-    if (!Array.isArray(o.turns)) bad('turnos');
-    if (o.turns.length > LIMITS.turns) bad('demasiados turnos');
     var nWords = 0;
     var turns = new Array(o.turns.length);
     for (var i = 0; i < o.turns.length; i++) {
       var t = o.turns[i];
       if (!isObj(t) || !Array.isArray(t.w) || typeof t.sp !== 'string' || !speakers.has(t.sp)) bad('turno ' + (i + 1));
-      var s = t.s === undefined ? null : t.s, e = t.e === undefined ? null : t.e;
-      if ((s !== null && !isNum(s)) || (e !== null && !isNum(e))) bad('tiempos del turno ' + (i + 1));
+      var se = turnTimes(t, i);
       nWords += t.w.length;
       checkWordCount(nWords);
       var words = new Array(t.w.length);
@@ -488,20 +1062,75 @@ footer p { margin: .15rem 0; }
         if (!Array.isArray(w) || w.length < 3 || w.length > 4 || !isStr(w[0], LIMITS.text)) bad('palabra');
         var a = w[1], b = w[2];
         if (!((a === null && b === null) || (isNum(a) && isNum(b)))) bad('tiempos de una palabra');
-        words[j] = [w[0], a, b, w.length === 4 && w[3] === 1 ? 1 : 0];
+        words[j] = [w[0], a, b, w.length === 4 && w[3] === 1 ? F_RECON : 0, null, null];
       }
-      turns[i] = { s: s, e: e, sp: t.sp, c: t.c === true, o: t.o === true, u: t.u === true, w: words };
+      turns[i] = { s: se[0], e: se[1], sp: t.sp, k: null, kind: speakers.get(t.sp).kind, c: t.c === true, o: t.o === true, u: t.u === true, w: words };
     }
     var txt = o.txt;
     return {
-      id: o.id, title: o.title, duration: o.duration, review: o.status.review,
-      statusText: o.statusText, footer: o.footer, speakers: speakers, turns: turns,
-      getTxt: function () { return txt; }
+      id: o.id, title: o.title, duration: o.duration, review: o.status.review, statusText: o.statusText, footer: o.footer,
+      turns: turns, getTxt: function () { return txt; }, editable: false, whyNot: MSG_V1, edit: null
+    };
+  }
+
+  function normalizePlayerV2(o) {
+    checkPlayerCommon(o);
+    if (typeof o.base !== 'string' || !DIGEST_RE.test(o.base)) bad('base');
+    if (!isObj(o.status) || typeof o.status.processing !== 'string') bad('estado');
+    var speakers = dict(), names = Object.keys(o.speakers);
+    names.forEach(function (key) {
+      var sp = o.speakers[key];
+      if (!ID_RE.test(key) || !isObj(sp) || KINDS.indexOf(sp.kind) < 0 || !isStr(sp.name, LIMITS.label) || !sp.name || typeof sp.confirmed !== 'boolean') bad('hablante');
+      speakers[key] = { kind: sp.kind, name: sp.name, confirmed: sp.confirmed };
+    });
+    var ids = new Set(), nWords = 0;
+    var turns = new Array(o.turns.length);
+    for (var i = 0; i < o.turns.length; i++) {
+      var t = o.turns[i];
+      if (!isObj(t) || !Array.isArray(t.w) || typeof t.sp !== 'string') bad('turno ' + (i + 1));
+      var key = t.k === undefined ? null : t.k;
+      if (key !== null && !(typeof key === 'string' && key !== 'UNK' && has(speakers, key) && speakers[key].name === t.sp)) bad('hablante del turno ' + (i + 1));
+      if (key === null && t.sp !== 'UNK') bad('hablante del turno ' + (i + 1));
+      var se = turnTimes(t, i);
+      nWords += t.w.length;
+      checkWordCount(nWords);
+      var words = new Array(t.w.length);
+      for (var j = 0; j < t.w.length; j++) {
+        var w = t.w[j];
+        if (!Array.isArray(w) || w.length !== 5 || !isStr(w[0], LIMITS.text)) bad('palabra');
+        var a = w[1], b = w[2];
+        if (!((a === null && b === null) || (isNum(a) && isNum(b)))) bad('tiempos de una palabra');
+        if (!(Number.isInteger(w[3]) && w[3] >= 0 && w[3] < 32)) bad('marcas de una palabra');
+        if (!isId(w[4]) || ids.has(w[4])) bad('identificador de palabra');
+        ids.add(w[4]);
+        words[j] = [w[0], a, b, w[3], w[4], null];
+      }
+      turns[i] = { s: se[0], e: se[1], sp: t.sp, k: key, kind: key === null ? 'unk' : speakers[key].kind, c: t.c === true, o: t.o === true, u: t.u === true, w: words };
+    }
+    var review = [];
+    if (o.review !== undefined) {
+      if (!Array.isArray(o.review) || o.review.length > LIMITS.review) bad('puntos de revisión');
+      o.review.forEach(function (r) {
+        var rs = r && r.s === undefined ? null : (r ? r.s : null), re = r && r.e === undefined ? null : (r ? r.e : null);
+        if (!isObj(r) || !isId(r.id) || !isStr(r.kind, 40) || !r.kind || (rs !== null && !isNum(rs)) || (re !== null && !isNum(re))) bad('punto de revisión');
+        review.push({ id: r.id, kind: r.kind, s: rs, e: re });
+      });
+    }
+    var txt = o.txt;
+    var curated = o.status.processing === 'curated';
+    var idOk = ID_RE.test(o.id);
+    var editable = !curated && idOk;
+    return {
+      curated: curated, base: o.base,
+      id: o.id, title: o.title, duration: o.duration, review: o.status.review, statusText: o.statusText, footer: o.footer,
+      turns: turns, getTxt: function () { return txt; }, editable: editable,
+      whyNot: curated ? MSG_CURATED : (idOk ? '' : 'El identificador de la entrevista no es válido para un archivo de correcciones.'),
+      edit: !editable ? null : { base: o.base, speakers: speakers, turns: turns, review: review, txt: txt, audio: isStr(o.audio, 300) ? o.audio : '', status: o.status }
     };
   }
 
   /* --- canonical transcript (v1 and v2): the same view as player.build_player_data --- */
-  var PROCESSING = { automatic: 'Transcripción automática' };
+  var PROCESSING = { automatic: 'Transcripción automática', curated: 'Transcripción automática con correcciones humanas' };
   var SPEAKERS_STATUS = { provisional: 'Hablantes provisionales', confirmed: 'Hablantes confirmados' };
   var FOOTER = {
     unreviewed: 'Generado automáticamente por MARES · transcripción sin revisión humana',
@@ -559,6 +1188,13 @@ footer p { margin: .15rem 0; }
     return lines.join('\n').replace(/\n+$/, '') + '\n';
   }
 
+  /* the word marks of curation.model_from_transcript */
+  function canonicalFlags(w) {
+    var origin = typeof w.origin === 'string' ? w.origin : 'asr';
+    return (w.attribution === 'reconstructed' ? F_RECON : 0) | (origin !== 'asr' && origin !== 'manual' ? F_ASR_REPAIR : 0) |
+      (w.attribution === 'manual' ? F_MANUAL_SPEAKER : 0) | (origin === 'manual' ? F_MANUAL_WORD : 0);
+  }
+
   function normalizeCanonical(o) {
     if (!isStr(o.interview_id, LIMITS.label) || !o.interview_id) bad('interview_id');
     if (!isStr(o.language, 40)) bad('idioma');
@@ -584,7 +1220,6 @@ footer p { margin: .15rem 0; }
     }
     var interviewee = o.interview_id.toUpperCase();
     function labelOf(sid) { return sid === null ? 'UNK' : o.speakers[sid].label; }
-    var speakers = new Map();
     var turns = new Array(o.turns.length);
     for (var i = 0; i < o.turns.length; i++) {
       var t = o.turns[i];
@@ -593,20 +1228,20 @@ footer p { margin: .15rem 0; }
       var s = t.start === undefined ? null : t.start, e = t.end === undefined ? null : t.end;
       if ((s !== null && !isNum(s)) || (e !== null && !isNum(e))) bad('tiempos del turno ' + (i + 1));
       var label = labelOf(t.speaker);
-      if (!speakers.has(label)) speakers.set(label, { kind: speakerKind(label, interviewee), name: label });
       var words = new Array(t.word_ids.length);
       for (var j = 0; j < t.word_ids.length; j++) {
         var w = byId.get(t.word_ids[j]);
         if (!w) bad('turno ' + (i + 1) + ' cita una palabra inexistente');
         var timed = w.timed === true && isNum(w.start) && isNum(w.end);
-        words[j] = [w.text, timed ? r3(w.start) : null, timed ? r3(w.end) : null, w.attribution === 'reconstructed' ? 1 : 0];
+        words[j] = [w.text, timed ? r3(w.start) : null, timed ? r3(w.end) : null, canonicalFlags(w), null, null];
       }
-      turns[i] = { s: r3(s), e: r3(e), sp: label, c: t.continues === true, o: t.overlap === true, u: t.uncertain === true, w: words };
+      turns[i] = { s: r3(s), e: r3(e), sp: label, k: null, kind: speakerKind(label, interviewee), c: t.continues === true, o: t.overlap === true,
+                   u: t.uncertain === true, w: words };
     }
     return {
       id: o.interview_id, title: 'MARES – Entrevista ' + interviewee, duration: r3(o.audio.duration), review: st.review,
       statusText: statusText(st), footer: own(FOOTER, st.review) ? FOOTER[st.review] : FOOTER.unreviewed,
-      speakers: speakers, turns: turns,
+      turns: turns, editable: false, whyNot: MSG_CANON, edit: null,
       getTxt: function () {
         /* normalise undefined to null like the Python None */
         var copy = { interview_id: o.interview_id, language: o.language, audio: o.audio, status: st, turns: o.turns.map(function (t) {
@@ -619,14 +1254,17 @@ footer p { margin: .15rem 0; }
   }
 
   function normalize(o) {
-    return checkSchema(o) === 'player' ? normalizePlayer(o) : normalizeCanonical(o);
+    var kind = checkSchema(o);
+    if (kind === 'player2') return normalizePlayerV2(o);
+    return kind === 'player1' ? normalizePlayerV1(o) : normalizeCanonical(o);
   }
 
   /* what the list of interviews shows: no full validation, but the same schema check */
   function peek(o) {
     var kind = checkSchema(o);
-    var duration = kind === 'player' ? o.duration : (isObj(o.audio) ? o.audio.duration : null);
-    var id = kind === 'player' ? o.id : o.interview_id;
+    var isPlayer = kind !== 'canonical';
+    var duration = isPlayer ? o.duration : (isObj(o.audio) ? o.audio.duration : null);
+    var id = isPlayer ? o.id : o.interview_id;
     var review = isObj(o.status) ? o.status.review : null;
     return {
       id: isStr(id, LIMITS.label) ? id : '',
@@ -678,7 +1316,7 @@ footer p { margin: .15rem 0; }
     var dirs = new Map();
     function entry(dir) {
       var d = dirs.get(dir);
-      if (!d) { d = { dir: dir, player: null, canon: null, audios: [] }; dirs.set(dir, d); }
+      if (!d) { d = { dir: dir, player: null, canon: null, auto: null, corr: null, audios: [] }; dirs.set(dir, d); }
       return d;
     }
     for (var i = 0; i < files.length; i++) {
@@ -689,6 +1327,8 @@ footer p { margin: .15rem 0; }
       var dir = cut >= 0 ? rel.slice(0, cut) : '';
       if (name === NAME_PLAYER_JSON) entry(dir).player = f;
       else if (name === NAME_CANON_JSON) entry(dir).canon = f;
+      else if (name === NAME_AUTO_PLAYER) entry(dir).auto = f;
+      else if (name === NAME_CORRECTIONS) entry(dir).corr = f;
       else {
         var ext = extOf(name);
         if (own(AUDIO_TYPES, ext)) entry(dir).audios.push({ name: name, ext: ext, file: f });
@@ -702,7 +1342,7 @@ footer p { margin: .15rem 0; }
         if (d.audios.some(function (a) { return a.name === NAME_PREFERRED_AUDIO; })) orphan = true;
         return;
       }
-      var pkg = { dir: d.dir, transcript: transcript, transcriptName: d.player ? NAME_PLAYER_JSON : NAME_CANON_JSON, audio: null, state: 'ok', problem: '' };
+      var pkg = { dir: d.dir, transcript: transcript, transcriptName: d.player ? NAME_PLAYER_JSON : NAME_CANON_JSON, audio: null, auto: d.auto, corr: d.corr, state: 'ok', problem: '' };
       var pref = d.audios.filter(function (a) { return a.name === NAME_PREFERRED_AUDIO; })[0];
       if (pref) pkg.audio = pref.file;
       else {
@@ -836,12 +1476,39 @@ footer p { margin: .15rem 0; }
     if (pkg) openPackage(pkg, 'list');
   });
 
+  /* A curated transcript can be edited further when its folder also holds the automatic one it was made from
+     (written by `render`): that file is the edit base, and the stored corrections are preloaded as the operations. */
+  function withAutoBase(model, pkg) {
+    if (!model.curated || !pkg.auto) return model;            /* read-only, with the message that names the missing file */
+    var refuse = function (why) { model.whyNot = MSG_AUTO_MISMATCH + why; return model; };
+    return readText(pkg.auto).then(function (text) {
+      var auto;
+      try { auto = normalize(parseJson(text)); } catch (err) { return refuse('no es una transcripción válida.'); }
+      if (!auto.edit || auto.curated) return refuse('no es la transcripción automática (versión 2).');
+      if (auto.id !== model.id) return refuse('es de otra entrevista.');
+      if (auto.base !== model.base) return refuse('se hizo sobre otra versión de la transcripción automática.');
+      model.editable = true;
+      model.whyNot = '';
+      model.edit = auto.edit;
+      model.autoBase = true;
+      if (!pkg.corr) return model;
+      return readCorrections(pkg.corr, model.id).then(function (doc) {
+        model.pre = { doc: doc, name: pkg.corr.name };
+        return model;
+      }, function (err) {
+        model.preError = err && err.user ? err.message : 'No se pudo leer el archivo de correcciones.';
+        return model;
+      });
+    });
+  }
+
   function openPackage(pkg, from) {
     if (busy) return;
     busy = true;
     origin = from;
     readText(pkg.transcript).then(function (text) {
-      var model = normalize(parseJson(text));
+      return withAutoBase(normalize(parseJson(text)), pkg);
+    }).then(function (model) {
       begin(model, pkg.audio, '');
     }).catch(function (err) {
       if (from === 'list') setMsg(listMsg, describeError(err));
@@ -879,7 +1546,7 @@ footer p { margin: .15rem 0; }
   var qEl = $('q'), qCount = $('qcount'), qPrev = $('qprev'), qNext = $('qnext');
   var tr = $('transcript'), stickyEl = $('sticky'), noticeEl = $('notice');
 
-  var M = null;           /* the model of the open interview */
+  var M = null;           /* the view model of the open interview (turns are the view turns currently shown) */
   var audioUrl = null;    /* object URL of the open audio file */
   var audioName = '';
   var checked = false;    /* time base checked for this session */
@@ -888,6 +1555,12 @@ footer p { margin: .15rem 0; }
   var timedEls = [], starts = [], ends = [], wordTurn = [], allEls = [], turnEls = [], turnInfo = [], turnStarts = [];
   var curK = -1, curTurn = -1, shownSecond = -1, dragging = false, holdUntil = 0, raf = 0;
   var prepared = false, turnTok = [], hits = [], hitCur = -1, marked = [], curMarked = [], debounce = 0, pending = false;
+  var TR = [];                  /* rendered turn records: { turn, el, who, words: [{ el, id, t, s, e, f, timed, span, k, i, tr }], ti } */
+  var flat = [];                /* all rendered word records in order */
+  var byId = new Map();         /* word id -> word record */
+  var recOf = new WeakMap();    /* turn element -> turn record */
+  var emptyEl = null;
+  var editing = false;          /* editor mode on */
 
   function releaseAudio() {
     audio.pause();
@@ -899,10 +1572,12 @@ footer p { margin: .15rem 0; }
   function closeSession() {
     if (raf) { window.cancelAnimationFrame(raf); raf = 0; }
     window.clearTimeout(debounce);
+    editorClose();
     M = null;
     releaseAudio();
     hideGate();
     tr.textContent = '';
+    TR = []; flat = []; byId = new Map(); emptyEl = null;
     timedEls = []; starts = []; ends = []; wordTurn = []; allEls = []; turnEls = []; turnInfo = []; turnStarts = [];
     curK = -1; curTurn = -1; shownSecond = -1; dragging = false; holdUntil = 0;
     prepared = false; turnTok = []; hits = []; hitCur = -1; marked = []; curMarked = []; pending = false;
@@ -915,80 +1590,64 @@ footer p { margin: .15rem 0; }
     setPlayUi();
   }
 
-  function build(model) {
-    var frag = document.createDocumentFragment();
-    var proto = document.createElement('span');
-    proto.className = 'w';
-    if (!model.turns.length) {
-      var p0 = document.createElement('p');
-      p0.className = 'empty';
-      p0.textContent = 'La transcripción está vacía.';
-      frag.appendChild(p0);
+  var WORD_PROTO = document.createElement('span');
+  WORD_PROTO.className = 'w';
+
+  function makeTurnRec(turn) {
+    var el = document.createElement('div');
+    el.className = 'turn k-' + turn.kind + (turn.c ? ' cont' : '');
+    var gut = document.createElement('div');
+    gut.className = 'gut';
+    var who = document.createElement('span');
+    who.className = 'who';
+    who.textContent = turn.sp + (turn.c ? ' (cont.)' : '');
+    gut.appendChild(who);
+    var meta = document.createElement('span');
+    meta.className = 'meta';
+    var ts = document.createElement('button');
+    ts.type = 'button';
+    ts.className = 'ts';
+    if (typeof turn.s === 'number') {
+      ts.dataset.t = String(turn.s);
+      ts.textContent = fmt(turn.s) + (typeof turn.e === 'number' ? '–' + fmt(turn.e) : '');
+      ts.title = 'Saltar al inicio de este turno';
+    } else {
+      ts.disabled = true;
+      ts.textContent = '--:--:--';
+      ts.title = 'sin marca temporal';
     }
-    for (var i = 0; i < model.turns.length; i++) {
-      var turn = model.turns[i];
-      var sp = model.speakers.get(turn.sp) || { kind: 'unk', name: turn.sp };
-      var el = document.createElement('div');
-      el.className = 'turn k-' + sp.kind + (turn.c ? ' cont' : '');
-      var gut = document.createElement('div');
-      gut.className = 'gut';
-      var who = document.createElement('span');
-      who.className = 'who';
-      who.textContent = sp.name + (turn.c ? ' (cont.)' : '');
-      gut.appendChild(who);
-      var meta = document.createElement('span');
-      meta.className = 'meta';
-      var ts = document.createElement('button');
-      ts.type = 'button';
-      ts.className = 'ts';
-      if (typeof turn.s === 'number') {
-        ts.dataset.t = String(turn.s);
-        ts.textContent = fmt(turn.s) + (typeof turn.e === 'number' ? '–' + fmt(turn.e) : '');
-        ts.title = 'Saltar al inicio de este turno';
-      } else {
-        ts.disabled = true;
-        ts.textContent = '--:--:--';
-        ts.title = 'sin marca temporal';
-      }
-      meta.appendChild(ts);
-      if (turn.o) meta.appendChild(flag('⇄', 'solapamiento'));
-      if (turn.u) meta.appendChild(flag('?', 'atribución incierta'));
-      gut.appendChild(meta);
-      el.appendChild(gut);
-      var p = document.createElement('p');
-      p.className = 'txt';
-      var first = allEls.length;
-      for (var j = 0; j < turn.w.length; j++) {
-        var w = turn.w[j];
-        var span = proto.cloneNode(false);
-        span.textContent = w[0];
-        var tips = [];
-        if (typeof w[1] === 'number' && typeof w[2] === 'number') {
-          span.dataset.k = String(timedEls.length);
-          timedEls.push(span);
-          starts.push(w[1]);
-          ends.push(w[2]);
-          wordTurn.push(i);
-        } else {
-          span.classList.add('nt');
-          tips.push('sin marca temporal');
-        }
-        if (w[3] === 1) {
-          span.classList.add('rc');
-          tips.push('hablante reconstruido por contexto');
-        }
-        if (tips.length) span.title = tips.join(' · ');
-        allEls.push(span);
-        if (j) p.appendChild(document.createTextNode(' '));
-        p.appendChild(span);
-      }
-      el.appendChild(p);
-      frag.appendChild(el);
-      turnEls.push(el);
-      turnInfo.push([first, allEls.length]);
-      turnStarts.push(typeof turn.s === 'number' ? turn.s : NaN);
+    meta.appendChild(ts);
+    if (turn.o) meta.appendChild(flag('⇄', 'solapamiento'));
+    if (turn.u) meta.appendChild(flag('?', 'atribución incierta'));
+    gut.appendChild(meta);
+    el.appendChild(gut);
+    var p = document.createElement('p');
+    p.className = 'txt';
+    var rec = { turn: turn, el: el, who: who, words: [], ti: 0 };
+    for (var j = 0; j < turn.w.length; j++) {
+      var w = turn.w[j];
+      var node = WORD_PROTO.cloneNode(false);
+      node.textContent = w[0];
+      var timed = typeof w[1] === 'number' && typeof w[2] === 'number';
+      var tips = [];
+      if (!timed) { node.classList.add('nt'); tips.push('sin marca temporal'); }
+      var f = w[3];
+      if (f & F_RECON) { node.classList.add('rc'); tips.push('hablante reconstruido por contexto'); }
+      if (f & F_MANUAL_SPEAKER) { node.classList.add('ms'); tips.push('hablante asignado por una persona'); }
+      if (f & F_EDITED) { node.classList.add('ed'); tips.push('texto corregido por una persona'); }
+      if (f & F_MANUAL_WORD) { node.classList.add('mw'); tips.push('palabra añadida por una persona'); }
+      if (f & F_ASR_REPAIR) { node.classList.add('ar'); tips.push('palabra añadida por la reparación automática de huecos'); }
+      if (w[5]) { node.classList.add('ap'); tips.push('intervalo aproximado ' + fmt(w[5][0]) + '–' + fmt(w[5][1])); }
+      if (tips.length) node.title = tips.join(' · ');
+      if (w[4] !== null) node.dataset.id = w[4];
+      rec.words.push({ el: node, id: w[4], t: w[0], s: w[1], e: w[2], f: f, timed: timed, span: w[5], k: -1, i: 0, tr: rec });
+      if (j) p.appendChild(document.createTextNode(' '));
+      p.appendChild(node);
     }
-    tr.appendChild(frag);
+    el.appendChild(p);
+    recOf.set(el, rec);
+    if (editing) markWho(who, true);
+    return rec;
   }
   function flag(glyph, text) {
     var f = document.createElement('span');
@@ -999,18 +1658,89 @@ footer p { margin: .15rem 0; }
     f.setAttribute('aria-label', text);
     return f;
   }
+  function markWho(who, on) {
+    if (on) { who.setAttribute('role', 'button'); who.tabIndex = 0; who.title = 'Cambiar el hablante de este turno'; }
+    else { who.removeAttribute('role'); who.removeAttribute('tabindex'); who.removeAttribute('title'); }
+  }
+
+  function sameWord(a, b) {
+    if (a[0] !== b[0] || a[1] !== b[1] || a[2] !== b[2] || a[3] !== b[3] || a[4] !== b[4]) return false;
+    var x = a[5], y = b[5];
+    if (!x || !y) return !x && !y;
+    return x[0] === y[0] && x[1] === y[1];
+  }
+  function sameTurn(a, b) {
+    if (a === b) return true;
+    if (a.s !== b.s || a.e !== b.e || a.sp !== b.sp || a.k !== b.k || a.kind !== b.kind || a.c !== b.c || a.o !== b.o || a.u !== b.u) return false;
+    if (a.w.length !== b.w.length) return false;
+    for (var i = 0; i < a.w.length; i++) if (!sameWord(a.w[i], b.w[i])) return false;
+    return true;
+  }
+
+  /* bring the DOM to `next` (view turns), re-rendering only the turns between the common prefix and suffix */
+  function syncDom(next) {
+    var old = TR, a = old.length, b = next.length, p = 0, q = 0, i;
+    while (p < a && p < b && sameTurn(old[p].turn, next[p])) p++;
+    while (q < a - p && q < b - p && sameTurn(old[a - 1 - q].turn, next[b - 1 - q])) q++;
+    var anchor = q > 0 ? old[a - q].el : null;
+    for (i = p; i < a - q; i++) old[i].el.remove();
+    var frag = document.createDocumentFragment(), recs = [];
+    for (i = p; i < b - q; i++) { var r = makeTurnRec(next[i]); recs.push(r); frag.appendChild(r.el); }
+    if (emptyEl && b > 0) { emptyEl.remove(); emptyEl = null; }
+    if (b === 0 && !emptyEl) {
+      emptyEl = document.createElement('p');
+      emptyEl.className = 'empty';
+      emptyEl.textContent = 'La transcripción está vacía.';
+      tr.appendChild(emptyEl);
+    }
+    if (anchor) tr.insertBefore(frag, anchor); else tr.appendChild(frag);
+    TR = old.slice(0, p).concat(recs, old.slice(a - q));
+    reindex();
+  }
+
+  /* rebuild the flat indexes the player works with (timed words, turn starts, ...) */
+  function reindex() {
+    if (curK >= 0 && timedEls[curK]) timedEls[curK].classList.remove('cur');
+    if (curTurn >= 0 && turnEls[curTurn]) turnEls[curTurn].classList.remove('on');
+    curK = -1; curTurn = -1;
+    allEls = []; timedEls = []; starts = []; ends = []; wordTurn = []; turnEls = []; turnInfo = []; turnStarts = []; flat = [];
+    byId = new Map();
+    for (var i = 0; i < TR.length; i++) {
+      var r = TR[i], first = allEls.length;
+      r.ti = i;
+      for (var j = 0; j < r.words.length; j++) {
+        var wr = r.words[j];
+        allEls.push(wr.el);
+        wr.i = flat.length;
+        flat.push(wr);
+        if (wr.id !== null) byId.set(wr.id, wr);
+        if (wr.timed) {
+          var k = timedEls.length;
+          if (wr.k !== k) { wr.k = k; wr.el.dataset.k = String(k); }
+          timedEls.push(wr.el);
+          starts.push(wr.s);
+          ends.push(wr.e);
+          wordTurn.push(i);
+        }
+      }
+      turnEls.push(r.el);
+      turnInfo.push([first, allEls.length]);
+      turnStarts.push(typeof r.turn.s === 'number' ? r.turn.s : NaN);
+    }
+    prepared = false;
+    turnTok = [];
+  }
 
   function begin(model, audioFile, warn) {
     closeSession();
     M = model;
     audioName = audioFile.name;
     checked = false;
-    build(model);
+    syncDom(model.turns);
+    editorOpen();
     $('title').textContent = model.title;
     document.title = model.title;
-    $('sub').textContent = 'Duración ' + fmt(model.duration) + ' · ' + model.statusText;
-    $('foot-status').textContent = model.statusText;
-    $('foot-note').textContent = model.footer;
+    showStatus();
     duration = model.duration;
     seekEl.max = String(duration);
     audioUrl = URL.createObjectURL(audioFile);
@@ -1026,7 +1756,15 @@ footer p { margin: .15rem 0; }
     playBtn.focus();
   }
 
-  function goBack() {
+  function showStatus() {
+    var st = M.statusText, fo = M.footer;
+    if (ED && ED.ops.length) { var c = curatedStatus(); st = c.statusText; fo = c.footer; }
+    $('sub').textContent = 'Duración ' + fmt(M.duration) + ' · ' + st;
+    $('foot-status').textContent = st;
+    $('foot-note').textContent = fo;
+  }
+
+  function doLeave() {
     closeSession();
     if (origin === 'list' && pkgs.length > 1) {
       show('list');
@@ -1036,6 +1774,10 @@ footer p { margin: .15rem 0; }
       show('start');
       focusStart();
     }
+  }
+  function goBack() {
+    if (ED && editorDirty()) { confirmDiscard('Salir de esta entrevista', 'Salir sin guardar', doLeave); return; }
+    doLeave();
   }
   $('back-sel').addEventListener('click', goBack);
   $('gate-back').addEventListener('click', goBack);
@@ -1226,7 +1968,7 @@ footer p { margin: .15rem 0; }
   seekEl.addEventListener('blur', function () { dragging = false; });
   seekEl.addEventListener('input', function () { seek(parseFloat(seekEl.value) || 0); });
 
-  /* ---------- click to seek (never while the user is selecting text) ---------- */
+  /* ---------- click to seek (never while the user is selecting text); in editor mode a click also selects ---------- */
   tr.addEventListener('click', function (ev) {
     var node = ev.target;
     if (!node || !node.closest) return;
@@ -1235,6 +1977,7 @@ footer p { margin: .15rem 0; }
       if (ts.dataset.t !== undefined) seek(parseFloat(ts.dataset.t));
       return;
     }
+    if (editing && ED) { editorClick(ev, node); return; }
     var w = node.closest('.w');
     if (!w || w.dataset.k === undefined) return;
     var sel = window.getSelection ? window.getSelection() : null;
@@ -1263,7 +2006,8 @@ footer p { margin: .15rem 0; }
     for (var j = 0; j < curMarked.length; j++) curMarked[j].classList.remove('hit-cur');
     marked = []; curMarked = []; hits = []; hitCur = -1;
   }
-  function runSearch(raw) {
+  function runSearch(raw, quiet) {
+    var keep = hitCur;
     clearHits();
     var q = raw.split(/\s+/).map(norm).filter(function (s) { return s.length > 0; });
     var long = q.join('').length >= 2;
@@ -1294,9 +2038,9 @@ footer p { margin: .15rem 0; }
     }
     qPrev.disabled = qNext.disabled = hits.length === 0;
     if (!hits.length) { qCount.textContent = 'Sin resultados'; return; }
-    goHit(0);
+    goHit(quiet ? Math.min(Math.max(keep, 0), hits.length - 1) : 0, quiet);
   }
-  function goHit(n) {
+  function goHit(n, quiet) {
     if (!hits.length) return;
     for (var j = 0; j < curMarked.length; j++) curMarked[j].classList.remove('hit-cur');
     curMarked = [];
@@ -1304,6 +2048,7 @@ footer p { margin: .15rem 0; }
     var h = hits[hitCur];
     for (var g = h[0]; g <= h[1]; g++) { allEls[g].classList.add('hit-cur'); curMarked.push(allEls[g]); }
     qCount.textContent = (hitCur + 1) + ' / ' + hits.length;
+    if (quiet) return;
     hold();
     placeInView(allEls[h[0]], true);
   }
@@ -1330,23 +2075,1276 @@ footer p { margin: .15rem 0; }
   qNext.addEventListener('click', function () { goHit(hitCur + 1); });
   qPrev.addEventListener('click', function () { goHit(hitCur - 1); });
 
-  /* ---------- download of the plain-text transcript ---------- */
-  $('dl').addEventListener('click', function () {
-    if (!M) return;
-    var blob = new Blob([M.getTxt()], { type: 'text/plain;charset=utf-8' });
+  /* ---------- downloads (the only place that creates a download link) ---------- */
+  function downloadText(name, text, type) {
+    var blob = new Blob([text], { type: type });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = String(M.id).replace(/[^\w.\-]+/g, '_') + '_transcript.txt';
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     window.setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+  function safeId() { return String(M.id).replace(/[^\w.\-]+/g, '_'); }
+
+  /* the plain-text transcript, as the reader sees it (with unsaved corrections when there are any) */
+  $('dl').addEventListener('click', function () {
+    if (!M) return;
+    var txt = ED && ED.ops.length ? curatedTxt() : M.getTxt();
+    downloadText(safeId() + '_transcript.txt', txt, 'text/plain;charset=utf-8');
+  });
+
+  /* ================================================================
+     Editor mode (optional; reading mode stays the default)
+     Every correction is an operation of the curation model (see the port above). The state is
+     a list of operations applied to the automatic transcript; nothing is stored in the browser.
+     ================================================================ */
+  var CP = 50;            /* a model checkpoint every CP operations (undo replays from the nearest one) */
+  var MAX_STATES = 300;   /* undo depth */
+  var ED = null;          /* editor state of the open interview; null when it cannot be edited */
+  var modeBtn = $('mode'), edbar = $('edbar'), edmsg = $('edmsg'), dirtyEl = $('dirty'), dock = $('dock'), drawer = $('drawer');
+  var undoBtn = $('undo'), redoBtn = $('redo'), menuEl = $('menu'), pickCorr = $('pick-corr');
+  var dockInfo = $('dock-info'), dockSpk = $('dock-spk');
+  var selA = null, selB = null, selEls = [], dockSig = '';
+  var dragState = null, dragSuppress = false, drawerTab = null, rvShown = 60, menuOpen = false;
+
+  var REASON_ES = {
+    'word not found': 'una palabra ya no existe en la transcripción',
+    'speaker of a word changed since the correction was made': 'el hablante de una palabra cambió desde que se hizo la corrección',
+    'unknown speaker': 'el hablante no existe',
+    'the turns have different speakers': 'los turnos tienen hablantes distintos',
+    'text of the word changed since the correction was made': 'el texto de la palabra cambió desde que se hizo la corrección',
+    'text of a word changed since the correction was made': 'el texto de una palabra cambió desde que se hizo la corrección',
+    'inserted word id already exists': 'el identificador de una palabra insertada ya existe',
+    'split word id already exists': 'el identificador de una parte de la palabra ya existe',
+    'words to merge are not neighbours': 'las palabras que se iban a unir ya no son vecinas',
+    'words to merge have different speakers': 'las palabras que se iban a unir tienen hablantes distintos',
+    'speaker exists already': 'el hablante ya existe'
+  };
+  var OP_ES = {
+    set_speaker: 'asignar hablante', break: 'dividir turno o párrafo', join: 'unir turnos', text: 'corregir texto', delete: 'eliminar palabras',
+    insert: 'insertar palabras', split_word: 'dividir palabra', merge_words: 'unir palabras', speaker_label: 'renombrar hablante',
+    speaker_confirm: 'confirmar hablante', speaker_add: 'añadir hablante', review: 'marca de revisión', interview_review: 'estado de la entrevista'
+  };
+  var REVIEW_KIND_ES = {
+    asr_repaired: 'Hueco de transcripción reparado', asr_open: 'Hueco de transcripción abierto',
+    audio_repair: 'Reparación de audio', audio_open: 'Problema de audio abierto'
+  };
+  var RUN_TITLE = { unk: 'Palabras sin hablante (UNK)', recon: 'Hablante reconstruido', autorepair: 'Reparación automática de hueco', manual: 'Edición manual' };
+
+  function reasonEs(r) { return own(REASON_ES, r) ? REASON_ES[r] : String(r); }
+  function nowIso() { return new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'); }
+  function hhmm() { var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function opsSig(ops) { return ops.map(function (o) { return o.id; }).join(','); }
+  function editorDirty() { return !!ED && opsSig(ED.ops) !== ED.savedSig; }
+
+  function setEdMsg(text, isErr) {
+    edmsg.textContent = text || '';
+    edmsg.hidden = !text;
+    edmsg.classList.toggle('err', !!isErr);
+  }
+  function edInfo(text) { setEdMsg(text, false); }
+  function edErr(text) { setEdMsg(text, true); }
+
+  /* ---------- opening and closing ---------- */
+  function editorOpen() {
+    ED = null; editing = false; selA = null; selB = null; selEls = []; dockSig = '';
+    document.body.classList.remove('editing', 'drawer-open');
+    edbar.hidden = true; dock.hidden = true; drawer.hidden = true; drawerTab = null;
+    modeBtn.classList.remove('on');
+    modeBtn.classList.toggle('na', !M.editable);
+    modeBtn.setAttribute('aria-pressed', 'false');
+    setEdMsg('');
+    if (M.editable) {
+      var e = M.edit, base = modelFromPlayer(e);
+      var origTurns = new Map(), ovIds = new Set(), uIds = new Set();
+      e.turns.forEach(function (t) {
+        if (!t.w.length) return;
+        origTurns.set(t.w[0][4], { n: t.w.length, last: t.w[t.w.length - 1][4], s: t.s, e: t.e });
+        t.w.forEach(function (w) { if (t.o) ovIds.add(w[4]); if (t.u) uIds.add(w[4]); });
+      });
+      ED = {
+        base: base, baseDigest: e.base, cur: cloneModel(base), ops: [], states: [[]], pos: 0, cps: [base], reasons: new Map(),
+        savedSig: '', savedNote: '', initials: '', idCounter: 0, origTurns: origTurns, ovIds: ovIds, uIds: uIds, origView: e.turns, pending: null,
+        interviewee: M.id.toUpperCase(), review: e.review, txt: e.txt, audioName: e.audio, status: e.status, loaded: null, rvItems: []
+      };
+      if (M.autoBase) {
+        /* curated folder: the view stays the curated file until the first switch to edit mode, which shows `pending` */
+        if (M.pre) {
+          var r = takeCorrections(M.pre.doc, M.pre.name, true);
+          ED.pending = { msg: r.msg, warn: r.warn };
+        } else {
+          ED.pending = { msg: M.preError || 'No se encontró «' + NAME_CORRECTIONS + '» junto a la transcripción: se edita desde la transcripción automática ' +
+            'sin las correcciones anteriores, que no se aplican. Cárguelas con «Abrir correcciones» si las tiene en otro sitio.', warn: true };
+        }
+      }
+    }
+    updateDirty();
+    updateUndoUi();
+  }
+  function editorClose() {
+    closeMenu();
+    closeModal();
+    ED = null; editing = false; selA = null; selB = null; selEls = [];
+    document.body.classList.remove('editing', 'drawer-open');
+    edbar.hidden = true; dock.hidden = true; drawer.hidden = true; drawerTab = null;
+    dirtyEl.hidden = true;
+    setEdMsg('');
+  }
+
+  function setMode(on) {
+    if (!M) return;
+    if (on && !ED) { edErr(M.whyNot || 'Esta transcripción no se puede editar.'); return; }
+    editing = on;
+    document.body.classList.toggle('editing', on);
+    modeBtn.classList.toggle('on', on);
+    modeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    edbar.hidden = !on;
+    for (var i = 0; i < TR.length; i++) markWho(TR[i].who, on);
+    if (on) {
+      $('save-as').hidden = typeof window.showSaveFilePicker !== 'function';
+      updateUndoUi();
+      applySel();
+      if (ED.pending) {
+        var p = ED.pending;
+        ED.pending = null;
+        afterChange();
+        setEdMsg(p.msg, p.warn);
+        if (p.warn) openDrawer('file');
+      }
+    } else {
+      closeMenu();
+      clearSel();
+      closeDrawer();
+      setEdMsg('');
+    }
+    syncStickyHeight();
+  }
+  modeBtn.addEventListener('click', function () { setMode(!editing); });
+
+  /* ---------- state: operations, checkpoints, undo ---------- */
+  function stepApply(m, op, i) {
+    ED.reasons.set(op, applyOne(m, op));
+    if ((i + 1) % CP === 0) ED.cps[(i + 1) / CP] = cloneModel(m);
+  }
+  /* make `next` the list of operations; reuses the model when it only grows, else replays from a checkpoint */
+  function setOps(next) {
+    var old = ED.ops, p = 0, n = Math.min(old.length, next.length), i;
+    while (p < n && old[p] === next[p]) p++;
+    ED.ops = next;
+    ED.cps.length = Math.min(ED.cps.length, Math.floor(p / CP) + 1);
+    if (p === old.length) {
+      for (i = p; i < next.length; i++) stepApply(ED.cur, next[i], i);
+    } else {
+      var j = ED.cps.length - 1;
+      ED.cur = cloneModel(ED.cps[j]);
+      for (i = j * CP; i < next.length; i++) stepApply(ED.cur, next[i], i);
+    }
+  }
+  function pushState(next) {
+    ED.states.length = ED.pos + 1;
+    ED.states.push(next);
+    if (ED.states.length > MAX_STATES) ED.states.shift();
+    ED.pos = ED.states.length - 1;
+  }
+  function undo() {
+    if (!ED || ED.pos === 0) { edInfo('No hay nada que deshacer.'); return; }
+    ED.pos--;
+    setOps(ED.states[ED.pos]);
+    afterChange('Deshecho.');
+  }
+  function redo() {
+    if (!ED || ED.pos >= ED.states.length - 1) { edInfo('No hay nada que rehacer.'); return; }
+    ED.pos++;
+    setOps(ED.states[ED.pos]);
+    afterChange('Rehecho.');
+  }
+  undoBtn.addEventListener('click', undo);
+  redoBtn.addEventListener('click', redo);
+  function updateUndoUi() {
+    undoBtn.disabled = !ED || ED.pos === 0;
+    redoBtn.disabled = !ED || ED.pos >= ED.states.length - 1;
+  }
+
+  function updateDirty() {
+    if (!ED) { dirtyEl.hidden = true; return; }
+    var d = editorDirty();
+    var text = d ? 'Cambios sin guardar' : ED.savedNote;
+    dirtyEl.textContent = text;
+    dirtyEl.hidden = !text;
+    dirtyEl.classList.toggle('dirty', d);
+  }
+
+  /* the view of the current model: turns as the renderer needs them */
+  function viewTurns(m) {
+    var dt = deriveTurns(m), out = new Array(dt.length);
+    for (var i = 0; i < dt.length; i++) {
+      var t = dt[i], sp = t.speaker, lab, kind;
+      if (sp === null) { lab = 'UNK'; kind = 'unk'; }
+      else { var e = m.speakers[sp]; lab = e ? e.label : sp; kind = speakerKind(lab, ED.interviewee); }
+      var ws = new Array(t.words.length), s = null, en = null, manual = false, ov = false, un = false;
+      for (var j = 0; j < t.words.length; j++) {
+        var w = t.words[j];
+        ws[j] = [w.text, w.timed ? w.start : null, w.timed ? w.end : null, w.flags, w.id, w.span || null];
+        if (w.timed) { if (s === null) s = w.start; if (en === null || w.end > en) en = w.end; }
+        if (w.flags & F_MANUAL_SPEAKER) manual = true;
+        if (ED.ovIds.has(w.id)) ov = true;
+        if (ED.uIds.has(w.id)) un = true;
+      }
+      var first = t.words[0].id, orig = ED.origTurns.get(first);
+      if (orig && orig.n === t.words.length && orig.last === t.words[t.words.length - 1].id) { s = orig.s; en = orig.e; }
+      out[i] = { s: s, e: en, sp: lab, k: sp, kind: kind, c: t.continues, o: ov, u: sp === null || (un && !manual), w: ws };
+    }
+    return out;
+  }
+
+  function curatedStatus() {
+    var m = ED.cur, used = new Set();
+    m.words.forEach(function (w) { if (w.speaker !== null) used.add(w.speaker); });
+    var all = used.size > 0;
+    used.forEach(function (k) { if (!has(m.speakers, k) || m.speakers[k].status !== 'confirmed') all = false; });
+    var review = m.interview_review || ED.status.review;
+    var status = { processing: 'curated', review: review, speakers: all ? 'confirmed' : 'provisional' };
+    return { status: status, statusText: statusText(status), footer: own(FOOTER, review) ? FOOTER[review] : FOOTER.unreviewed };
+  }
+
+  /* the plain-text transcript of the curated view (header of the original text, new status lines) */
+  function curatedTxt() {
+    var c = curatedStatus(), lines = ED.txt.split('\n'), cut = lines.indexOf('');
+    var head = (cut >= 0 ? lines.slice(0, cut) : []).map(function (l) {
+      if (l.indexOf('Estado: ') === 0) return 'Estado: ' + EXPORT_REVIEW[c.status.review];
+      if (l.indexOf('Hablantes: ') === 0) return 'Hablantes: ' + EXPORT_SPEAKERS[c.status.speakers];
+      return l;
+    });
+    var out = head.concat(['']);
+    viewTurns(ED.cur).forEach(function (t) {
+      var label = t.sp, marks = [];
+      if (t.c) label += ' (cont.)';
+      if (t.o) marks.push('solapamiento');
+      if (t.u) marks.push('atribución incierta');
+      if (marks.length) label += ' [' + marks.join(', ') + ']';
+      out.push('[' + span(t.s, t.e) + '] ' + label + ':', t.w.map(function (w) { return w[0]; }).join(' '), '');
+    });
+    return out.join('\n').replace(/\n+$/, '') + '\n';
+  }
+
+  /* a player transcript (v2) of the curated view; same base digest as the automatic one */
+  function curatedPlayerData() {
+    var m = ED.cur, c = curatedStatus(), vt = viewTurns(m), speakers = dict();
+    Object.keys(m.speakers).sort().forEach(function (k) {
+      var label = m.speakers[k].label;
+      speakers[k] = { kind: speakerKind(label, ED.interviewee), name: label, confirmed: m.speakers[k].status === 'confirmed' };
+    });
+    if (vt.some(function (t) { return t.k === null; })) speakers.UNK = { kind: 'unk', name: 'UNK', confirmed: false };
+    return {
+      schema: SCHEMA_PLAYER_V2, id: M.id, title: M.title, duration: M.duration, status: c.status, statusText: c.statusText, footer: c.footer,
+      base: ED.baseDigest, speakers: speakers,
+      turns: vt.map(function (t) {
+        return { s: t.s, e: t.e, sp: t.sp, k: t.k, c: t.c, o: t.o, u: t.u, w: t.w.map(function (w) { return [w[0], w[1], w[2], w[3], w[4]]; }) };
+      }),
+      review: ED.review.map(function (r) {
+        var o = { id: r.id, kind: r.kind };
+        if (r.s !== null) o.s = r.s;
+        if (r.e !== null) o.e = r.e;
+        return o;
+      }),
+      txt: curatedTxt(), audio: ED.audioName
+    };
+  }
+
+  /* what changed: refresh the transcript, status, search, selection and panels */
+  function afterChange(message) {
+    M.turns = ED.ops.length ? viewTurns(ED.cur) : ED.origView;
+    syncDom(M.turns);
+    if (qEl.value.trim()) runSearch(qEl.value, true);
+    var save = holdUntil;
+    holdUntil = Date.now() + 1e9;    /* re-mark the playing word without scrolling */
+    update();
+    holdUntil = save;
+    showStatus();
+    applySel();
+    updateDirty();
+    updateUndoUi();
+    renderDrawer();
+    if (message) edInfo(message);
+  }
+
+  /* ---------- creating operations ---------- */
+  function nextOpId() {
+    ED.idCounter++;
+    return 'c' + ('0000' + ED.idCounter).slice(-4);
+  }
+  function finishOp(spec) {
+    var op = { id: nextOpId(), op: spec.op, by: ED.initials, at: nowIso() };
+    Object.keys(spec).forEach(function (k) { if (k !== 'op') op[k] = spec[k]; });
+    return op;
+  }
+  function withInitials(next) {
+    if (ED.initials) { next(); return; }
+    promptText('Sus iniciales', 'Iniciales de quien corrige (se guardan en cada corrección; se piden una vez por sesión):', '', 40,
+      function (v) { return textOk(v) ? '' : 'Escriba unas iniciales (hasta 40 caracteres, sin saltos de línea).'; },
+      function (v) { ED.initials = v; next(); });
+  }
+  /* specs: operations without id/by/at; all of them or none are applied as one undo step */
+  function commit(specs, message) {
+    if (!ED) return;
+    withInitials(function () {
+      var ops = specs.map(finishOp);
+      var problems = validateCorrections({ schema: CORR_SCHEMA, interview_id: M.id, base: { digest: ED.baseDigest }, operations: ops });
+      if (problems.length) { edErr('La corrección no es válida: ' + problems[0]); return; }
+      if (ED.ops.length + ops.length > LIMITS.ops) { edErr('Hay demasiadas operaciones en este archivo.'); return; }
+      var old = ED.ops, next = old.concat(ops);
+      setOps(next);
+      var failed = ops.filter(function (o) { return ED.reasons.get(o); });
+      if (failed.length) {
+        var why = reasonEs(ED.reasons.get(failed[0]));
+        setOps(old);
+        afterChange();
+        edErr('No se pudo aplicar la corrección: ' + why + '.');
+        return;
+      }
+      pushState(next);
+      afterChange(message);
+    });
+  }
+
+  function labelOfKey(key) { return key === null ? 'UNK' : (has(ED.cur.speakers, key) ? ED.cur.speakers[key].label : String(key)); }
+  function speakerKeys() { return Object.keys(ED.cur.speakers); }
+  function nextSpeakerKey() {
+    for (var n = 1; ; n++) if (!has(ED.cur.speakers, 'M' + n)) return 'M' + n;
+  }
+  function nextWordIds(n) {
+    var max = 0;
+    function see(id) { var mt = /^m(\d+)$/.exec(id); if (mt && +mt[1] > max) max = +mt[1]; }
+    ED.cur.words.forEach(function (w) { see(w.id); });
+    ED.ops.forEach(function (o) { if (o.op === 'insert') o.new.forEach(function (w) { see(w.id); }); });
+    var ids = [];
+    for (var i = 1; i <= n; i++) ids.push('m' + ('0000' + (max + i)).slice(-4));
+    return ids;
+  }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
+  function setSpeakerSpec(recs, key) {
+    return { op: 'set_speaker', words: recs.map(function (r) { return r.id; }), prev: recs.map(function (r) { return r.tr.turn.k; }), speaker: key };
+  }
+  function assign(recs, key) {
+    if (!recs.length) return;
+    if (key !== null && !has(ED.cur.speakers, key)) { edErr('Ese hablante no existe.'); return; }
+    var done = recs.every(function (r) { return r.tr.turn.k === key && (r.f & F_MANUAL_SPEAKER) !== 0; });
+    if (done) { edInfo('Esas palabras ya están asignadas a ' + labelOfKey(key) + ' por una persona.'); return; }
+    commit([setSpeakerSpec(recs, key)], plural(recs.length, 'palabra asignada', 'palabras asignadas') + ' a ' + labelOfKey(key) + '.');
+  }
+  function validLabel(v) {
+    return LABEL_RE.test(v) ? '' : 'Use hasta 32 letras, cifras, espacios, punto, guion o guion bajo.';
+  }
+  function assignNew(recs) {
+    promptText('Nuevo hablante', 'Etiqueta del hablante nuevo (por ejemplo SPK_04 o una función como «TÍO»):', '', 32, validLabel, function (label) {
+      var key = nextSpeakerKey();
+      var specs = [{ op: 'speaker_add', speaker: key, label: label }];
+      if (recs && recs.length) specs.push(setSpeakerSpec(recs, key));
+      commit(specs, 'Hablante «' + label + '» añadido' + (recs && recs.length ? ' y asignado a ' + plural(recs.length, 'palabra', 'palabras') : '') + '.');
+    });
+  }
+
+  function splitBefore(rec, kind) {
+    if (!rec) { edInfo('No hay una palabra donde dividir.'); return; }
+    if (rec === rec.tr.words[0]) { edInfo('Esa palabra ya empieza un turno.'); return; }
+    commit([{ op: 'break', before: rec.id, kind: kind }], kind === 'turn' ? 'Turno dividido.' : 'Párrafo nuevo.');
+  }
+  function joinTurn(ti, mode) {
+    var rec = TR[ti], prev = TR[ti - 1];
+    if (!rec || !prev) return;
+    var join = { op: 'join', before: rec.words[0].id };
+    if (rec.turn.k === prev.turn.k) commit([join], 'Turnos unidos.');
+    else if (mode === 'prev') commit([setSpeakerSpec(rec.words, prev.turn.k), join], 'Turnos unidos; el hablante es ' + labelOfKey(prev.turn.k) + '.');
+    else commit([setSpeakerSpec(prev.words, rec.turn.k), join], 'Turnos unidos; el hablante es ' + labelOfKey(rec.turn.k) + '.');
+  }
+  function deleteWords(recs) {
+    commit([{ op: 'delete', words: recs.map(function (r) { return r.id; }), prev: recs.map(function (r) { return r.t; }) }],
+      plural(recs.length, 'palabra eliminada', 'palabras eliminadas') + '.');
+  }
+
+  /* ---------- dialogs ---------- */
+  var dlg = $('dlg'), dlgTitle = $('dlg-title'), dlgBody = $('dlg-body'), dlgErr = $('dlg-err'), dlgActions = $('dlg-actions');
+  var modalCfg = null, modalFocus = null;
+
+  function modalOpen() { return modalCfg !== null; }
+  function modalError(text) { setMsg(dlgErr, text); }
+  function openModal(cfg) {
+    closeMenu();
+    if (modalCfg) closeModal();
+    modalCfg = cfg;
+    modalFocus = document.activeElement;
+    dlgTitle.textContent = cfg.title;
+    dlgBody.textContent = '';
+    setMsg(dlgErr, '');
+    var focusEl = cfg.build ? cfg.build(dlgBody) : null;
+    dlgActions.textContent = '';
+    var primary = null;
+    cfg.buttons.forEach(function (b) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn' + (b.primary ? ' primary' : '');
+      btn.textContent = b.text;
+      btn.addEventListener('click', function () {
+        var shown = modalCfg;
+        if (b.run && b.run() === false) return;
+        if (modalCfg === shown) closeModal();    /* the action may have opened another dialog */
+      });
+      if (b.primary) primary = btn;
+      dlgActions.appendChild(btn);
+    });
+    cfg.primaryBtn = primary;
+    vPlayer.inert = true;
+    dlg.hidden = false;
+    (focusEl || primary || dlgActions.firstChild).focus();
+  }
+  function closeModal() {
+    if (!modalCfg) return;
+    modalCfg = null;
+    dlg.hidden = true;
+    dlgBody.textContent = '';
+    vPlayer.inert = gated;
+    if (modalFocus && modalFocus.focus && document.contains(modalFocus)) modalFocus.focus();
+    modalFocus = null;
+  }
+  dlg.addEventListener('keydown', function (ev) {
+    if (!modalCfg) return;
+    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeModal(); }
+    else if (ev.key === 'Enter' && ev.target.tagName !== 'TEXTAREA' && ev.target.tagName !== 'BUTTON' && modalCfg.primaryBtn) {
+      ev.preventDefault();
+      modalCfg.primaryBtn.click();
+    }
+  });
+  function field(body, labelText, el) {
+    var l = document.createElement('label');
+    l.textContent = labelText;
+    if (el.id) l.htmlFor = el.id;
+    body.appendChild(l);
+    body.appendChild(el);
+    return el;
+  }
+  function textInput(id, value, max) {
+    var i = document.createElement('input');
+    i.type = 'text';
+    i.id = id;
+    i.value = value || '';
+    i.autocomplete = 'off';
+    i.spellcheck = false;
+    if (max) i.maxLength = max;
+    return i;
+  }
+  function note(body, text) {
+    var p = document.createElement('p');
+    p.className = 'sm';
+    p.textContent = text;
+    body.appendChild(p);
+    return p;
+  }
+  /* one text field; `check` returns an error text or '' */
+  function promptText(title, label, initial, max, check, done) {
+    var input;
+    openModal({
+      title: title,
+      build: function (body) { input = field(body, label, textInput('dlg-input', initial, max)); return input; },
+      buttons: [
+        { text: 'Cancelar' },
+        { text: 'Aceptar', primary: true, run: function () {
+          var v = pyStrip(input.value);
+          var err = check(v);
+          if (err) { modalError(err); return false; }
+          done(v);
+          return true;
+        } }
+      ]
+    });
+  }
+  function confirmDiscard(title, okText, ok) {
+    openModal({
+      title: title,
+      build: function (body) {
+        note(body, 'Hay correcciones sin guardar en esta página. Si continúa sin descargarlas, se perderán.');
+        note(body, 'Descargar crea el archivo «' + NAME_CORRECTIONS + '», que debe guardar junto a la entrevista.');
+      },
+      buttons: [
+        { text: 'Volver' },
+        { text: 'Descargar correcciones', primary: true, run: function () { saveDownload(); } },
+        { text: okText, run: function () { ok(); } }
+      ]
+    });
+  }
+
+  /* ---------- selection ---------- */
+  function selRecs() {
+    var ra = selA === null ? null : byId.get(selA), rb = selB === null ? null : byId.get(selB);
+    if (!ra || !rb) return [];
+    return flat.slice(Math.min(ra.i, rb.i), Math.max(ra.i, rb.i) + 1);
+  }
+  function applySel() {
+    for (var i = 0; i < selEls.length; i++) selEls[i].classList.remove('sel');
+    selEls = [];
+    var recs = editing ? selRecs() : [];
+    if (!recs.length) { selA = null; selB = null; }
+    for (var j = 0; j < recs.length; j++) { recs[j].el.classList.add('sel'); selEls.push(recs[j].el); }
+    updateDock(recs);
+  }
+  function clearSel() { selA = null; selB = null; applySel(); }
+  function excerpt(recs) {
+    var t = recs.map(function (r) { return r.t; }).join(' ');
+    return t.length > 70 ? t.slice(0, 70) + '…' : t;
+  }
+
+  function updateDock(recs) {
+    var show = editing && ED && recs.length > 0;
+    dock.hidden = !show;
+    if (!show) return;
+    dockInfo.textContent = plural(recs.length, 'palabra seleccionada', 'palabras seleccionadas') + ': «' + excerpt(recs) + '»';
+    var keys = speakerKeys(), chosen = new Set();
+    recs.forEach(function (r) { chosen.add(r.tr.turn.k === null ? '' : r.tr.turn.k); });
+    var sig = keys.map(function (k) { return k + '\u0001' + ED.cur.speakers[k].label; }).join('\u0002') + '|' + Array.from(chosen).join(',');
+    if (sig !== dockSig) {
+      dockSig = sig;
+      dockSpk.textContent = '';
+      var mk = function (label, key, cls) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn small';
+        b.textContent = label;
+        b.dataset.k = key;
+        if (cls) b.dataset.act = cls;
+        var on = cls === 'unk' ? chosen.size === 1 && chosen.has('') : (!cls && chosen.size === 1 && chosen.has(key));
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        if (on) b.classList.add('on');
+        dockSpk.appendChild(b);
+        return b;
+      };
+      keys.forEach(function (k, i) { mk((i < 9 ? (i + 1) + ' ' : '') + ED.cur.speakers[k].label, k, ''); });
+      mk('0 UNK', '', 'unk').title = 'Sin asignar (0)';
+      mk('+ Nuevo…', '', 'new').title = 'Añadir un hablante nuevo y asignarle las palabras';
+    }
+    var first = recs[0], last = recs[recs.length - 1], same = true;
+    recs.forEach(function (r) { if (r.tr.turn.k !== first.tr.turn.k) same = false; });
+    $('a-edit').disabled = recs.length !== 1;
+    $('a-merge').disabled = recs.length < 2 || !same;
+    $('a-ta').disabled = !flat[last.i + 1];
+  }
+  dockSpk.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('button') : null;
+    if (!b || !ED) return;
+    var recs = selRecs();
+    if (b.dataset.act === 'new') assignNew(recs);
+    else assign(recs, b.dataset.act === 'unk' ? null : b.dataset.k);
+  });
+  $('a-tb').addEventListener('click', function () { var r = selRecs(); splitBefore(r[0], 'turn'); });
+  $('a-ta').addEventListener('click', function () { var r = selRecs(); splitBefore(r.length ? flat[r[r.length - 1].i + 1] : null, 'turn'); });
+  $('a-pa').addEventListener('click', function () { var r = selRecs(); splitBefore(r[0], 'paragraph'); });
+  $('a-edit').addEventListener('click', function () { var r = selRecs(); if (r.length === 1) editWord(r[0]); });
+  $('a-merge').addEventListener('click', function () { mergeWords(selRecs()); });
+  $('a-del').addEventListener('click', function () { var r = selRecs(); if (r.length) deleteWords(r); });
+  $('a-insb').addEventListener('click', function () { var r = selRecs(); if (r.length) insertWords(r[0].i > 0 ? flat[r[0].i - 1] : null); });
+  $('a-insa').addEventListener('click', function () { var r = selRecs(); if (r.length) insertWords(r[r.length - 1]); });
+  $('a-clear').addEventListener('click', clearSel);
+
+  function editorClick(ev, node) {
+    var who = node.closest('.who');
+    if (who) { openTurnMenu(who); return; }
+    var w = node.closest('.w');
+    if (!w) return;
+    if (dragSuppress) { dragSuppress = false; return; }
+    var rec = w.dataset.id !== undefined ? byId.get(w.dataset.id) : null;
+    if (!rec) return;
+    if (ev.shiftKey && selA !== null && byId.has(selA)) { selB = rec.id; applySel(); return; }
+    selA = rec.id; selB = rec.id;
+    applySel();
+    if (rec.timed) seek(rec.s);
+  }
+  tr.addEventListener('mousedown', function (ev) {
+    if (!editing || !ED || ev.button !== 0 || ev.shiftKey) return;
+    var w = ev.target && ev.target.closest ? ev.target.closest('.w') : null;
+    if (w && w.dataset.id !== undefined) dragState = { a: w.dataset.id, moved: false };
+  });
+  tr.addEventListener('mouseover', function (ev) {
+    if (!dragState) return;
+    var w = ev.target && ev.target.closest ? ev.target.closest('.w') : null;
+    if (!w || w.dataset.id === undefined) return;
+    if (w.dataset.id !== dragState.a || dragState.moved) {
+      dragState.moved = true;
+      selA = dragState.a; selB = w.dataset.id;
+      applySel();
+    }
+  });
+  document.addEventListener('mouseup', function () {
+    if (!dragState) return;
+    dragSuppress = dragState.moved;
+    dragState = null;
+    if (dragSuppress) window.setTimeout(function () { dragSuppress = false; }, 0);
+  });
+
+  /* ---------- menus ---------- */
+  function closeMenu() {
+    if (!menuOpen) return;
+    menuOpen = false;
+    menuEl.hidden = true;
+    menuEl.textContent = '';
+  }
+  function menuItem(text, onPick, opts) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'menuitem');
+    var span1 = document.createElement('span');
+    span1.textContent = text;
+    b.appendChild(span1);
+    if (opts && opts.mark) { var m = document.createElement('span'); m.textContent = opts.mark; b.appendChild(m); }
+    b.addEventListener('click', function () { closeMenu(); onPick(); });
+    menuEl.appendChild(b);
+    return b;
+  }
+  function menuCap(text) { var d = document.createElement('div'); d.className = 'cap'; d.textContent = text; menuEl.appendChild(d); }
+  function menuSep() { var d = document.createElement('div'); d.className = 'sep'; menuEl.appendChild(d); }
+  function placeMenu(anchor) {
+    menuEl.hidden = false;
+    menuOpen = true;
+    var r = anchor.getBoundingClientRect();
+    var vw = window.innerWidth || document.documentElement.clientWidth, vh = window.innerHeight || document.documentElement.clientHeight;
+    var left = Math.min(Math.max(4, r.left), Math.max(4, vw - menuEl.offsetWidth - 8));
+    var top = r.bottom + 2;
+    if (top + menuEl.offsetHeight > vh - 8) top = Math.max(4, r.top - menuEl.offsetHeight - 2);
+    menuEl.style.left = left + 'px';
+    menuEl.style.top = top + 'px';
+    var first = menuEl.querySelector('button');
+    if (first) first.focus();
+  }
+  function openTurnMenu(who) {
+    var turnEl = who.closest('.turn'), rec = turnEl ? recOf.get(turnEl) : null;
+    if (!rec || !ED) return;
+    closeMenu();
+    menuEl.textContent = '';
+    var cur = rec.turn.k;
+    menuCap('Hablante de este turno (' + plural(rec.words.length, 'palabra', 'palabras') + ')');
+    speakerKeys().forEach(function (k, i) {
+      menuItem(ED.cur.speakers[k].label, function () { assign(rec.words, k); }, { mark: cur === k ? '✓' : '' });
+    });
+    menuItem('UNK (sin asignar)', function () { assign(rec.words, null); }, { mark: cur === null ? '✓' : '' });
+    menuItem('Nuevo hablante…', function () { assignNew(rec.words); });
+    if (rec.ti > 0) {
+      var prev = TR[rec.ti - 1];
+      menuSep();
+      if (prev.turn.k === cur) menuItem('Unir con el turno anterior', function () { joinTurn(rec.ti, 'prev'); });
+      else {
+        menuItem('Unir con el anterior; hablante «' + labelOfKey(prev.turn.k) + '»', function () { joinTurn(rec.ti, 'prev'); });
+        menuItem('Unir con el anterior; hablante «' + labelOfKey(cur) + '»', function () { joinTurn(rec.ti, 'this'); });
+      }
+    }
+    placeMenu(who);
+  }
+  document.addEventListener('mousedown', function (ev) {
+    if (menuOpen && !menuEl.contains(ev.target)) closeMenu();
+  }, true);
+
+  /* ---------- word dialogs ---------- */
+  function editWord(rec) {
+    var input, hint;
+    function refresh() {
+      var parts = pyStrip(input.value).split(/\s+/).filter(function (x) { return x.length; });
+      hint.textContent = parts.length > 1 ? 'Se dividirá en ' + parts.length + ' palabras; las partes no tienen marca temporal propia.' : '';
+    }
+    openModal({
+      title: 'Corregir o dividir la palabra',
+      build: function (body) {
+        input = field(body, 'Texto de la palabra (un espacio la divide en dos palabras)', textInput('ed-text', rec.t, MAX_TEXT));
+        hint = note(body, '');
+        input.addEventListener('input', refresh);
+        return input;
+      },
+      buttons: [
+        { text: 'Cancelar' },
+        { text: 'Aplicar', primary: true, run: function () {
+          var v = pyStrip(input.value);
+          if (!v) { modalError('El texto no puede quedar vacío. Para quitar la palabra use «Eliminar».'); return false; }
+          var parts = v.split(/\s+/);
+          if (parts.length === 1) {
+            if (v === rec.t) return true;
+            if (!textOk(v)) { modalError('Use una sola línea de hasta ' + MAX_TEXT + ' caracteres.'); return false; }
+            commit([{ op: 'text', word: rec.id, prev: rec.t, text: v }], 'Palabra corregida.');
+            return true;
+          }
+          if (parts.length > 10 || !parts.every(textOk)) { modalError('Una palabra se puede dividir en 2 a 10 partes de una línea.'); return false; }
+          commit([{ op: 'split_word', word: rec.id, prev: rec.t, texts: parts }], 'Palabra dividida en ' + parts.length + ' partes.');
+          return true;
+        } }
+      ]
+    });
+  }
+  function mergeWords(recs) {
+    if (recs.length < 2) return;
+    var input;
+    var same = recs.every(function (r) { return r.tr.turn.k === recs[0].tr.turn.k; });
+    if (!same) { edErr('Las palabras que se unen deben tener el mismo hablante.'); return; }
+    openModal({
+      title: 'Unir ' + recs.length + ' palabras',
+      build: function (body) {
+        input = field(body, 'Texto de la palabra resultante', textInput('mg-text', recs.map(function (r) { return r.t; }).join(''), MAX_TEXT));
+        note(body, 'Con marca temporal en la primera y la última palabra, la unión abarca ese intervalo; si no, queda sin marca temporal propia.');
+        return input;
+      },
+      buttons: [
+        { text: 'Cancelar' },
+        { text: 'Unir', primary: true, run: function () {
+          var v = input.value;
+          if (!textOk(v)) { modalError('Use una sola línea de hasta ' + MAX_TEXT + ' caracteres, sin espacios al principio ni al final.'); return false; }
+          commit([{ op: 'merge_words', words: recs.map(function (r) { return r.id; }), prev: recs.map(function (r) { return r.t; }), text: v }], 'Palabras unidas.');
+          return true;
+        } }
+      ]
+    });
+  }
+  /* insert words after `anchor` (a word record) or at the very beginning (null) */
+  function insertWords(anchor) {
+    var input, useSpan, s0, s1;
+    var prevT = null, nextT = null, i;
+    var from = anchor ? anchor.i : -1;
+    for (i = from; i >= 0; i--) if (flat[i].timed) { prevT = flat[i]; break; }
+    for (i = from + 1; i < flat.length; i++) if (flat[i].timed) { nextT = flat[i]; break; }
+    var defA = prevT ? prevT.e : (nextT ? 0 : null), defB = nextT ? Math.max(nextT.s, defA === null ? 0 : defA) : (prevT ? prevT.e : null);
+    function num(v) { return v === '' ? NaN : Number(v); }
+    openModal({
+      title: 'Insertar palabras ' + (anchor ? 'después de «' + short(anchor.t) + '»' : 'al principio'),
+      build: function (body) {
+        input = field(body, 'Palabras que faltan (separadas por espacios)', textInput('in-text', '', 2000));
+        var lab = document.createElement('label');
+        lab.className = 'check';
+        useSpan = document.createElement('input');
+        useSpan.type = 'checkbox';
+        useSpan.id = 'in-span';
+        useSpan.checked = defA !== null;
+        lab.appendChild(useSpan);
+        lab.appendChild(document.createTextNode('Indicar un intervalo aproximado (segundos)'));
+        body.appendChild(lab);
+        var row = document.createElement('div');
+        row.className = 'row2';
+        s0 = document.createElement('input'); s0.type = 'number'; s0.id = 'in-s0'; s0.min = '0'; s0.step = '0.1'; s0.value = defA === null ? '' : String(Math.round(defA * 1000) / 1000);
+        s1 = document.createElement('input'); s1.type = 'number'; s1.id = 'in-s1'; s1.min = '0'; s1.step = '0.1'; s1.value = defB === null ? '' : String(Math.round(defB * 1000) / 1000);
+        row.appendChild(s0); row.appendChild(s1);
+        body.appendChild(row);
+        var tools = document.createElement('div');
+        tools.className = 'actions';
+        [['Inicio = posición actual', s0], ['Fin = posición actual', s1]].forEach(function (pair) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn small';
+          b.textContent = pair[0];
+          b.addEventListener('click', function () { pair[1].value = String(Math.round((audio.currentTime || 0) * 1000) / 1000); useSpan.checked = true; });
+          tools.appendChild(b);
+        });
+        body.appendChild(tools);
+        note(body, 'Las palabras añadidas no tienen marca temporal propia: no se resaltan al reproducir. El intervalo solo indica dónde se dijeron más o menos.');
+        return input;
+      },
+      buttons: [
+        { text: 'Cancelar' },
+        { text: 'Insertar', primary: true, run: function () {
+          var parts = pyStrip(input.value).split(/\s+/).filter(function (x) { return x.length; });
+          if (!parts.length) { modalError('Escriba al menos una palabra.'); return false; }
+          if (parts.length > 200 || !parts.every(textOk)) { modalError('Cada palabra debe ser una línea de hasta ' + MAX_TEXT + ' caracteres (máximo 200 palabras).'); return false; }
+          var spec = { op: 'insert', after: anchor ? anchor.id : null };
+          var ids = nextWordIds(parts.length);
+          spec.new = parts.map(function (t, k) { return { id: ids[k], text: t }; });
+          if (useSpan.checked) {
+            var a = num(s0.value), b = num(s1.value);
+            if (!(isFinite(a) && isFinite(b) && a >= 0 && a <= b)) { modalError('El intervalo debe ser dos tiempos en segundos, el inicio no mayor que el fin.'); return false; }
+            spec.span = [Math.round(a * 1000) / 1000, Math.round(b * 1000) / 1000];
+          }
+          commit([spec], plural(parts.length, 'palabra insertada', 'palabras insertadas') + '.');
+          return true;
+        } }
+      ]
+    });
+  }
+
+  /* ---------- keyboard ---------- */
+  function editorKey(ev) {
+    var tag = ev.target && ev.target.tagName;
+    var inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    var key = ev.key;
+    if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
+      var k = String(key).toLowerCase();
+      if (inField && (k === 'z' || k === 'y')) return false;      /* the field keeps its own undo */
+      if (k === 'z') { ev.preventDefault(); if (ev.shiftKey) redo(); else undo(); return true; }
+      if (k === 'y') { ev.preventDefault(); redo(); return true; }
+      if (k === 's') { ev.preventDefault(); saveDownload(); return true; }
+      return false;
+    }
+    if (inField || ev.altKey || ev.ctrlKey || ev.metaKey) return false;
+    if (key === 'Escape') {
+      if (menuOpen) closeMenu(); else if (selA !== null) clearSel(); else return false;
+      return true;
+    }
+    if (ev.target.classList && ev.target.classList.contains('who') && (key === 'Enter' || key === ' ')) {
+      ev.preventDefault();
+      openTurnMenu(ev.target);
+      return true;
+    }
+    var recs = selRecs();
+    if (!recs.length) return false;
+    var lower = String(key).toLowerCase();
+    if (!ev.shiftKey && key.length === 1 && key >= '0' && key <= '9') {
+      var keys = speakerKeys();
+      if (key === '0') assign(recs, null);
+      else if (keys[+key - 1] !== undefined) assign(recs, keys[+key - 1]);
+      else return false;
+      ev.preventDefault();
+      return true;
+    }
+    if (ev.shiftKey && (key === 'ArrowLeft' || key === 'ArrowRight')) {
+      ev.preventDefault();
+      var rb = byId.get(selB), ni = Math.max(0, Math.min(flat.length - 1, rb.i + (key === 'ArrowLeft' ? -1 : 1)));
+      selB = flat[ni].id;
+      applySel();
+      placeInView(flat[ni].el, false);
+      return true;
+    }
+    if (key === 'Delete' || key === 'Backspace') { ev.preventDefault(); deleteWords(recs); return true; }
+    if (lower === 'e' || key === 'F2') { ev.preventDefault(); if (recs.length === 1) editWord(recs[0]); else edInfo('Para corregir el texto seleccione una sola palabra.'); return true; }
+    if (lower === 'm') { ev.preventDefault(); mergeWords(recs); return true; }
+    if (lower === 'i') {
+      ev.preventDefault();
+      if (ev.shiftKey) insertWords(recs[0].i > 0 ? flat[recs[0].i - 1] : null); else insertWords(recs[recs.length - 1]);
+      return true;
+    }
+    if (lower === 't') { ev.preventDefault(); splitBefore(ev.shiftKey ? flat[recs[recs.length - 1].i + 1] : recs[0], 'turn'); return true; }
+    if (lower === 'p') { ev.preventDefault(); splitBefore(recs[0], 'paragraph'); return true; }
+    return false;
+  }
+
+  /* ---------- saving and loading ---------- */
+  function correctionsText() {
+    var doc = { schema: CORR_SCHEMA, interview_id: M.id, base: { digest: ED.baseDigest }, editor: ED.initials, saved_at: nowIso(), operations: ED.ops };
+    return JSON.stringify(doc, null, 1) + '\n';
+  }
+  function saveDownload() {
+    if (!ED) return;
+    if (!ED.ops.length && !editorDirty()) { edInfo('Todavía no hay correcciones que guardar.'); return; }
+    withInitials(function () {
+      downloadText(NAME_CORRECTIONS, correctionsText(), 'application/json');
+      ED.savedSig = opsSig(ED.ops);
+      ED.savedNote = 'Descarga iniciada a las ' + hhmm();
+      updateDirty();
+      edInfo('Se inició la descarga de «' + NAME_CORRECTIONS + '». Compruebe que el archivo está guardado junto a la entrevista: hasta entonces las correcciones solo están en esta página y en la carpeta de descargas.');
+    });
+  }
+  function saveAs() {
+    if (!ED || typeof window.showSaveFilePicker !== 'function') return;
+    var token = ED;
+    withInitials(function () {
+      var text = correctionsText(), sig = opsSig(ED.ops);
+      window.showSaveFilePicker({ suggestedName: NAME_CORRECTIONS, types: [{ description: 'Correcciones de MARES', accept: { 'application/json': ['.json'] } }] })
+        .then(function (handle) {
+          return handle.createWritable().then(function (w) {
+            return w.write(text).then(function () { return w.close(); });
+          }).then(function () { return handle.name; });
+        })
+        .then(function (name) {
+          if (ED !== token) return;
+          ED.savedSig = sig;
+          ED.savedNote = 'Guardado en «' + short(name) + '» a las ' + hhmm();
+          updateDirty();
+          edInfo('Guardado en «' + short(name) + '».');
+        })
+        .catch(function (err) {
+          if (err && err.name === 'AbortError') return;
+          edErr('No se pudo guardar el archivo (' + short(err && err.message ? err.message : 'error del navegador') + '). Use «Descargar correcciones».');
+        });
+    });
+  }
+  $('save-dl').addEventListener('click', saveDownload);
+  $('save-as').addEventListener('click', saveAs);
+  $('export-cur').addEventListener('click', function () {
+    if (!ED) return;
+    downloadText(NAME_CURATED, JSON.stringify(curatedPlayerData()), 'application/json');
+    var extra = editorDirty() ? ' Las correcciones siguen sin guardarse: descargue también el archivo de correcciones.' : '';
+    edInfo('Se inició la descarga de «' + NAME_CURATED + '»: una copia de lectura con las correcciones aplicadas; no sustituye al archivo de correcciones.' + extra);
+  });
+
+  $('open-corr').addEventListener('click', function () { if (ED) pickCorr.click(); });
+  pickCorr.addEventListener('change', function () {
+    var f = pickCorr.files && pickCorr.files[0];
+    pickCorr.value = '';
+    if (f) loadCorrections(f);
+  });
+  function loadCorrections(file) {
+    if (!ED) return;
+    var token = ED;
+    readCorrections(file, M.id).then(function (doc) {
+      if (ED !== token) return;
+      var go = function () { installCorrections(doc, file.name); };
+      if (editorDirty()) confirmDiscard('Abrir correcciones', 'Sustituir las correcciones actuales', go);
+      else go();
+    }).catch(function (err) {
+      edErr(err && err.user ? err.message : 'No se pudo leer el archivo de correcciones.');
+    });
+  }
+  /* the strict checks of a corrections file (size, JSON, schema, interview); rejects with a user message */
+  function readCorrections(file, interviewId) {
+    if (file.size > LIMITS.corrections) return Promise.reject(userError('El archivo de correcciones es demasiado grande (máximo 5 MB).'));
+    return file.text().then(function (text) {
+      var doc;
+      try { doc = JSON.parse(text); } catch (err) { fail('«' + short(file.name) + '» no es un JSON válido.'); }
+      var problems = validateCorrections(doc);
+      if (problems.length) fail('«' + short(file.name) + '» no es un archivo de correcciones válido: ' + problems.slice(0, 4).join('; ') + '.');
+      if (doc.interview_id !== interviewId) fail('«' + short(file.name) + '» es de otra entrevista («' + short(doc.interview_id) + '»), no de «' + short(interviewId) + '».');
+      return doc;
+    });
+  }
+  /* make the stored corrections the operations; returns the message to show and whether it is a warning */
+  function takeCorrections(doc, name, start) {
+    var ops = doc.operations;
+    ops.forEach(function (o) {
+      var mt = /^c(\d+)$/.exec(o.id);
+      if (mt && +mt[1] > ED.idCounter) ED.idCounter = +mt[1];
+    });
+    setOps(ops);
+    if (start) { ED.states = [ops]; ED.pos = 0; } else pushState(ops);   /* `start`: the stored corrections are where undo ends */
+    ED.savedSig = opsSig(ops);
+    ED.savedNote = 'Cargadas de «' + short(name) + '»';
+    var conflicts = ops.filter(function (o) { return ED.reasons.get(o); });
+    ED.loaded = { name: name, editor: typeof doc.editor === 'string' ? doc.editor : '', baseMatches: doc.base.digest === ED.baseDigest, count: ops.length, saved: typeof doc.saved_at === 'string' ? doc.saved_at : '' };
+    var msg = 'Correcciones cargadas: ' + (ops.length - conflicts.length) + ' aplicadas, ' + conflicts.length + ' en conflicto (no aplicadas).';
+    if (!ED.loaded.baseMatches) msg += ' Atención: el archivo se hizo sobre otra versión de la transcripción automática; cada operación solo se aplica donde las palabras siguen igual.';
+    return { msg: msg, warn: conflicts.length > 0 || !ED.loaded.baseMatches };
+  }
+  function installCorrections(doc, name) {
+    var r = takeCorrections(doc, name);
+    afterChange();
+    setEdMsg(r.msg, r.warn);
+    if (r.warn) openDrawer('file');
+  }
+  function dropOperation(id) {
+    var op = null;
+    ED.ops.forEach(function (o) { if (o.id === id) op = o; });
+    if (!op) return;
+    openModal({
+      title: 'Quitar la operación en conflicto',
+      build: function (body) {
+        note(body, 'Operación ' + id + ' (' + (own(OP_ES, op.op) ? OP_ES[op.op] : op.op) + '): ' + reasonEs(ED.reasons.get(op)) + '.');
+        note(body, 'Se quita de la lista de correcciones; desaparecerá del archivo la próxima vez que lo guarde. Se puede deshacer con Ctrl+Z.');
+      },
+      buttons: [
+        { text: 'Cancelar' },
+        { text: 'Quitar la operación', primary: true, run: function () {
+          var next = ED.ops.filter(function (o) { return o !== op; });
+          setOps(next);
+          pushState(next);
+          afterChange('Operación ' + id + ' quitada (aún sin guardar).');
+        } }
+      ]
+    });
+  }
+
+  /* ---------- side panel: review, speakers, file ---------- */
+  var panes = { review: $('pane-review'), speakers: $('pane-speakers'), file: $('pane-file'), help: $('pane-help') };
+  var lastTab = 'review';
+  function openDrawer(tab) {
+    if (!ED || !editing) return;
+    drawerTab = tab;
+    lastTab = tab;
+    $('t-panel').setAttribute('aria-expanded', 'true');
+    drawer.hidden = false;
+    document.body.classList.add('drawer-open');
+    renderDrawer();
+    syncStickyHeight();
+  }
+  function closeDrawer() {
+    drawerTab = null;
+    $('t-panel').setAttribute('aria-expanded', 'false');
+    drawer.hidden = true;
+    document.body.classList.remove('drawer-open');
+  }
+  $('t-panel').addEventListener('click', function () { if (drawer.hidden) openDrawer(lastTab); else closeDrawer(); });
+  drawer.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('[data-tab]') : null;
+    if (b) openDrawer(b.dataset.tab);
+  });
+  $('drawer-close').addEventListener('click', closeDrawer);
+
+  function renderDrawer() {
+    if (!ED || drawer.hidden || !drawerTab) return;
+    Object.keys(panes).forEach(function (k) {
+      panes[k].hidden = k !== drawerTab;
+      $('tab-' + k).setAttribute('aria-selected', k === drawerTab ? 'true' : 'false');
+    });
+    if (drawerTab === 'review') renderReview();
+    else if (drawerTab === 'speakers') renderSpeakers();
+    else if (drawerTab === 'file') renderFile();
+  }
+
+  function runs(words, pred, cat, out) {
+    var run = null;
+    function close() {
+      if (!run) return;
+      out.push({ cat: cat, word: run.first, last: run.last, n: run.n, text: run.text, time: [run.start, null],
+                 target: ('word:' + run.first).length <= 64 ? 'word:' + run.first : null });
+      run = null;
+    }
+    words.forEach(function (w) {
+      if (!pred(w)) { close(); return; }
+      if (!run) run = { first: w.id, last: w.id, n: 0, text: [], start: null };
+      run.last = w.id;
+      run.n++;
+      if (run.text.length < 8) run.text.push(w.text);
+      if (run.start === null && w.timed) run.start = w.start;
+    });
+    close();
+  }
+  function reviewItems() {
+    var items = [], m = ED.cur;
+    ED.review.forEach(function (r) {
+      var cat = r.kind === 'asr_repaired' ? 'asr_repaired' : r.kind === 'asr_open' ? 'asr_open' :
+        (r.kind === 'audio_repair' || r.kind === 'audio_open') ? 'audio' : 'other';
+      items.push({ cat: cat, word: null, text: [], n: 0, time: [r.s, r.e], target: r.id, title: own(REVIEW_KIND_ES, r.kind) ? REVIEW_KIND_ES[r.kind] : r.kind });
+    });
+    var runItems = [];
+    runs(m.words, function (w) { return w.speaker === null; }, 'unk', runItems);
+    runs(m.words, function (w) { return (w.flags & F_RECON) !== 0; }, 'recon', runItems);
+    runs(m.words, function (w) { return (w.flags & F_ASR_REPAIR) !== 0; }, 'autorepair', runItems);
+    runs(m.words, function (w) { return (w.flags & (F_MANUAL_SPEAKER | F_EDITED | F_MANUAL_WORD)) !== 0; }, 'manual', runItems);
+    runItems.forEach(function (it) { it.title = RUN_TITLE[it.cat]; items.push(it); });
+    return items;
+  }
+  function itemTimeText(it) {
+    var a = it.time[0], b = it.time[1];
+    if (typeof a !== 'number') return 'sin marca temporal';
+    return fmt(a) + (typeof b === 'number' ? '–' + fmt(b) : '');
+  }
+  function renderReview() {
+    var status = ED.cur.interview_review || M.review;
+    $('iv-status').textContent = 'Estado actual: ' + REVIEW_ES[status] + (ED.cur.interview_review ? ' (cambiado en esta sesión o en las correcciones cargadas)' : ' (el de la transcripción abierta)') + '.';
+    var filter = $('rv-filter').value, hide = $('rv-hide').checked;
+    var all = reviewItems(), rv = ED.cur.review, shown = [];
+    all.forEach(function (it) {
+      var st = it.target !== null && rv[it.target] !== undefined ? rv[it.target] : 'open';
+      it.status = st;
+    });
+    var counts = {};
+    all.forEach(function (it) { counts[it.cat] = (counts[it.cat] || 0) + 1; });
+    all.forEach(function (it) {
+      if (filter !== 'all' && it.cat !== filter) return;
+      if (hide && it.status !== 'open') return;
+      shown.push(it);
+    });
+    ED.rvItems = shown;
+    var openN = all.filter(function (it) { return it.status === 'open'; }).length;
+    $('rv-count').textContent = all.length + ' puntos en total, ' + openN + ' sin revisar; ' + shown.length + ' en esta vista.';
+    var list = $('rv-list');
+    list.textContent = '';
+    shown.slice(0, rvShown).forEach(function (it, idx) {
+      var li = document.createElement('li');
+      if (it.status !== 'open') li.className = 'done';
+      var go = document.createElement('button');
+      go.type = 'button';
+      go.className = 'go';
+      go.dataset.idx = String(idx);
+      go.textContent = it.title + (it.n > 1 ? ' (' + it.n + ' palabras)' : '');
+      var sm = document.createElement('small');
+      sm.textContent = itemTimeText(it) + (it.text.length ? ' · «' + it.text.join(' ') + (it.n > it.text.length ? ' …' : '') + '»' : '');
+      go.appendChild(sm);
+      li.appendChild(go);
+      if (it.target !== null) {
+        var sel = document.createElement('select');
+        sel.className = 'rv-st';
+        sel.dataset.idx = String(idx);
+        sel.setAttribute('aria-label', 'Estado de revisión');
+        [['open', 'Abierto'], ['checked', 'Revisado'], ['accepted', 'Aceptado']].forEach(function (o) {
+          var op = document.createElement('option');
+          op.value = o[0];
+          op.textContent = o[1];
+          sel.appendChild(op);
+        });
+        sel.value = it.status;
+        li.appendChild(sel);
+      }
+      list.appendChild(li);
+    });
+    $('rv-more').hidden = shown.length <= rvShown;
+  }
+  function jumpToItem(it) {
+    hold();
+    if (it.word) {
+      var a = byId.get(it.word), b = byId.get(it.last);
+      if (!a) return;
+      selA = it.word; selB = b ? it.last : it.word;
+      applySel();
+      if (a.timed) seek(a.s);
+      placeInView(a.el, true);
+    } else if (typeof it.time[0] === 'number') {
+      seek(it.time[0]);
+      var k = findWord(it.time[0]);
+      if (k >= 0) placeInView(timedEls[k], true);
+    } else edInfo('Este punto no tiene marca temporal.');
+  }
+  $('rv-list').addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('.go') : null;
+    if (b && ED) jumpToItem(ED.rvItems[+b.dataset.idx]);
+  });
+  $('rv-list').addEventListener('change', function (ev) {
+    var sel = ev.target;
+    if (!sel || !sel.classList || !sel.classList.contains('rv-st') || !ED) return;
+    var it = ED.rvItems[+sel.dataset.idx];
+    if (!it || it.target === null) return;
+    commit([{ op: 'review', target: it.target, status: sel.value }], 'Marca de revisión: ' + it.title + ' → ' + sel.options[sel.selectedIndex].textContent.toLowerCase() + '.');
+  });
+  $('rv-filter').addEventListener('change', function () { rvShown = 60; renderReview(); });
+  $('rv-hide').addEventListener('change', function () { rvShown = 60; renderReview(); });
+  $('rv-more').addEventListener('click', function () { rvShown += 100; renderReview(); });
+
+  $('iv-change').addEventListener('click', function () {
+    if (!ED) return;
+    var sel, current = ED.cur.interview_review || M.review;
+    openModal({
+      title: 'Estado de la entrevista',
+      build: function (body) {
+        note(body, 'Esta marca dice si una persona ha revisado la transcripción en conjunto: «en revisión» señala que el trabajo está empezado; «revisada», que se ha revisado la entrevista entera, escuchándola.');
+        note(body, 'No equivale a marcar como revisados los puntos de la lista de revisión (se marcan uno a uno) ni confirma las asignaciones de hablante palabra por palabra.');
+        sel = document.createElement('select');
+        sel.id = 'iv-select';
+        [['unreviewed', 'Sin revisar'], ['in_review', 'En revisión'], ['reviewed', 'Revisada']].forEach(function (o) {
+          var op = document.createElement('option');
+          op.value = o[0];
+          op.textContent = o[1];
+          sel.appendChild(op);
+        });
+        sel.value = current;
+        field(body, 'Estado de la entrevista', sel);
+        return sel;
+      },
+      buttons: [
+        { text: 'Cancelar' },
+        { text: 'Aplicar el estado', primary: true, run: function () {
+          if (sel.value === current) return true;
+          commit([{ op: 'interview_review', status: sel.value }], 'Estado de la entrevista: ' + REVIEW_ES[sel.value] + '.');
+          return true;
+        } }
+      ]
+    });
+  });
+
+  function renderSpeakers() {
+    var host = $('sp-list'), counts = new Map(), unk = 0;
+    ED.cur.words.forEach(function (w) {
+      if (w.speaker === null) unk++; else counts.set(w.speaker, (counts.get(w.speaker) || 0) + 1);
+    });
+    host.textContent = '';
+    speakerKeys().forEach(function (k) {
+      var e = ED.cur.speakers[k], box = document.createElement('div');
+      box.className = 'spk';
+      var b = document.createElement('b');
+      b.textContent = e.label;
+      var meta = document.createElement('span');
+      meta.className = 'time';
+      meta.textContent = plural(counts.get(k) || 0, 'palabra', 'palabras');
+      var info = document.createElement('span');
+      info.className = 'note';
+      info.textContent = 'Clave ' + k + ' · papel ' + (e.status === 'confirmed' ? 'confirmado' : 'provisional');
+      var actions = document.createElement('div');
+      actions.className = 'actions';
+      var ren = document.createElement('button');
+      ren.type = 'button'; ren.className = 'btn small'; ren.textContent = 'Renombrar…'; ren.dataset.act = 'rename'; ren.dataset.k = k;
+      actions.appendChild(ren);
+      if (e.status !== 'confirmed') {
+        var conf = document.createElement('button');
+        conf.type = 'button'; conf.className = 'btn small'; conf.textContent = 'Confirmar el papel'; conf.dataset.act = 'confirm'; conf.dataset.k = k;
+        actions.appendChild(conf);
+      }
+      box.appendChild(b); box.appendChild(meta); box.appendChild(info); box.appendChild(actions);
+      host.appendChild(box);
+    });
+    var u = document.createElement('div');
+    u.className = 'spk';
+    var ub = document.createElement('b');
+    ub.textContent = 'UNK';
+    var um = document.createElement('span');
+    um.className = 'time';
+    um.textContent = plural(unk, 'palabra', 'palabras');
+    var ui = document.createElement('span');
+    ui.className = 'note';
+    ui.textContent = 'Sin hablante asignado.';
+    u.appendChild(ub); u.appendChild(um); u.appendChild(ui);
+    host.appendChild(u);
+  }
+  $('sp-list').addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('button') : null;
+    if (!b || !ED || !has(ED.cur.speakers, b.dataset.k)) return;
+    var k = b.dataset.k;
+    if (b.dataset.act === 'confirm') {
+      commit([{ op: 'speaker_confirm', speaker: k }], 'Papel de «' + labelOfKey(k) + '» confirmado (las asignaciones palabra por palabra no cambian).');
+    } else if (b.dataset.act === 'rename') {
+      promptText('Renombrar el hablante', 'Nueva etiqueta para «' + labelOfKey(k) + '»:', labelOfKey(k), 32, validLabel, function (v) {
+        if (v === labelOfKey(k)) return;
+        commit([{ op: 'speaker_label', speaker: k, label: v }], 'Hablante renombrado a «' + v + '».');
+      });
+    }
+  });
+  $('sp-add').addEventListener('click', function () { if (ED) assignNew(null); });
+
+  function renderFile() {
+    var info = $('file-info'), host = $('file-conf'), conflicts = [];
+    ED.ops.forEach(function (o) { if (ED.reasons.get(o)) conflicts.push(o); });
+    var parts = [ED.ops.length + ' operaciones en la lista (' + (ED.ops.length - conflicts.length) + ' aplicadas, ' + conflicts.length + ' en conflicto).'];
+    if (ED.loaded) {
+      parts.push('Archivo cargado: «' + short(ED.loaded.name) + '»' + (ED.loaded.editor ? ', de ' + short(ED.loaded.editor) : '') +
+        (ED.loaded.baseMatches ? '; la transcripción automática es la misma.' : '; hecho sobre otra versión de la transcripción automática.'));
+    }
+    parts.push(editorDirty() ? 'Hay cambios sin guardar.' : (ED.ops.length || ED.savedNote ? 'Sin cambios desde el último guardado o carga.' : 'Todavía no hay correcciones.'));
+    info.textContent = parts.join(' ');
+    host.textContent = '';
+    if (!conflicts.length) {
+      var p = document.createElement('p');
+      p.className = 'note';
+      p.textContent = 'Ninguna. Una operación entra en conflicto cuando las palabras a las que se refiere ya no existen o ya no tienen el estado esperado; no se aplica ni se mueve a otras palabras.';
+      host.appendChild(p);
+      return;
+    }
+    var ul = document.createElement('ul');
+    ul.className = 'items';
+    conflicts.forEach(function (o) {
+      var li = document.createElement('li');
+      var t = document.createElement('span');
+      t.textContent = o.id + ' · ' + (own(OP_ES, o.op) ? OP_ES[o.op] : o.op) + ': ' + reasonEs(ED.reasons.get(o)) + '.';
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn small'; b.textContent = 'Quitar'; b.dataset.drop = o.id;
+      li.appendChild(t); li.appendChild(b);
+      ul.appendChild(li);
+    });
+    host.appendChild(ul);
+  }
+  $('file-conf').addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('[data-drop]') : null;
+    if (b && ED) dropOperation(b.dataset.drop);
+  });
+
+  window.addEventListener('beforeunload', function (ev) {
+    if (ED && editorDirty()) { ev.preventDefault(); ev.returnValue = ''; }
+  });
+
+  /* pure functions for the tests of the port (no access to the page state) */
+  window.MaresEditor = Object.freeze({
+    run: function (playerRaw, corrections) {
+      var n = normalizePlayerV2(playerRaw), base = modelFromPlayer(n.edit);
+      var r = applyCorrections(base, corrections, n.edit.base), snap = snapshotModel(r.model);
+      snap.applied = r.result.applied;
+      snap.conflicts = r.result.conflicts.map(function (c) { return c.id; });
+      snap.base_matches = r.result.base_matches;
+      return JSON.stringify(snap);
+    },
+    base: function (playerRaw) { return JSON.stringify(snapshotModel(modelFromPlayer(normalizePlayerV2(playerRaw).edit))); },
+    validate: function (doc) { return validateCorrections(doc); }
   });
 
   /* ---------- keyboard ---------- */
   document.addEventListener('keydown', function (ev) {
-    if (current !== 'player' || gated || !M) return;
+    if (current !== 'player' || gated || !M || modalOpen()) return;
+    if (editing && ED && editorKey(ev)) return;
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     var tag = ev.target && ev.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;

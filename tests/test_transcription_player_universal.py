@@ -60,28 +60,32 @@ def doc() -> dict:
 
 def test_player_json_shape_and_schema(doc):
     data = player.build_player_data(doc, txt=TXT, audio_name="audio_playback.mp3")
-    assert data["schema"] == player.PLAYER_SCHEMA == "mares-player-transcript/v1"
-    assert list(data) == ["schema", "id", "title", "duration", "status", "statusText", "footer", "speakers", "turns", "txt", "audio"]
+    assert data["schema"] == player.PLAYER_SCHEMA == "mares-player-transcript/v2"
+    assert list(data) == ["schema", "id", "title", "duration", "status", "statusText", "footer", "base", "speakers", "turns", "review", "txt", "audio"]
     assert data["id"] == "test_001"
     assert data["status"] == {"processing": "automatic", "review": "unreviewed", "speakers": "provisional"}
     assert data["txt"] == TXT
     assert data["audio"] == "audio_playback.mp3"
-    assert set(data["turns"][0]) == {"s", "e", "sp", "c", "o", "u", "w"}
+    assert set(data["turns"][0]) == {"s", "e", "sp", "k", "c", "o", "u", "w"}
 
 
-def test_reconstructed_flag_is_an_optional_fourth_element(doc):
+def test_words_carry_flags_and_ids(doc):
+    """A word is [text, start, end, flags, id]; flags bit 1 = speaker reconstructed from context."""
     turns = player.build_player_data(doc, txt=TXT)["turns"]
-    assert turns[0]["w"] == [["¿Cómo", 1.0, 1.4], ["estás?", 1.4, 2.0]]
-    assert turns[1]["w"] == [["Bien,", 3.0, 3.5, 1], ["gracias.", 3.5, 4.2], ["añadida", None, None, 1]]
-    assert turns[2]["w"] == [[MALICIOUS, 5.0, 5.5]]
+    assert turns[0]["w"] == [["¿Cómo", 1.0, 1.4, 0, "w000000"], ["estás?", 1.4, 2.0, 0, "w000001"]]
+    # the untimed word: reconstructed (1) and, by make_word, a non-ASR origin (16)
+    assert turns[1]["w"] == [["Bien,", 3.0, 3.5, 1, "w000002"], ["gracias.", 3.5, 4.2, 0, "w000003"], ["añadida", None, None, 17, "w000004"]]
+    assert turns[2]["w"] == [[MALICIOUS, 5.0, 5.5, 0, "w000005"]]
+    assert [w[3] & 1 for turn in turns for w in turn["w"]] == [0, 0, 1, 0, 1, 0]
 
 
 def test_player_json_carries_no_foreign_content(doc):
     text = player.player_json(player.build_player_data(doc, txt=TXT))
-    for secret in (SECRET_NAME, SECRET_HASH, SECRET_MODEL, "provenance", "asset_sha256", "SPEAKER_0", "probability",
-                   "asr_index", "attribution", "reconstructed", "case_id", "basis", "word_ids", "w000001", "t0001",
+    for secret in (SECRET_NAME, SECRET_HASH, SECRET_MODEL, "provenance", "asset_sha256", "probability",
+                   "asr_index", "attribution", "reconstructed", "case_id", "basis", "word_ids", "t0001",
                    "acoustic_speaker", "wsa1", "origin"):
         assert secret not in text, secret
+    assert "SPEAKER_00" in text and "w000001" in text  # keys and word ids belong to v2
     assert re.search(r"[A-Za-z]:[\\/]|/home/|/Users/", text) is None  # path-literal-ok: the pattern itself
 
 
@@ -103,7 +107,7 @@ def test_player_json_accepts_a_v1_document_without_reconstructed_words(doc):
             word["attribution"] = "assigned"
     validate(doc)
     words = [w for turn in player.build_player_data(doc, txt=TXT)["turns"] for w in turn["w"]]
-    assert all(len(w) == 3 for w in words)
+    assert all(len(w) == 5 and not w[3] & 1 for w in words)  # nothing reconstructed, but still v2 words
 
 
 # -- the universal page ------------------------------------------------------------------------------
@@ -134,7 +138,7 @@ def test_universal_player_never_turns_data_into_markup_or_code():
     for needle in ("innerhtml", "outerhtml", "insertadjacenthtml", "document.write", "eval(", "new function", "function(\"",
                    "settimeout(\"", "settimeout('", "setinterval(\"", "setinterval('", "createcontextualfragment", "srcdoc"):
         assert needle not in lowered, needle
-    # the only dynamic URLs are object URLs for the audio file and the TXT download
+    # the only dynamic URLs are object URLs: the audio file and the one helper behind every download
     assert lowered.count("createobjecturl") == 2
     assert "filereader" not in lowered and "arraybuffer" not in lowered
 
@@ -148,6 +152,7 @@ def test_universal_player_has_no_machine_paths():
 def test_universal_player_contract_names():
     page = player.render_universal_player()
     for name in ("transcript.player.json", "transcript.json", "audio_playback.mp3", "mares-player-transcript/v1",
+                 "mares-player-transcript/v2", "mares-transcript-corrections/v1", "transcript.corrections.json",
                  "mares-narrative-transcript/v1", "mares-narrative-transcript/v2", "webkitdirectory", "Abrir entrevista",
                  "Volver a la selección", "Abrir de todos modos", "revokeObjectURL"):
         assert name in page, name

@@ -1,0 +1,7626 @@
+[
+ {
+  "name": "turn_speaker",
+  "corrections": {
+   "schema": "mares-transcript-corrections/v1",
+   "interview_id": "synth_0000",
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "editor": "XX",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "set_speaker",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "words": [
+      "w000005"
+     ],
+     "prev": [
+      "SPEAKER_01"
+     ],
+     "speaker": "SPEAKER_00"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    [
+     "INT",
+     "Buenos días."
+    ],
+    [
+     "SYNTH_0000",
+     "Hola, buenos días. Cuéntame de"
+    ],
+    [
+     "INT",
+     "tu barrio."
+    ],
+    [
+     "SYNTH_0000",
+     "Vivo cerca del rio."
+    ],
+    [
+     "SYNTH_0000",
+     "Allí hay un mercado."
+    ],
+    [
+     "UNK",
+     "mhm"
+    ],
+    [
+     "SYNTH_0000",
+     "Los sábados vamos todos."
+    ]
+   ],
+   "words": [
+    [
+     "w000000",
+     "Buenos",
+     1.0,
+     1.3,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000001",
+     "días.",
+     1.3,
+     1.7,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000002",
+     "Hola,",
+     2.0,
+     2.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000003",
+     "buenos",
+     2.3,
+     2.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000004",
+     "días.",
+     2.6,
+     3.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000005",
+     "Cuéntame",
+     3.5,
+     3.9,
+     true,
+     "SPEAKER_00",
+     2,
+     null
+    ],
+    [
+     "w000006",
+     "de",
+     3.9,
+     4.0,
+     true,
+     "SPEAKER_00",
+     1,
+     null
+    ],
+    [
+     "w000007",
+     "tu",
+     4.0,
+     4.1,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000008",
+     "barrio.",
+     4.1,
+     4.6,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000009",
+     "Vivo",
+     5.0,
+     5.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000010",
+     "cerca",
+     5.3,
+     5.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000011",
+     "del",
+     5.6,
+     5.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000012",
+     "rio.",
+     5.7,
+     6.1,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000013",
+     "Allí",
+     7.0,
+     7.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "wt001_014",
+     "hay",
+     7.3,
+     7.5,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "wt001_015",
+     "un",
+     7.5,
+     7.6,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "w000016",
+     "mercado.",
+     7.6,
+     8.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000017",
+     "mhm",
+     8.4,
+     8.7,
+     true,
+     null,
+     0,
+     null
+    ],
+    [
+     "w000018",
+     "Los",
+     9.0,
+     9.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000019",
+     "sábados",
+     9.2,
+     9.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000020",
+     "vamos",
+     9.7,
+     10.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000021",
+     "todos.",
+     10.0,
+     10.5,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ]
+   ],
+   "turns": [
+    [
+     "SPEAKER_01",
+     [
+      "w000000",
+      "w000001"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000002",
+      "w000003",
+      "w000004",
+      "w000005",
+      "w000006"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000007",
+      "w000008"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000009",
+      "w000010",
+      "w000011",
+      "w000012"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000013",
+      "wt001_014",
+      "wt001_015",
+      "w000016"
+     ],
+     true
+    ],
+    [
+     null,
+     [
+      "w000017"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000018",
+      "w000019",
+      "w000020",
+      "w000021"
+     ],
+     false
+    ]
+   ],
+   "speakers": {
+    "SPEAKER_00": {
+     "label": "SYNTH_0000",
+     "status": "provisional"
+    },
+    "SPEAKER_01": {
+     "label": "INT",
+     "status": "provisional"
+    }
+   },
+   "review": {},
+   "interview_review": null,
+   "applied": [
+    "c0001"
+   ],
+   "conflicts": [],
+   "base_matches": true
+  }
+ },
+ {
+  "name": "isolated_word_back",
+  "corrections": {
+   "schema": "mares-transcript-corrections/v1",
+   "interview_id": "synth_0000",
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "editor": "XX",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "set_speaker",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "words": [
+      "w000006"
+     ],
+     "prev": [
+      "SPEAKER_00"
+     ],
+     "speaker": "SPEAKER_01"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    [
+     "INT",
+     "Buenos días."
+    ],
+    [
+     "SYNTH_0000",
+     "Hola, buenos días."
+    ],
+    [
+     "INT",
+     "Cuéntame de tu barrio."
+    ],
+    [
+     "SYNTH_0000",
+     "Vivo cerca del rio."
+    ],
+    [
+     "SYNTH_0000",
+     "Allí hay un mercado."
+    ],
+    [
+     "UNK",
+     "mhm"
+    ],
+    [
+     "SYNTH_0000",
+     "Los sábados vamos todos."
+    ]
+   ],
+   "words": [
+    [
+     "w000000",
+     "Buenos",
+     1.0,
+     1.3,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000001",
+     "días.",
+     1.3,
+     1.7,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000002",
+     "Hola,",
+     2.0,
+     2.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000003",
+     "buenos",
+     2.3,
+     2.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000004",
+     "días.",
+     2.6,
+     3.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000005",
+     "Cuéntame",
+     3.5,
+     3.9,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000006",
+     "de",
+     3.9,
+     4.0,
+     true,
+     "SPEAKER_01",
+     3,
+     null
+    ],
+    [
+     "w000007",
+     "tu",
+     4.0,
+     4.1,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000008",
+     "barrio.",
+     4.1,
+     4.6,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000009",
+     "Vivo",
+     5.0,
+     5.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000010",
+     "cerca",
+     5.3,
+     5.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000011",
+     "del",
+     5.6,
+     5.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000012",
+     "rio.",
+     5.7,
+     6.1,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000013",
+     "Allí",
+     7.0,
+     7.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "wt001_014",
+     "hay",
+     7.3,
+     7.5,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "wt001_015",
+     "un",
+     7.5,
+     7.6,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "w000016",
+     "mercado.",
+     7.6,
+     8.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000017",
+     "mhm",
+     8.4,
+     8.7,
+     true,
+     null,
+     0,
+     null
+    ],
+    [
+     "w000018",
+     "Los",
+     9.0,
+     9.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000019",
+     "sábados",
+     9.2,
+     9.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000020",
+     "vamos",
+     9.7,
+     10.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000021",
+     "todos.",
+     10.0,
+     10.5,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ]
+   ],
+   "turns": [
+    [
+     "SPEAKER_01",
+     [
+      "w000000",
+      "w000001"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000002",
+      "w000003",
+      "w000004"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000005",
+      "w000006",
+      "w000007",
+      "w000008"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000009",
+      "w000010",
+      "w000011",
+      "w000012"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000013",
+      "wt001_014",
+      "wt001_015",
+      "w000016"
+     ],
+     true
+    ],
+    [
+     null,
+     [
+      "w000017"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000018",
+      "w000019",
+      "w000020",
+      "w000021"
+     ],
+     false
+    ]
+   ],
+   "speakers": {
+    "SPEAKER_00": {
+     "label": "SYNTH_0000",
+     "status": "provisional"
+    },
+    "SPEAKER_01": {
+     "label": "INT",
+     "status": "provisional"
+    }
+   },
+   "review": {},
+   "interview_review": null,
+   "applied": [
+    "c0001"
+   ],
+   "conflicts": [],
+   "base_matches": true
+  }
+ },
+ {
+  "name": "word_group_across_turns",
+  "corrections": {
+   "schema": "mares-transcript-corrections/v1",
+   "interview_id": "synth_0000",
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "editor": "XX",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "set_speaker",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "words": [
+      "w000004",
+      "w000005",
+      "w000006"
+     ],
+     "prev": [
+      "SPEAKER_00",
+      "SPEAKER_01",
+      "SPEAKER_00"
+     ],
+     "speaker": "SPEAKER_01"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    [
+     "INT",
+     "Buenos días."
+    ],
+    [
+     "SYNTH_0000",
+     "Hola, buenos"
+    ],
+    [
+     "INT",
+     "días. Cuéntame de tu barrio."
+    ],
+    [
+     "SYNTH_0000",
+     "Vivo cerca del rio."
+    ],
+    [
+     "SYNTH_0000",
+     "Allí hay un mercado."
+    ],
+    [
+     "UNK",
+     "mhm"
+    ],
+    [
+     "SYNTH_0000",
+     "Los sábados vamos todos."
+    ]
+   ],
+   "words": [
+    [
+     "w000000",
+     "Buenos",
+     1.0,
+     1.3,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000001",
+     "días.",
+     1.3,
+     1.7,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000002",
+     "Hola,",
+     2.0,
+     2.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000003",
+     "buenos",
+     2.3,
+     2.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000004",
+     "días.",
+     2.6,
+     3.0,
+     true,
+     "SPEAKER_01",
+     2,
+     null
+    ],
+    [
+     "w000005",
+     "Cuéntame",
+     3.5,
+     3.9,
+     true,
+     "SPEAKER_01",
+     2,
+     null
+    ],
+    [
+     "w000006",
+     "de",
+     3.9,
+     4.0,
+     true,
+     "SPEAKER_01",
+     3,
+     null
+    ],
+    [
+     "w000007",
+     "tu",
+     4.0,
+     4.1,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000008",
+     "barrio.",
+     4.1,
+     4.6,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000009",
+     "Vivo",
+     5.0,
+     5.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000010",
+     "cerca",
+     5.3,
+     5.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000011",
+     "del",
+     5.6,
+     5.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000012",
+     "rio.",
+     5.7,
+     6.1,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000013",
+     "Allí",
+     7.0,
+     7.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "wt001_014",
+     "hay",
+     7.3,
+     7.5,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "wt001_015",
+     "un",
+     7.5,
+     7.6,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "w000016",
+     "mercado.",
+     7.6,
+     8.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000017",
+     "mhm",
+     8.4,
+     8.7,
+     true,
+     null,
+     0,
+     null
+    ],
+    [
+     "w000018",
+     "Los",
+     9.0,
+     9.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000019",
+     "sábados",
+     9.2,
+     9.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000020",
+     "vamos",
+     9.7,
+     10.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000021",
+     "todos.",
+     10.0,
+     10.5,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ]
+   ],
+   "turns": [
+    [
+     "SPEAKER_01",
+     [
+      "w000000",
+      "w000001"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000002",
+      "w000003"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000004",
+      "w000005",
+      "w000006",
+      "w000007",
+      "w000008"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000009",
+      "w000010",
+      "w000011",
+      "w000012"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000013",
+      "wt001_014",
+      "wt001_015",
+      "w000016"
+     ],
+     true
+    ],
+    [
+     null,
+     [
+      "w000017"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000018",
+      "w000019",
+      "w000020",
+      "w000021"
+     ],
+     false
+    ]
+   ],
+   "speakers": {
+    "SPEAKER_00": {
+     "label": "SYNTH_0000",
+     "status": "provisional"
+    },
+    "SPEAKER_01": {
+     "label": "INT",
+     "status": "provisional"
+    }
+   },
+   "review": {},
+   "interview_review": null,
+   "applied": [
+    "c0001"
+   ],
+   "conflicts": [],
+   "base_matches": true
+  }
+ },
+ {
+  "name": "unk_word",
+  "corrections": {
+   "schema": "mares-transcript-corrections/v1",
+   "interview_id": "synth_0000",
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "editor": "XX",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "set_speaker",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "words": [
+      "w000017"
+     ],
+     "prev": [
+      null
+     ],
+     "speaker": "SPEAKER_00"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    [
+     "INT",
+     "Buenos días."
+    ],
+    [
+     "SYNTH_0000",
+     "Hola, buenos días."
+    ],
+    [
+     "INT",
+     "Cuéntame"
+    ],
+    [
+     "SYNTH_0000",
+     "de"
+    ],
+    [
+     "INT",
+     "tu barrio."
+    ],
+    [
+     "SYNTH_0000",
+     "Vivo cerca del rio."
+    ],
+    [
+     "SYNTH_0000",
+     "Allí hay un mercado. mhm Los sábados vamos todos."
+    ]
+   ],
+   "words": [
+    [
+     "w000000",
+     "Buenos",
+     1.0,
+     1.3,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000001",
+     "días.",
+     1.3,
+     1.7,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000002",
+     "Hola,",
+     2.0,
+     2.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000003",
+     "buenos",
+     2.3,
+     2.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000004",
+     "días.",
+     2.6,
+     3.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000005",
+     "Cuéntame",
+     3.5,
+     3.9,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000006",
+     "de",
+     3.9,
+     4.0,
+     true,
+     "SPEAKER_00",
+     1,
+     null
+    ],
+    [
+     "w000007",
+     "tu",
+     4.0,
+     4.1,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000008",
+     "barrio.",
+     4.1,
+     4.6,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000009",
+     "Vivo",
+     5.0,
+     5.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000010",
+     "cerca",
+     5.3,
+     5.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000011",
+     "del",
+     5.6,
+     5.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000012",
+     "rio.",
+     5.7,
+     6.1,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000013",
+     "Allí",
+     7.0,
+     7.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "wt001_014",
+     "hay",
+     7.3,
+     7.5,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "wt001_015",
+     "un",
+     7.5,
+     7.6,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "w000016",
+     "mercado.",
+     7.6,
+     8.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000017",
+     "mhm",
+     8.4,
+     8.7,
+     true,
+     "SPEAKER_00",
+     2,
+     null
+    ],
+    [
+     "w000018",
+     "Los",
+     9.0,
+     9.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000019",
+     "sábados",
+     9.2,
+     9.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000020",
+     "vamos",
+     9.7,
+     10.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000021",
+     "todos.",
+     10.0,
+     10.5,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ]
+   ],
+   "turns": [
+    [
+     "SPEAKER_01",
+     [
+      "w000000",
+      "w000001"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000002",
+      "w000003",
+      "w000004"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000005"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000006"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000007",
+      "w000008"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000009",
+      "w000010",
+      "w000011",
+      "w000012"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000013",
+      "wt001_014",
+      "wt001_015",
+      "w000016",
+      "w000017",
+      "w000018",
+      "w000019",
+      "w000020",
+      "w000021"
+     ],
+     true
+    ]
+   ],
+   "speakers": {
+    "SPEAKER_00": {
+     "label": "SYNTH_0000",
+     "status": "provisional"
+    },
+    "SPEAKER_01": {
+     "label": "INT",
+     "status": "provisional"
+    }
+   },
+   "review": {},
+   "interview_review": null,
+   "applied": [
+    "c0001"
+   ],
+   "conflicts": [],
+   "base_matches": true
+  }
+ },
+ {
+  "name": "to_unk",
+  "corrections": {
+   "schema": "mares-transcript-corrections/v1",
+   "interview_id": "synth_0000",
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "editor": "XX",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "set_speaker",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "words": [
+      "w000000"
+     ],
+     "prev": [
+      "SPEAKER_01"
+     ],
+     "speaker": null
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    [
+     "UNK",
+     "Buenos"
+    ],
+    [
+     "INT",
+     "días."
+    ],
+    [
+     "SYNTH_0000",
+     "Hola, buenos días."
+    ],
+    [
+     "INT",
+     "Cuéntame"
+    ],
+    [
+     "SYNTH_0000",
+     "de"
+    ],
+    [
+     "INT",
+     "tu barrio."
+    ],
+    [
+     "SYNTH_0000",
+     "Vivo cerca del rio."
+    ],
+    [
+     "SYNTH_0000",
+     "Allí hay un mercado."
+    ],
+    [
+     "UNK",
+     "mhm"
+    ],
+    [
+     "SYNTH_0000",
+     "Los sábados vamos todos."
+    ]
+   ],
+   "words": [
+    [
+     "w000000",
+     "Buenos",
+     1.0,
+     1.3,
+     true,
+     null,
+     2,
+     null
+    ],
+    [
+     "w000001",
+     "días.",
+     1.3,
+     1.7,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000002",
+     "Hola,",
+     2.0,
+     2.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000003",
+     "buenos",
+     2.3,
+     2.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000004",
+     "días.",
+     2.6,
+     3.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000005",
+     "Cuéntame",
+     3.5,
+     3.9,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000006",
+     "de",
+     3.9,
+     4.0,
+     true,
+     "SPEAKER_00",
+     1,
+     null
+    ],
+    [
+     "w000007",
+     "tu",
+     4.0,
+     4.1,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000008",
+     "barrio.",
+     4.1,
+     4.6,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000009",
+     "Vivo",
+     5.0,
+     5.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000010",
+     "cerca",
+     5.3,
+     5.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000011",
+     "del",
+     5.6,
+     5.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000012",
+     "rio.",
+     5.7,
+     6.1,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000013",
+     "Allí",
+     7.0,
+     7.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "wt001_014",
+     "hay",
+     7.3,
+     7.5,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "wt001_015",
+     "un",
+     7.5,
+     7.6,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "w000016",
+     "mercado.",
+     7.6,
+     8.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000017",
+     "mhm",
+     8.4,
+     8.7,
+     true,
+     null,
+     0,
+     null
+    ],
+    [
+     "w000018",
+     "Los",
+     9.0,
+     9.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000019",
+     "sábados",
+     9.2,
+     9.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000020",
+     "vamos",
+     9.7,
+     10.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000021",
+     "todos.",
+     10.0,
+     10.5,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ]
+   ],
+   "turns": [
+    [
+     null,
+     [
+      "w000000"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000001"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000002",
+      "w000003",
+      "w000004"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000005"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000006"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000007",
+      "w000008"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000009",
+      "w000010",
+      "w000011",
+      "w000012"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000013",
+      "wt001_014",
+      "wt001_015",
+      "w000016"
+     ],
+     true
+    ],
+    [
+     null,
+     [
+      "w000017"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000018",
+      "w000019",
+      "w000020",
+      "w000021"
+     ],
+     false
+    ]
+   ],
+   "speakers": {
+    "SPEAKER_00": {
+     "label": "SYNTH_0000",
+     "status": "provisional"
+    },
+    "SPEAKER_01": {
+     "label": "INT",
+     "status": "provisional"
+    }
+   },
+   "review": {},
+   "interview_review": null,
+   "applied": [
+    "c0001"
+   ],
+   "conflicts": [],
+   "base_matches": true
+  }
+ },
+ {
+  "name": "split_paragraph",
+  "corrections": {
+   "schema": "mares-transcript-corrections/v1",
+   "interview_id": "synth_0000",
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "editor": "XX",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "break",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "before": "w000011",
+     "kind": "paragraph"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    [
+     "INT",
+     "Buenos días."
+    ],
+    [
+     "SYNTH_0000",
+     "Hola, buenos días."
+    ],
+    [
+     "INT",
+     "Cuéntame"
+    ],
+    [
+     "SYNTH_0000",
+     "de"
+    ],
+    [
+     "INT",
+     "tu barrio."
+    ],
+    [
+     "SYNTH_0000",
+     "Vivo cerca"
+    ],
+    [
+     "SYNTH_0000",
+     "del rio."
+    ],
+    [
+     "SYNTH_0000",
+     "Allí hay un mercado."
+    ],
+    [
+     "UNK",
+     "mhm"
+    ],
+    [
+     "SYNTH_0000",
+     "Los sábados vamos todos."
+    ]
+   ],
+   "words": [
+    [
+     "w000000",
+     "Buenos",
+     1.0,
+     1.3,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000001",
+     "días.",
+     1.3,
+     1.7,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000002",
+     "Hola,",
+     2.0,
+     2.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000003",
+     "buenos",
+     2.3,
+     2.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000004",
+     "días.",
+     2.6,
+     3.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000005",
+     "Cuéntame",
+     3.5,
+     3.9,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000006",
+     "de",
+     3.9,
+     4.0,
+     true,
+     "SPEAKER_00",
+     1,
+     null
+    ],
+    [
+     "w000007",
+     "tu",
+     4.0,
+     4.1,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000008",
+     "barrio.",
+     4.1,
+     4.6,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000009",
+     "Vivo",
+     5.0,
+     5.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000010",
+     "cerca",
+     5.3,
+     5.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000011",
+     "del",
+     5.6,
+     5.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000012",
+     "rio.",
+     5.7,
+     6.1,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000013",
+     "Allí",
+     7.0,
+     7.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "wt001_014",
+     "hay",
+     7.3,
+     7.5,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "wt001_015",
+     "un",
+     7.5,
+     7.6,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "w000016",
+     "mercado.",
+     7.6,
+     8.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000017",
+     "mhm",
+     8.4,
+     8.7,
+     true,
+     null,
+     0,
+     null
+    ],
+    [
+     "w000018",
+     "Los",
+     9.0,
+     9.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000019",
+     "sábados",
+     9.2,
+     9.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000020",
+     "vamos",
+     9.7,
+     10.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000021",
+     "todos.",
+     10.0,
+     10.5,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ]
+   ],
+   "turns": [
+    [
+     "SPEAKER_01",
+     [
+      "w000000",
+      "w000001"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000002",
+      "w000003",
+      "w000004"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000005"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000006"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000007",
+      "w000008"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000009",
+      "w000010"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000011",
+      "w000012"
+     ],
+     true
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000013",
+      "wt001_014",
+      "wt001_015",
+      "w000016"
+     ],
+     true
+    ],
+    [
+     null,
+     [
+      "w000017"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000018",
+      "w000019",
+      "w000020",
+      "w000021"
+     ],
+     false
+    ]
+   ],
+   "speakers": {
+    "SPEAKER_00": {
+     "label": "SYNTH_0000",
+     "status": "provisional"
+    },
+    "SPEAKER_01": {
+     "label": "INT",
+     "status": "provisional"
+    }
+   },
+   "review": {},
+   "interview_review": null,
+   "applied": [
+    "c0001"
+   ],
+   "conflicts": [],
+   "base_matches": true
+  }
+ },
+ {
+  "name": "split_then_reassign_keeps_manual_break",
+  "corrections": {
+   "schema": "mares-transcript-corrections/v1",
+   "interview_id": "synth_0000",
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "editor": "XX",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "break",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "before": "w000009",
+     "kind": "turn"
+    },
+    {
+     "id": "c0002",
+     "op": "set_speaker",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "words": [
+      "w000005",
+      "w000006",
+      "w000007",
+      "w000008"
+     ],
+     "prev": [
+      "SPEAKER_01",
+      "SPEAKER_00",
+      "SPEAKER_01",
+      "SPEAKER_01"
+     ],
+     "speaker": "SPEAKER_00"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    [
+     "INT",
+     "Buenos días."
+    ],
+    [
+     "SYNTH_0000",
+     "Hola, buenos días. Cuéntame de tu barrio."
+    ],
+    [
+     "SYNTH_0000",
+     "Vivo cerca del rio."
+    ],
+    [
+     "SYNTH_0000",
+     "Allí hay un mercado."
+    ],
+    [
+     "UNK",
+     "mhm"
+    ],
+    [
+     "SYNTH_0000",
+     "Los sábados vamos todos."
+    ]
+   ],
+   "words": [
+    [
+     "w000000",
+     "Buenos",
+     1.0,
+     1.3,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000001",
+     "días.",
+     1.3,
+     1.7,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000002",
+     "Hola,",
+     2.0,
+     2.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000003",
+     "buenos",
+     2.3,
+     2.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000004",
+     "días.",
+     2.6,
+     3.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000005",
+     "Cuéntame",
+     3.5,
+     3.9,
+     true,
+     "SPEAKER_00",
+     2,
+     null
+    ],
+    [
+     "w000006",
+     "de",
+     3.9,
+     4.0,
+     true,
+     "SPEAKER_00",
+     3,
+     null
+    ],
+    [
+     "w000007",
+     "tu",
+     4.0,
+     4.1,
+     true,
+     "SPEAKER_00",
+     2,
+     null
+    ],
+    [
+     "w000008",
+     "barrio.",
+     4.1,
+     4.6,
+     true,
+     "SPEAKER_00",
+     2,
+     null
+    ],
+    [
+     "w000009",
+     "Vivo",
+     5.0,
+     5.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000010",
+     "cerca",
+     5.3,
+     5.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000011",
+     "del",
+     5.6,
+     5.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000012",
+     "rio.",
+     5.7,
+     6.1,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000013",
+     "Allí",
+     7.0,
+     7.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "wt001_014",
+     "hay",
+     7.3,
+     7.5,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "wt001_015",
+     "un",
+     7.5,
+     7.6,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "w000016",
+     "mercado.",
+     7.6,
+     8.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000017",
+     "mhm",
+     8.4,
+     8.7,
+     true,
+     null,
+     0,
+     null
+    ],
+    [
+     "w000018",
+     "Los",
+     9.0,
+     9.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000019",
+     "sábados",
+     9.2,
+     9.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000020",
+     "vamos",
+     9.7,
+     10.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000021",
+     "todos.",
+     10.0,
+     10.5,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ]
+   ],
+   "turns": [
+    [
+     "SPEAKER_01",
+     [
+      "w000000",
+      "w000001"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000002",
+      "w000003",
+      "w000004",
+      "w000005",
+      "w000006",
+      "w000007",
+      "w000008"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000009",
+      "w000010",
+      "w000011",
+      "w000012"
+     ],
+     true
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000013",
+      "wt001_014",
+      "wt001_015",
+      "w000016"
+     ],
+     true
+    ],
+    [
+     null,
+     [
+      "w000017"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000018",
+      "w000019",
+      "w000020",
+      "w000021"
+     ],
+     false
+    ]
+   ],
+   "speakers": {
+    "SPEAKER_00": {
+     "label": "SYNTH_0000",
+     "status": "provisional"
+    },
+    "SPEAKER_01": {
+     "label": "INT",
+     "status": "provisional"
+    }
+   },
+   "review": {},
+   "interview_review": null,
+   "applied": [
+    "c0001",
+    "c0002"
+   ],
+   "conflicts": [],
+   "base_matches": true
+  }
+ },
+ {
+  "name": "join_auto_split",
+  "corrections": {
+   "schema": "mares-transcript-corrections/v1",
+   "interview_id": "synth_0000",
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "editor": "XX",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "join",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "before": "w000013"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    [
+     "INT",
+     "Buenos días."
+    ],
+    [
+     "SYNTH_0000",
+     "Hola, buenos días."
+    ],
+    [
+     "INT",
+     "Cuéntame"
+    ],
+    [
+     "SYNTH_0000",
+     "de"
+    ],
+    [
+     "INT",
+     "tu barrio."
+    ],
+    [
+     "SYNTH_0000",
+     "Vivo cerca del rio. Allí hay un mercado."
+    ],
+    [
+     "UNK",
+     "mhm"
+    ],
+    [
+     "SYNTH_0000",
+     "Los sábados vamos todos."
+    ]
+   ],
+   "words": [
+    [
+     "w000000",
+     "Buenos",
+     1.0,
+     1.3,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000001",
+     "días.",
+     1.3,
+     1.7,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000002",
+     "Hola,",
+     2.0,
+     2.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000003",
+     "buenos",
+     2.3,
+     2.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000004",
+     "días.",
+     2.6,
+     3.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000005",
+     "Cuéntame",
+     3.5,
+     3.9,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000006",
+     "de",
+     3.9,
+     4.0,
+     true,
+     "SPEAKER_00",
+     1,
+     null
+    ],
+    [
+     "w000007",
+     "tu",
+     4.0,
+     4.1,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000008",
+     "barrio.",
+     4.1,
+     4.6,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000009",
+     "Vivo",
+     5.0,
+     5.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000010",
+     "cerca",
+     5.3,
+     5.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000011",
+     "del",
+     5.6,
+     5.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000012",
+     "rio.",
+     5.7,
+     6.1,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000013",
+     "Allí",
+     7.0,
+     7.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "wt001_014",
+     "hay",
+     7.3,
+     7.5,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "wt001_015",
+     "un",
+     7.5,
+     7.6,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "w000016",
+     "mercado.",
+     7.6,
+     8.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000017",
+     "mhm",
+     8.4,
+     8.7,
+     true,
+     null,
+     0,
+     null
+    ],
+    [
+     "w000018",
+     "Los",
+     9.0,
+     9.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000019",
+     "sábados",
+     9.2,
+     9.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000020",
+     "vamos",
+     9.7,
+     10.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000021",
+     "todos.",
+     10.0,
+     10.5,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ]
+   ],
+   "turns": [
+    [
+     "SPEAKER_01",
+     [
+      "w000000",
+      "w000001"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000002",
+      "w000003",
+      "w000004"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000005"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000006"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000007",
+      "w000008"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000009",
+      "w000010",
+      "w000011",
+      "w000012",
+      "w000013",
+      "wt001_014",
+      "wt001_015",
+      "w000016"
+     ],
+     false
+    ],
+    [
+     null,
+     [
+      "w000017"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000018",
+      "w000019",
+      "w000020",
+      "w000021"
+     ],
+     false
+    ]
+   ],
+   "speakers": {
+    "SPEAKER_00": {
+     "label": "SYNTH_0000",
+     "status": "provisional"
+    },
+    "SPEAKER_01": {
+     "label": "INT",
+     "status": "provisional"
+    }
+   },
+   "review": {},
+   "interview_review": null,
+   "applied": [
+    "c0001"
+   ],
+   "conflicts": [],
+   "base_matches": true
+  }
+ },
+ {
+  "name": "join_different_speakers_conflicts",
+  "corrections": {
+   "schema": "mares-transcript-corrections/v1",
+   "interview_id": "synth_0000",
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "editor": "XX",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "join",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "before": "w000005"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    [
+     "INT",
+     "Buenos días."
+    ],
+    [
+     "SYNTH_0000",
+     "Hola, buenos días."
+    ],
+    [
+     "INT",
+     "Cuéntame"
+    ],
+    [
+     "SYNTH_0000",
+     "de"
+    ],
+    [
+     "INT",
+     "tu barrio."
+    ],
+    [
+     "SYNTH_0000",
+     "Vivo cerca del rio."
+    ],
+    [
+     "SYNTH_0000",
+     "Allí hay un mercado."
+    ],
+    [
+     "UNK",
+     "mhm"
+    ],
+    [
+     "SYNTH_0000",
+     "Los sábados vamos todos."
+    ]
+   ],
+   "words": [
+    [
+     "w000000",
+     "Buenos",
+     1.0,
+     1.3,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000001",
+     "días.",
+     1.3,
+     1.7,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000002",
+     "Hola,",
+     2.0,
+     2.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000003",
+     "buenos",
+     2.3,
+     2.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000004",
+     "días.",
+     2.6,
+     3.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000005",
+     "Cuéntame",
+     3.5,
+     3.9,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000006",
+     "de",
+     3.9,
+     4.0,
+     true,
+     "SPEAKER_00",
+     1,
+     null
+    ],
+    [
+     "w000007",
+     "tu",
+     4.0,
+     4.1,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000008",
+     "barrio.",
+     4.1,
+     4.6,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000009",
+     "Vivo",
+     5.0,
+     5.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000010",
+     "cerca",
+     5.3,
+     5.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000011",
+     "del",
+     5.6,
+     5.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000012",
+     "rio.",
+     5.7,
+     6.1,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000013",
+     "Allí",
+     7.0,
+     7.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "wt001_014",
+     "hay",
+     7.3,
+     7.5,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "wt001_015",
+     "un",
+     7.5,
+     7.6,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "w000016",
+     "mercado.",
+     7.6,
+     8.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000017",
+     "mhm",
+     8.4,
+     8.7,
+     true,
+     null,
+     0,
+     null
+    ],
+    [
+     "w000018",
+     "Los",
+     9.0,
+     9.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000019",
+     "sábados",
+     9.2,
+     9.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000020",
+     "vamos",
+     9.7,
+     10.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000021",
+     "todos.",
+     10.0,
+     10.5,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ]
+   ],
+   "turns": [
+    [
+     "SPEAKER_01",
+     [
+      "w000000",
+      "w000001"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000002",
+      "w000003",
+      "w000004"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000005"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000006"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000007",
+      "w000008"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000009",
+      "w000010",
+      "w000011",
+      "w000012"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000013",
+      "wt001_014",
+      "wt001_015",
+      "w000016"
+     ],
+     true
+    ],
+    [
+     null,
+     [
+      "w000017"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000018",
+      "w000019",
+      "w000020",
+      "w000021"
+     ],
+     false
+    ]
+   ],
+   "speakers": {
+    "SPEAKER_00": {
+     "label": "SYNTH_0000",
+     "status": "provisional"
+    },
+    "SPEAKER_01": {
+     "label": "INT",
+     "status": "provisional"
+    }
+   },
+   "review": {},
+   "interview_review": null,
+   "applied": [],
+   "conflicts": [
+    "c0001"
+   ],
+   "base_matches": true
+  }
+ },
+ {
+  "name": "edit_text",
+  "corrections": {
+   "schema": "mares-transcript-corrections/v1",
+   "interview_id": "synth_0000",
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "editor": "XX",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "text",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "word": "w000012",
+     "prev": "rio.",
+     "text": "río."
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    [
+     "INT",
+     "Buenos días."
+    ],
+    [
+     "SYNTH_0000",
+     "Hola, buenos días."
+    ],
+    [
+     "INT",
+     "Cuéntame"
+    ],
+    [
+     "SYNTH_0000",
+     "de"
+    ],
+    [
+     "INT",
+     "tu barrio."
+    ],
+    [
+     "SYNTH_0000",
+     "Vivo cerca del río."
+    ],
+    [
+     "SYNTH_0000",
+     "Allí hay un mercado."
+    ],
+    [
+     "UNK",
+     "mhm"
+    ],
+    [
+     "SYNTH_0000",
+     "Los sábados vamos todos."
+    ]
+   ],
+   "words": [
+    [
+     "w000000",
+     "Buenos",
+     1.0,
+     1.3,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000001",
+     "días.",
+     1.3,
+     1.7,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000002",
+     "Hola,",
+     2.0,
+     2.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000003",
+     "buenos",
+     2.3,
+     2.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000004",
+     "días.",
+     2.6,
+     3.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000005",
+     "Cuéntame",
+     3.5,
+     3.9,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000006",
+     "de",
+     3.9,
+     4.0,
+     true,
+     "SPEAKER_00",
+     1,
+     null
+    ],
+    [
+     "w000007",
+     "tu",
+     4.0,
+     4.1,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000008",
+     "barrio.",
+     4.1,
+     4.6,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000009",
+     "Vivo",
+     5.0,
+     5.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000010",
+     "cerca",
+     5.3,
+     5.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000011",
+     "del",
+     5.6,
+     5.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000012",
+     "río.",
+     5.7,
+     6.1,
+     true,
+     "SPEAKER_00",
+     4,
+     null
+    ],
+    [
+     "w000013",
+     "Allí",
+     7.0,
+     7.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "wt001_014",
+     "hay",
+     7.3,
+     7.5,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "wt001_015",
+     "un",
+     7.5,
+     7.6,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "w000016",
+     "mercado.",
+     7.6,
+     8.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000017",
+     "mhm",
+     8.4,
+     8.7,
+     true,
+     null,
+     0,
+     null
+    ],
+    [
+     "w000018",
+     "Los",
+     9.0,
+     9.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000019",
+     "sábados",
+     9.2,
+     9.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000020",
+     "vamos",
+     9.7,
+     10.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000021",
+     "todos.",
+     10.0,
+     10.5,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ]
+   ],
+   "turns": [
+    [
+     "SPEAKER_01",
+     [
+      "w000000",
+      "w000001"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000002",
+      "w000003",
+      "w000004"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000005"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000006"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000007",
+      "w000008"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000009",
+      "w000010",
+      "w000011",
+      "w000012"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000013",
+      "wt001_014",
+      "wt001_015",
+      "w000016"
+     ],
+     true
+    ],
+    [
+     null,
+     [
+      "w000017"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000018",
+      "w000019",
+      "w000020",
+      "w000021"
+     ],
+     false
+    ]
+   ],
+   "speakers": {
+    "SPEAKER_00": {
+     "label": "SYNTH_0000",
+     "status": "provisional"
+    },
+    "SPEAKER_01": {
+     "label": "INT",
+     "status": "provisional"
+    }
+   },
+   "review": {},
+   "interview_review": null,
+   "applied": [
+    "c0001"
+   ],
+   "conflicts": [],
+   "base_matches": true
+  }
+ },
+ {
+  "name": "delete_words",
+  "corrections": {
+   "schema": "mares-transcript-corrections/v1",
+   "interview_id": "synth_0000",
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "editor": "XX",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "delete",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "words": [
+      "w000017"
+     ],
+     "prev": [
+      "mhm"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    [
+     "INT",
+     "Buenos días."
+    ],
+    [
+     "SYNTH_0000",
+     "Hola, buenos días."
+    ],
+    [
+     "INT",
+     "Cuéntame"
+    ],
+    [
+     "SYNTH_0000",
+     "de"
+    ],
+    [
+     "INT",
+     "tu barrio."
+    ],
+    [
+     "SYNTH_0000",
+     "Vivo cerca del rio."
+    ],
+    [
+     "SYNTH_0000",
+     "Allí hay un mercado. Los sábados vamos todos."
+    ]
+   ],
+   "words": [
+    [
+     "w000000",
+     "Buenos",
+     1.0,
+     1.3,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000001",
+     "días.",
+     1.3,
+     1.7,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000002",
+     "Hola,",
+     2.0,
+     2.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000003",
+     "buenos",
+     2.3,
+     2.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000004",
+     "días.",
+     2.6,
+     3.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000005",
+     "Cuéntame",
+     3.5,
+     3.9,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000006",
+     "de",
+     3.9,
+     4.0,
+     true,
+     "SPEAKER_00",
+     1,
+     null
+    ],
+    [
+     "w000007",
+     "tu",
+     4.0,
+     4.1,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000008",
+     "barrio.",
+     4.1,
+     4.6,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000009",
+     "Vivo",
+     5.0,
+     5.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000010",
+     "cerca",
+     5.3,
+     5.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000011",
+     "del",
+     5.6,
+     5.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000012",
+     "rio.",
+     5.7,
+     6.1,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000013",
+     "Allí",
+     7.0,
+     7.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "wt001_014",
+     "hay",
+     7.3,
+     7.5,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "wt001_015",
+     "un",
+     7.5,
+     7.6,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "w000016",
+     "mercado.",
+     7.6,
+     8.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000018",
+     "Los",
+     9.0,
+     9.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000019",
+     "sábados",
+     9.2,
+     9.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000020",
+     "vamos",
+     9.7,
+     10.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000021",
+     "todos.",
+     10.0,
+     10.5,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ]
+   ],
+   "turns": [
+    [
+     "SPEAKER_01",
+     [
+      "w000000",
+      "w000001"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000002",
+      "w000003",
+      "w000004"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000005"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000006"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000007",
+      "w000008"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000009",
+      "w000010",
+      "w000011",
+      "w000012"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000013",
+      "wt001_014",
+      "wt001_015",
+      "w000016",
+      "w000018",
+      "w000019",
+      "w000020",
+      "w000021"
+     ],
+     true
+    ]
+   ],
+   "speakers": {
+    "SPEAKER_00": {
+     "label": "SYNTH_0000",
+     "status": "provisional"
+    },
+    "SPEAKER_01": {
+     "label": "INT",
+     "status": "provisional"
+    }
+   },
+   "review": {},
+   "interview_review": null,
+   "applied": [
+    "c0001"
+   ],
+   "conflicts": [],
+   "base_matches": true
+  }
+ },
+ {
+  "name": "delete_first_of_split_moves_break",
+  "corrections": {
+   "schema": "mares-transcript-corrections/v1",
+   "interview_id": "synth_0000",
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "editor": "XX",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "delete",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "words": [
+      "w000013"
+     ],
+     "prev": [
+      "Allí"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    [
+     "INT",
+     "Buenos días."
+    ],
+    [
+     "SYNTH_0000",
+     "Hola, buenos días."
+    ],
+    [
+     "INT",
+     "Cuéntame"
+    ],
+    [
+     "SYNTH_0000",
+     "de"
+    ],
+    [
+     "INT",
+     "tu barrio."
+    ],
+    [
+     "SYNTH_0000",
+     "Vivo cerca del rio."
+    ],
+    [
+     "SYNTH_0000",
+     "hay un mercado."
+    ],
+    [
+     "UNK",
+     "mhm"
+    ],
+    [
+     "SYNTH_0000",
+     "Los sábados vamos todos."
+    ]
+   ],
+   "words": [
+    [
+     "w000000",
+     "Buenos",
+     1.0,
+     1.3,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000001",
+     "días.",
+     1.3,
+     1.7,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000002",
+     "Hola,",
+     2.0,
+     2.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000003",
+     "buenos",
+     2.3,
+     2.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000004",
+     "días.",
+     2.6,
+     3.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000005",
+     "Cuéntame",
+     3.5,
+     3.9,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000006",
+     "de",
+     3.9,
+     4.0,
+     true,
+     "SPEAKER_00",
+     1,
+     null
+    ],
+    [
+     "w000007",
+     "tu",
+     4.0,
+     4.1,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000008",
+     "barrio.",
+     4.1,
+     4.6,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000009",
+     "Vivo",
+     5.0,
+     5.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000010",
+     "cerca",
+     5.3,
+     5.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000011",
+     "del",
+     5.6,
+     5.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000012",
+     "rio.",
+     5.7,
+     6.1,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "wt001_014",
+     "hay",
+     7.3,
+     7.5,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "wt001_015",
+     "un",
+     7.5,
+     7.6,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "w000016",
+     "mercado.",
+     7.6,
+     8.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000017",
+     "mhm",
+     8.4,
+     8.7,
+     true,
+     null,
+     0,
+     null
+    ],
+    [
+     "w000018",
+     "Los",
+     9.0,
+     9.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000019",
+     "sábados",
+     9.2,
+     9.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000020",
+     "vamos",
+     9.7,
+     10.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000021",
+     "todos.",
+     10.0,
+     10.5,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ]
+   ],
+   "turns": [
+    [
+     "SPEAKER_01",
+     [
+      "w000000",
+      "w000001"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000002",
+      "w000003",
+      "w000004"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000005"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000006"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000007",
+      "w000008"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000009",
+      "w000010",
+      "w000011",
+      "w000012"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "wt001_014",
+      "wt001_015",
+      "w000016"
+     ],
+     true
+    ],
+    [
+     null,
+     [
+      "w000017"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000018",
+      "w000019",
+      "w000020",
+      "w000021"
+     ],
+     false
+    ]
+   ],
+   "speakers": {
+    "SPEAKER_00": {
+     "label": "SYNTH_0000",
+     "status": "provisional"
+    },
+    "SPEAKER_01": {
+     "label": "INT",
+     "status": "provisional"
+    }
+   },
+   "review": {},
+   "interview_review": null,
+   "applied": [
+    "c0001"
+   ],
+   "conflicts": [],
+   "base_matches": true
+  }
+ },
+ {
+  "name": "insert_untimed",
+  "corrections": {
+   "schema": "mares-transcript-corrections/v1",
+   "interview_id": "synth_0000",
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "editor": "XX",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "insert",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "after": "w000016",
+     "new": [
+      {
+       "id": "m0001",
+       "text": "grande"
+      }
+     ],
+     "speaker": "SPEAKER_00"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    [
+     "INT",
+     "Buenos días."
+    ],
+    [
+     "SYNTH_0000",
+     "Hola, buenos días."
+    ],
+    [
+     "INT",
+     "Cuéntame"
+    ],
+    [
+     "SYNTH_0000",
+     "de"
+    ],
+    [
+     "INT",
+     "tu barrio."
+    ],
+    [
+     "SYNTH_0000",
+     "Vivo cerca del rio."
+    ],
+    [
+     "SYNTH_0000",
+     "Allí hay un mercado. grande"
+    ],
+    [
+     "UNK",
+     "mhm"
+    ],
+    [
+     "SYNTH_0000",
+     "Los sábados vamos todos."
+    ]
+   ],
+   "words": [
+    [
+     "w000000",
+     "Buenos",
+     1.0,
+     1.3,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000001",
+     "días.",
+     1.3,
+     1.7,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000002",
+     "Hola,",
+     2.0,
+     2.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000003",
+     "buenos",
+     2.3,
+     2.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000004",
+     "días.",
+     2.6,
+     3.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000005",
+     "Cuéntame",
+     3.5,
+     3.9,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000006",
+     "de",
+     3.9,
+     4.0,
+     true,
+     "SPEAKER_00",
+     1,
+     null
+    ],
+    [
+     "w000007",
+     "tu",
+     4.0,
+     4.1,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000008",
+     "barrio.",
+     4.1,
+     4.6,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000009",
+     "Vivo",
+     5.0,
+     5.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000010",
+     "cerca",
+     5.3,
+     5.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000011",
+     "del",
+     5.6,
+     5.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000012",
+     "rio.",
+     5.7,
+     6.1,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000013",
+     "Allí",
+     7.0,
+     7.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "wt001_014",
+     "hay",
+     7.3,
+     7.5,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "wt001_015",
+     "un",
+     7.5,
+     7.6,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "w000016",
+     "mercado.",
+     7.6,
+     8.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "m0001",
+     "grande",
+     null,
+     null,
+     false,
+     "SPEAKER_00",
+     8,
+     null
+    ],
+    [
+     "w000017",
+     "mhm",
+     8.4,
+     8.7,
+     true,
+     null,
+     0,
+     null
+    ],
+    [
+     "w000018",
+     "Los",
+     9.0,
+     9.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000019",
+     "sábados",
+     9.2,
+     9.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000020",
+     "vamos",
+     9.7,
+     10.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000021",
+     "todos.",
+     10.0,
+     10.5,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ]
+   ],
+   "turns": [
+    [
+     "SPEAKER_01",
+     [
+      "w000000",
+      "w000001"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000002",
+      "w000003",
+      "w000004"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000005"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000006"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000007",
+      "w000008"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000009",
+      "w000010",
+      "w000011",
+      "w000012"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000013",
+      "wt001_014",
+      "wt001_015",
+      "w000016",
+      "m0001"
+     ],
+     true
+    ],
+    [
+     null,
+     [
+      "w000017"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000018",
+      "w000019",
+      "w000020",
+      "w000021"
+     ],
+     false
+    ]
+   ],
+   "speakers": {
+    "SPEAKER_00": {
+     "label": "SYNTH_0000",
+     "status": "provisional"
+    },
+    "SPEAKER_01": {
+     "label": "INT",
+     "status": "provisional"
+    }
+   },
+   "review": {},
+   "interview_review": null,
+   "applied": [
+    "c0001"
+   ],
+   "conflicts": [],
+   "base_matches": true
+  }
+ },
+ {
+  "name": "insert_with_span",
+  "corrections": {
+   "schema": "mares-transcript-corrections/v1",
+   "interview_id": "synth_0000",
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "editor": "XX",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "insert",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "after": "w000021",
+     "new": [
+      {
+       "id": "m0001",
+       "text": "juntos"
+      },
+      {
+       "id": "m0002",
+       "text": "siempre."
+      }
+     ],
+     "speaker": "SPEAKER_00",
+     "span": [
+      10.5,
+      11.6
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    [
+     "INT",
+     "Buenos días."
+    ],
+    [
+     "SYNTH_0000",
+     "Hola, buenos días."
+    ],
+    [
+     "INT",
+     "Cuéntame"
+    ],
+    [
+     "SYNTH_0000",
+     "de"
+    ],
+    [
+     "INT",
+     "tu barrio."
+    ],
+    [
+     "SYNTH_0000",
+     "Vivo cerca del rio."
+    ],
+    [
+     "SYNTH_0000",
+     "Allí hay un mercado."
+    ],
+    [
+     "UNK",
+     "mhm"
+    ],
+    [
+     "SYNTH_0000",
+     "Los sábados vamos todos. juntos siempre."
+    ]
+   ],
+   "words": [
+    [
+     "w000000",
+     "Buenos",
+     1.0,
+     1.3,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000001",
+     "días.",
+     1.3,
+     1.7,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000002",
+     "Hola,",
+     2.0,
+     2.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000003",
+     "buenos",
+     2.3,
+     2.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000004",
+     "días.",
+     2.6,
+     3.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000005",
+     "Cuéntame",
+     3.5,
+     3.9,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000006",
+     "de",
+     3.9,
+     4.0,
+     true,
+     "SPEAKER_00",
+     1,
+     null
+    ],
+    [
+     "w000007",
+     "tu",
+     4.0,
+     4.1,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000008",
+     "barrio.",
+     4.1,
+     4.6,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000009",
+     "Vivo",
+     5.0,
+     5.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000010",
+     "cerca",
+     5.3,
+     5.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000011",
+     "del",
+     5.6,
+     5.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000012",
+     "rio.",
+     5.7,
+     6.1,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000013",
+     "Allí",
+     7.0,
+     7.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "wt001_014",
+     "hay",
+     7.3,
+     7.5,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "wt001_015",
+     "un",
+     7.5,
+     7.6,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "w000016",
+     "mercado.",
+     7.6,
+     8.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000017",
+     "mhm",
+     8.4,
+     8.7,
+     true,
+     null,
+     0,
+     null
+    ],
+    [
+     "w000018",
+     "Los",
+     9.0,
+     9.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000019",
+     "sábados",
+     9.2,
+     9.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000020",
+     "vamos",
+     9.7,
+     10.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000021",
+     "todos.",
+     10.0,
+     10.5,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "m0001",
+     "juntos",
+     null,
+     null,
+     false,
+     "SPEAKER_00",
+     8,
+     [
+      10.5,
+      11.6
+     ]
+    ],
+    [
+     "m0002",
+     "siempre.",
+     null,
+     null,
+     false,
+     "SPEAKER_00",
+     8,
+     [
+      10.5,
+      11.6
+     ]
+    ]
+   ],
+   "turns": [
+    [
+     "SPEAKER_01",
+     [
+      "w000000",
+      "w000001"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000002",
+      "w000003",
+      "w000004"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000005"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000006"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000007",
+      "w000008"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000009",
+      "w000010",
+      "w000011",
+      "w000012"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000013",
+      "wt001_014",
+      "wt001_015",
+      "w000016"
+     ],
+     true
+    ],
+    [
+     null,
+     [
+      "w000017"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000018",
+      "w000019",
+      "w000020",
+      "w000021",
+      "m0001",
+      "m0002"
+     ],
+     false
+    ]
+   ],
+   "speakers": {
+    "SPEAKER_00": {
+     "label": "SYNTH_0000",
+     "status": "provisional"
+    },
+    "SPEAKER_01": {
+     "label": "INT",
+     "status": "provisional"
+    }
+   },
+   "review": {},
+   "interview_review": null,
+   "applied": [
+    "c0001"
+   ],
+   "conflicts": [],
+   "base_matches": true
+  }
+ },
+ {
+  "name": "split_word",
+  "corrections": {
+   "schema": "mares-transcript-corrections/v1",
+   "interview_id": "synth_0000",
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "editor": "XX",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "split_word",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "word": "w000019",
+     "prev": "sábados",
+     "texts": [
+      "sába",
+      "dos"
+     ]
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    [
+     "INT",
+     "Buenos días."
+    ],
+    [
+     "SYNTH_0000",
+     "Hola, buenos días."
+    ],
+    [
+     "INT",
+     "Cuéntame"
+    ],
+    [
+     "SYNTH_0000",
+     "de"
+    ],
+    [
+     "INT",
+     "tu barrio."
+    ],
+    [
+     "SYNTH_0000",
+     "Vivo cerca del rio."
+    ],
+    [
+     "SYNTH_0000",
+     "Allí hay un mercado."
+    ],
+    [
+     "UNK",
+     "mhm"
+    ],
+    [
+     "SYNTH_0000",
+     "Los sába dos vamos todos."
+    ]
+   ],
+   "words": [
+    [
+     "w000000",
+     "Buenos",
+     1.0,
+     1.3,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000001",
+     "días.",
+     1.3,
+     1.7,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000002",
+     "Hola,",
+     2.0,
+     2.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000003",
+     "buenos",
+     2.3,
+     2.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000004",
+     "días.",
+     2.6,
+     3.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000005",
+     "Cuéntame",
+     3.5,
+     3.9,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000006",
+     "de",
+     3.9,
+     4.0,
+     true,
+     "SPEAKER_00",
+     1,
+     null
+    ],
+    [
+     "w000007",
+     "tu",
+     4.0,
+     4.1,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000008",
+     "barrio.",
+     4.1,
+     4.6,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000009",
+     "Vivo",
+     5.0,
+     5.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000010",
+     "cerca",
+     5.3,
+     5.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000011",
+     "del",
+     5.6,
+     5.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000012",
+     "rio.",
+     5.7,
+     6.1,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000013",
+     "Allí",
+     7.0,
+     7.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "wt001_014",
+     "hay",
+     7.3,
+     7.5,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "wt001_015",
+     "un",
+     7.5,
+     7.6,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "w000016",
+     "mercado.",
+     7.6,
+     8.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000017",
+     "mhm",
+     8.4,
+     8.7,
+     true,
+     null,
+     0,
+     null
+    ],
+    [
+     "w000018",
+     "Los",
+     9.0,
+     9.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000019.1",
+     "sába",
+     null,
+     null,
+     false,
+     "SPEAKER_00",
+     4,
+     [
+      9.2,
+      9.7
+     ]
+    ],
+    [
+     "w000019.2",
+     "dos",
+     null,
+     null,
+     false,
+     "SPEAKER_00",
+     4,
+     [
+      9.2,
+      9.7
+     ]
+    ],
+    [
+     "w000020",
+     "vamos",
+     9.7,
+     10.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000021",
+     "todos.",
+     10.0,
+     10.5,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ]
+   ],
+   "turns": [
+    [
+     "SPEAKER_01",
+     [
+      "w000000",
+      "w000001"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000002",
+      "w000003",
+      "w000004"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000005"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000006"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000007",
+      "w000008"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000009",
+      "w000010",
+      "w000011",
+      "w000012"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000013",
+      "wt001_014",
+      "wt001_015",
+      "w000016"
+     ],
+     true
+    ],
+    [
+     null,
+     [
+      "w000017"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000018",
+      "w000019.1",
+      "w000019.2",
+      "w000020",
+      "w000021"
+     ],
+     false
+    ]
+   ],
+   "speakers": {
+    "SPEAKER_00": {
+     "label": "SYNTH_0000",
+     "status": "provisional"
+    },
+    "SPEAKER_01": {
+     "label": "INT",
+     "status": "provisional"
+    }
+   },
+   "review": {},
+   "interview_review": null,
+   "applied": [
+    "c0001"
+   ],
+   "conflicts": [],
+   "base_matches": true
+  }
+ },
+ {
+  "name": "merge_words",
+  "corrections": {
+   "schema": "mares-transcript-corrections/v1",
+   "interview_id": "synth_0000",
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "editor": "XX",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "merge_words",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "words": [
+      "w000010",
+      "w000011"
+     ],
+     "prev": [
+      "cerca",
+      "del"
+     ],
+     "text": "cercadel"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    [
+     "INT",
+     "Buenos días."
+    ],
+    [
+     "SYNTH_0000",
+     "Hola, buenos días."
+    ],
+    [
+     "INT",
+     "Cuéntame"
+    ],
+    [
+     "SYNTH_0000",
+     "de"
+    ],
+    [
+     "INT",
+     "tu barrio."
+    ],
+    [
+     "SYNTH_0000",
+     "Vivo cercadel rio."
+    ],
+    [
+     "SYNTH_0000",
+     "Allí hay un mercado."
+    ],
+    [
+     "UNK",
+     "mhm"
+    ],
+    [
+     "SYNTH_0000",
+     "Los sábados vamos todos."
+    ]
+   ],
+   "words": [
+    [
+     "w000000",
+     "Buenos",
+     1.0,
+     1.3,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000001",
+     "días.",
+     1.3,
+     1.7,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000002",
+     "Hola,",
+     2.0,
+     2.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000003",
+     "buenos",
+     2.3,
+     2.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000004",
+     "días.",
+     2.6,
+     3.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000005",
+     "Cuéntame",
+     3.5,
+     3.9,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000006",
+     "de",
+     3.9,
+     4.0,
+     true,
+     "SPEAKER_00",
+     1,
+     null
+    ],
+    [
+     "w000007",
+     "tu",
+     4.0,
+     4.1,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000008",
+     "barrio.",
+     4.1,
+     4.6,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000009",
+     "Vivo",
+     5.0,
+     5.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000010",
+     "cercadel",
+     5.3,
+     5.7,
+     true,
+     "SPEAKER_00",
+     4,
+     null
+    ],
+    [
+     "w000012",
+     "rio.",
+     5.7,
+     6.1,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000013",
+     "Allí",
+     7.0,
+     7.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "wt001_014",
+     "hay",
+     7.3,
+     7.5,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "wt001_015",
+     "un",
+     7.5,
+     7.6,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "w000016",
+     "mercado.",
+     7.6,
+     8.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000017",
+     "mhm",
+     8.4,
+     8.7,
+     true,
+     null,
+     0,
+     null
+    ],
+    [
+     "w000018",
+     "Los",
+     9.0,
+     9.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000019",
+     "sábados",
+     9.2,
+     9.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000020",
+     "vamos",
+     9.7,
+     10.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000021",
+     "todos.",
+     10.0,
+     10.5,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ]
+   ],
+   "turns": [
+    [
+     "SPEAKER_01",
+     [
+      "w000000",
+      "w000001"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000002",
+      "w000003",
+      "w000004"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000005"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000006"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000007",
+      "w000008"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000009",
+      "w000010",
+      "w000012"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000013",
+      "wt001_014",
+      "wt001_015",
+      "w000016"
+     ],
+     true
+    ],
+    [
+     null,
+     [
+      "w000017"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000018",
+      "w000019",
+      "w000020",
+      "w000021"
+     ],
+     false
+    ]
+   ],
+   "speakers": {
+    "SPEAKER_00": {
+     "label": "SYNTH_0000",
+     "status": "provisional"
+    },
+    "SPEAKER_01": {
+     "label": "INT",
+     "status": "provisional"
+    }
+   },
+   "review": {},
+   "interview_review": null,
+   "applied": [
+    "c0001"
+   ],
+   "conflicts": [],
+   "base_matches": true
+  }
+ },
+ {
+  "name": "speaker_rename_confirm_add",
+  "corrections": {
+   "schema": "mares-transcript-corrections/v1",
+   "interview_id": "synth_0000",
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "editor": "XX",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "speaker_label",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "speaker": "SPEAKER_01",
+     "label": "ENTREVISTADORA"
+    },
+    {
+     "id": "c0002",
+     "op": "speaker_confirm",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "speaker": "SPEAKER_00"
+    },
+    {
+     "id": "c0003",
+     "op": "speaker_add",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "speaker": "M1",
+     "label": "SPK_03"
+    },
+    {
+     "id": "c0004",
+     "op": "set_speaker",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "words": [
+      "w000017"
+     ],
+     "prev": [
+      null
+     ],
+     "speaker": "M1"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    [
+     "ENTREVISTADORA",
+     "Buenos días."
+    ],
+    [
+     "SYNTH_0000",
+     "Hola, buenos días."
+    ],
+    [
+     "ENTREVISTADORA",
+     "Cuéntame"
+    ],
+    [
+     "SYNTH_0000",
+     "de"
+    ],
+    [
+     "ENTREVISTADORA",
+     "tu barrio."
+    ],
+    [
+     "SYNTH_0000",
+     "Vivo cerca del rio."
+    ],
+    [
+     "SYNTH_0000",
+     "Allí hay un mercado."
+    ],
+    [
+     "SPK_03",
+     "mhm"
+    ],
+    [
+     "SYNTH_0000",
+     "Los sábados vamos todos."
+    ]
+   ],
+   "words": [
+    [
+     "w000000",
+     "Buenos",
+     1.0,
+     1.3,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000001",
+     "días.",
+     1.3,
+     1.7,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000002",
+     "Hola,",
+     2.0,
+     2.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000003",
+     "buenos",
+     2.3,
+     2.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000004",
+     "días.",
+     2.6,
+     3.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000005",
+     "Cuéntame",
+     3.5,
+     3.9,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000006",
+     "de",
+     3.9,
+     4.0,
+     true,
+     "SPEAKER_00",
+     1,
+     null
+    ],
+    [
+     "w000007",
+     "tu",
+     4.0,
+     4.1,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000008",
+     "barrio.",
+     4.1,
+     4.6,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000009",
+     "Vivo",
+     5.0,
+     5.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000010",
+     "cerca",
+     5.3,
+     5.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000011",
+     "del",
+     5.6,
+     5.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000012",
+     "rio.",
+     5.7,
+     6.1,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000013",
+     "Allí",
+     7.0,
+     7.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "wt001_014",
+     "hay",
+     7.3,
+     7.5,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "wt001_015",
+     "un",
+     7.5,
+     7.6,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "w000016",
+     "mercado.",
+     7.6,
+     8.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000017",
+     "mhm",
+     8.4,
+     8.7,
+     true,
+     "M1",
+     2,
+     null
+    ],
+    [
+     "w000018",
+     "Los",
+     9.0,
+     9.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000019",
+     "sábados",
+     9.2,
+     9.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000020",
+     "vamos",
+     9.7,
+     10.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000021",
+     "todos.",
+     10.0,
+     10.5,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ]
+   ],
+   "turns": [
+    [
+     "SPEAKER_01",
+     [
+      "w000000",
+      "w000001"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000002",
+      "w000003",
+      "w000004"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000005"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000006"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000007",
+      "w000008"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000009",
+      "w000010",
+      "w000011",
+      "w000012"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000013",
+      "wt001_014",
+      "wt001_015",
+      "w000016"
+     ],
+     true
+    ],
+    [
+     "M1",
+     [
+      "w000017"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000018",
+      "w000019",
+      "w000020",
+      "w000021"
+     ],
+     false
+    ]
+   ],
+   "speakers": {
+    "SPEAKER_00": {
+     "label": "SYNTH_0000",
+     "status": "confirmed"
+    },
+    "SPEAKER_01": {
+     "label": "ENTREVISTADORA",
+     "status": "provisional"
+    },
+    "M1": {
+     "label": "SPK_03",
+     "status": "confirmed"
+    }
+   },
+   "review": {},
+   "interview_review": null,
+   "applied": [
+    "c0001",
+    "c0002",
+    "c0003",
+    "c0004"
+   ],
+   "conflicts": [],
+   "base_matches": true
+  }
+ },
+ {
+  "name": "review_marks",
+  "corrections": {
+   "schema": "mares-transcript-corrections/v1",
+   "interview_id": "synth_0000",
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "editor": "XX",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "review",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "target": "gap@7.0",
+     "status": "checked"
+    },
+    {
+     "id": "c0002",
+     "op": "interview_review",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "status": "in_review"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    [
+     "INT",
+     "Buenos días."
+    ],
+    [
+     "SYNTH_0000",
+     "Hola, buenos días."
+    ],
+    [
+     "INT",
+     "Cuéntame"
+    ],
+    [
+     "SYNTH_0000",
+     "de"
+    ],
+    [
+     "INT",
+     "tu barrio."
+    ],
+    [
+     "SYNTH_0000",
+     "Vivo cerca del rio."
+    ],
+    [
+     "SYNTH_0000",
+     "Allí hay un mercado."
+    ],
+    [
+     "UNK",
+     "mhm"
+    ],
+    [
+     "SYNTH_0000",
+     "Los sábados vamos todos."
+    ]
+   ],
+   "words": [
+    [
+     "w000000",
+     "Buenos",
+     1.0,
+     1.3,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000001",
+     "días.",
+     1.3,
+     1.7,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000002",
+     "Hola,",
+     2.0,
+     2.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000003",
+     "buenos",
+     2.3,
+     2.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000004",
+     "días.",
+     2.6,
+     3.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000005",
+     "Cuéntame",
+     3.5,
+     3.9,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000006",
+     "de",
+     3.9,
+     4.0,
+     true,
+     "SPEAKER_00",
+     1,
+     null
+    ],
+    [
+     "w000007",
+     "tu",
+     4.0,
+     4.1,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000008",
+     "barrio.",
+     4.1,
+     4.6,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000009",
+     "Vivo",
+     5.0,
+     5.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000010",
+     "cerca",
+     5.3,
+     5.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000011",
+     "del",
+     5.6,
+     5.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000012",
+     "rio.",
+     5.7,
+     6.1,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000013",
+     "Allí",
+     7.0,
+     7.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "wt001_014",
+     "hay",
+     7.3,
+     7.5,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "wt001_015",
+     "un",
+     7.5,
+     7.6,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "w000016",
+     "mercado.",
+     7.6,
+     8.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000017",
+     "mhm",
+     8.4,
+     8.7,
+     true,
+     null,
+     0,
+     null
+    ],
+    [
+     "w000018",
+     "Los",
+     9.0,
+     9.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000019",
+     "sábados",
+     9.2,
+     9.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000020",
+     "vamos",
+     9.7,
+     10.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000021",
+     "todos.",
+     10.0,
+     10.5,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ]
+   ],
+   "turns": [
+    [
+     "SPEAKER_01",
+     [
+      "w000000",
+      "w000001"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000002",
+      "w000003",
+      "w000004"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000005"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000006"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000007",
+      "w000008"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000009",
+      "w000010",
+      "w000011",
+      "w000012"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000013",
+      "wt001_014",
+      "wt001_015",
+      "w000016"
+     ],
+     true
+    ],
+    [
+     null,
+     [
+      "w000017"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000018",
+      "w000019",
+      "w000020",
+      "w000021"
+     ],
+     false
+    ]
+   ],
+   "speakers": {
+    "SPEAKER_00": {
+     "label": "SYNTH_0000",
+     "status": "provisional"
+    },
+    "SPEAKER_01": {
+     "label": "INT",
+     "status": "provisional"
+    }
+   },
+   "review": {
+    "gap@7.0": "checked"
+   },
+   "interview_review": "in_review",
+   "applied": [
+    "c0001",
+    "c0002"
+   ],
+   "conflicts": [],
+   "base_matches": true
+  }
+ },
+ {
+  "name": "stale_prev_conflicts",
+  "corrections": {
+   "schema": "mares-transcript-corrections/v1",
+   "interview_id": "synth_0000",
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "editor": "XX",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "text",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "word": "w000012",
+     "prev": "otro",
+     "text": "río."
+    },
+    {
+     "id": "c0002",
+     "op": "set_speaker",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "words": [
+      "w999999"
+     ],
+     "prev": [
+      "SPEAKER_00"
+     ],
+     "speaker": "SPEAKER_01"
+    },
+    {
+     "id": "c0003",
+     "op": "text",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "word": "w000003",
+     "prev": "buenos",
+     "text": "Buenos"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    [
+     "INT",
+     "Buenos días."
+    ],
+    [
+     "SYNTH_0000",
+     "Hola, Buenos días."
+    ],
+    [
+     "INT",
+     "Cuéntame"
+    ],
+    [
+     "SYNTH_0000",
+     "de"
+    ],
+    [
+     "INT",
+     "tu barrio."
+    ],
+    [
+     "SYNTH_0000",
+     "Vivo cerca del rio."
+    ],
+    [
+     "SYNTH_0000",
+     "Allí hay un mercado."
+    ],
+    [
+     "UNK",
+     "mhm"
+    ],
+    [
+     "SYNTH_0000",
+     "Los sábados vamos todos."
+    ]
+   ],
+   "words": [
+    [
+     "w000000",
+     "Buenos",
+     1.0,
+     1.3,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000001",
+     "días.",
+     1.3,
+     1.7,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000002",
+     "Hola,",
+     2.0,
+     2.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000003",
+     "Buenos",
+     2.3,
+     2.6,
+     true,
+     "SPEAKER_00",
+     4,
+     null
+    ],
+    [
+     "w000004",
+     "días.",
+     2.6,
+     3.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000005",
+     "Cuéntame",
+     3.5,
+     3.9,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000006",
+     "de",
+     3.9,
+     4.0,
+     true,
+     "SPEAKER_00",
+     1,
+     null
+    ],
+    [
+     "w000007",
+     "tu",
+     4.0,
+     4.1,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000008",
+     "barrio.",
+     4.1,
+     4.6,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000009",
+     "Vivo",
+     5.0,
+     5.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000010",
+     "cerca",
+     5.3,
+     5.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000011",
+     "del",
+     5.6,
+     5.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000012",
+     "rio.",
+     5.7,
+     6.1,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000013",
+     "Allí",
+     7.0,
+     7.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "wt001_014",
+     "hay",
+     7.3,
+     7.5,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "wt001_015",
+     "un",
+     7.5,
+     7.6,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "w000016",
+     "mercado.",
+     7.6,
+     8.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000017",
+     "mhm",
+     8.4,
+     8.7,
+     true,
+     null,
+     0,
+     null
+    ],
+    [
+     "w000018",
+     "Los",
+     9.0,
+     9.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000019",
+     "sábados",
+     9.2,
+     9.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000020",
+     "vamos",
+     9.7,
+     10.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000021",
+     "todos.",
+     10.0,
+     10.5,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ]
+   ],
+   "turns": [
+    [
+     "SPEAKER_01",
+     [
+      "w000000",
+      "w000001"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000002",
+      "w000003",
+      "w000004"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000005"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000006"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000007",
+      "w000008"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000009",
+      "w000010",
+      "w000011",
+      "w000012"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000013",
+      "wt001_014",
+      "wt001_015",
+      "w000016"
+     ],
+     true
+    ],
+    [
+     null,
+     [
+      "w000017"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000018",
+      "w000019",
+      "w000020",
+      "w000021"
+     ],
+     false
+    ]
+   ],
+   "speakers": {
+    "SPEAKER_00": {
+     "label": "SYNTH_0000",
+     "status": "provisional"
+    },
+    "SPEAKER_01": {
+     "label": "INT",
+     "status": "provisional"
+    }
+   },
+   "review": {},
+   "interview_review": null,
+   "applied": [
+    "c0003"
+   ],
+   "conflicts": [
+    "c0001",
+    "c0002"
+   ],
+   "base_matches": true
+  }
+ },
+ {
+  "name": "undo_redo_sequence",
+  "corrections": {
+   "schema": "mares-transcript-corrections/v1",
+   "interview_id": "synth_0000",
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "editor": "XX",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "set_speaker",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "words": [
+      "w000006"
+     ],
+     "prev": [
+      "SPEAKER_00"
+     ],
+     "speaker": "SPEAKER_01"
+    },
+    {
+     "id": "c0002",
+     "op": "text",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "word": "w000006",
+     "prev": "de",
+     "text": "del"
+    },
+    {
+     "id": "c0003",
+     "op": "join",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "before": "w000007"
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    [
+     "INT",
+     "Buenos días."
+    ],
+    [
+     "SYNTH_0000",
+     "Hola, buenos días."
+    ],
+    [
+     "INT",
+     "Cuéntame del tu barrio."
+    ],
+    [
+     "SYNTH_0000",
+     "Vivo cerca del rio."
+    ],
+    [
+     "SYNTH_0000",
+     "Allí hay un mercado."
+    ],
+    [
+     "UNK",
+     "mhm"
+    ],
+    [
+     "SYNTH_0000",
+     "Los sábados vamos todos."
+    ]
+   ],
+   "words": [
+    [
+     "w000000",
+     "Buenos",
+     1.0,
+     1.3,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000001",
+     "días.",
+     1.3,
+     1.7,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000002",
+     "Hola,",
+     2.0,
+     2.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000003",
+     "buenos",
+     2.3,
+     2.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000004",
+     "días.",
+     2.6,
+     3.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000005",
+     "Cuéntame",
+     3.5,
+     3.9,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000006",
+     "del",
+     3.9,
+     4.0,
+     true,
+     "SPEAKER_01",
+     7,
+     null
+    ],
+    [
+     "w000007",
+     "tu",
+     4.0,
+     4.1,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000008",
+     "barrio.",
+     4.1,
+     4.6,
+     true,
+     "SPEAKER_01",
+     0,
+     null
+    ],
+    [
+     "w000009",
+     "Vivo",
+     5.0,
+     5.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000010",
+     "cerca",
+     5.3,
+     5.6,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000011",
+     "del",
+     5.6,
+     5.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000012",
+     "rio.",
+     5.7,
+     6.1,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000013",
+     "Allí",
+     7.0,
+     7.3,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "wt001_014",
+     "hay",
+     7.3,
+     7.5,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "wt001_015",
+     "un",
+     7.5,
+     7.6,
+     true,
+     "SPEAKER_00",
+     16,
+     null
+    ],
+    [
+     "w000016",
+     "mercado.",
+     7.6,
+     8.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000017",
+     "mhm",
+     8.4,
+     8.7,
+     true,
+     null,
+     0,
+     null
+    ],
+    [
+     "w000018",
+     "Los",
+     9.0,
+     9.2,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000019",
+     "sábados",
+     9.2,
+     9.7,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000020",
+     "vamos",
+     9.7,
+     10.0,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ],
+    [
+     "w000021",
+     "todos.",
+     10.0,
+     10.5,
+     true,
+     "SPEAKER_00",
+     0,
+     null
+    ]
+   ],
+   "turns": [
+    [
+     "SPEAKER_01",
+     [
+      "w000000",
+      "w000001"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000002",
+      "w000003",
+      "w000004"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_01",
+     [
+      "w000005",
+      "w000006",
+      "w000007",
+      "w000008"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000009",
+      "w000010",
+      "w000011",
+      "w000012"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000013",
+      "wt001_014",
+      "wt001_015",
+      "w000016"
+     ],
+     true
+    ],
+    [
+     null,
+     [
+      "w000017"
+     ],
+     false
+    ],
+    [
+     "SPEAKER_00",
+     [
+      "w000018",
+      "w000019",
+      "w000020",
+      "w000021"
+     ],
+     false
+    ]
+   ],
+   "speakers": {
+    "SPEAKER_00": {
+     "label": "SYNTH_0000",
+     "status": "provisional"
+    },
+    "SPEAKER_01": {
+     "label": "INT",
+     "status": "provisional"
+    }
+   },
+   "review": {},
+   "interview_review": null,
+   "applied": [
+    "c0001",
+    "c0002",
+    "c0003"
+   ],
+   "conflicts": [],
+   "base_matches": true
+  }
+ }
+]
