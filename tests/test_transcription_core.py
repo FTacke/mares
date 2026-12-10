@@ -825,7 +825,7 @@ def _ctx(tmp_path: Path, loss=None, **stages) -> SimpleNamespace:
         ({"resemble": _qa(True)}, None, "original"),
         ({"reuse": _qa(False, failures=["median lag 9 ms"])}, _loss(), "original"),
         ({"reuse": _qa(True)}, None, "original"),                       # attenuation check not done yet
-        ({"reuse": _qa(True)}, _loss(severe=True, share=0.04), "original"),
+        ({"reuse": _qa(True)}, _loss(severe=True, share=0.04), "reuse"),   # v1.2: the aggregate share is a hint, not a switch
         ({}, None, "original"),
     ],
 )

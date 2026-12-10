@@ -14,7 +14,16 @@
                                     regenerate transcript, TXT, Markdown, player data
                                     (transcript.player.json), MARES_Player.html and the review
                                     pages from existing results (no GPU)
-    loss SERIES ID [--set FINDING=JUDGEMENT ...] --by NAME
+    loss SERIES ID [--set FINDING=JUDGEMENT ...] [--all-open JUDGEMENT] [--basis TEXT] --by NAME
+    export SERIES --interview ID [--interview ID ...] --to FOLDER
+                                    minimal package for passing on: MARES_Player.html and per interview
+                                    audio_playback.mp3 + transcript.player.json (new or empty folder only;
+                                    nothing is overwritten, nothing is shared)
+    curate SERIES ID status|validate FILE|import FILE --by NAME|apply
+                                    human corrections (transcript.corrections.json, e.g. from the
+                                    player's editor): show binding and conflicts, check a file, take
+                                    it into the interview folder (the previous one is set aside),
+                                    regenerate the curated transcript and all exports (no GPU)
                                     list the speech-attenuation findings of the RE-USE version or
                                     record a listener's judgement
 
@@ -27,6 +36,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 from typing import Sequence
 
 from mares.core.roots import Roots
@@ -67,6 +77,11 @@ def _speakers(ctx: pipeline.Context, iid: str, assignments: list[str], confirm: 
         entry = doc["speakers"][sid]
         entry.pop("merged_into", None)
         entry.update({"merge": "hand_separate", "status": "provisional", "basis": "kept separate by hand"})
+    # Labels and confirmations of persons are curation decisions (ADR-0037): they go into
+    # transcript.corrections.json, like the editor's, so that one record holds every human label.
+    # Merges, separations and the expected number of speakers shape the automatic reconstruction
+    # and stay in speakers.json; so does the label of a minor cluster (not a person of its own).
+    ops = []
     for item in assignments:
         sid, _, label = item.partition("=")
         if sid not in doc["speakers"]:
@@ -75,12 +90,21 @@ def _speakers(ctx: pipeline.Context, iid: str, assignments: list[str], confirm: 
         if label not in allowed and not (label.startswith("SPK_") and label[4:].isdigit()):
             print(f"label {label!r} not allowed; use INT, {interviewee}, SPK_03.., or UNK")
             return 1
-        doc["speakers"][sid].update({"label": label, "status": "provisional", "basis": "set by hand"})
+        if doc["speakers"][sid].get("role", "main") == "main":
+            ops.append({"op": "speaker_label", "speaker": sid, "label": label})
+        else:
+            doc["speakers"][sid].update({"label": label, "status": "provisional", "basis": "set by hand"})
     if confirm:
-        for entry in doc["speakers"].values():
-            entry["status"] = "confirmed"
+        ops += [{"op": "speaker_confirm", "speaker": sid} for sid, e in sorted(doc["speakers"].items()) if e.get("role", "main") == "main"]
+    if ops and not by:
+        print("--set/--confirm of a person's label need --by (they are recorded as curation decisions)")
+        return 1
     if changed:
         write_json_atomic(path, doc)
+    if ops:
+        state = pipeline.append_operations(ctx, iid, ops, by)
+        print(f"{len(ops)} label decision(s) recorded in transcript.corrections.json ({state['applied']} applied, "
+              f"{len(state['conflicts'])} conflict(s))")
     shown = doc.get("expected_speakers")
     print(f"expected speakers: {shown if shown else 'unknown'}" + (f" ({doc.get('expected_speakers_basis')})" if doc.get("expected_speakers_basis") else ""))
     for sid, entry in sorted(doc["speakers"].items()):
@@ -115,6 +139,16 @@ def main(argv: Sequence[str] | None = None, *, roots: Roots | None = None) -> in
                        help="treat a (minor) cluster as the same person as a main cluster")
     p_spk.add_argument("--separate", action="append", default=[], metavar="SPEAKER_NN", help="undo a merge; keep the cluster apart")
     p_spk.add_argument("--by", help="who decides (initials or role)")
+    p_exp = sub.add_parser("export")
+    p_exp.add_argument("series")
+    p_exp.add_argument("--interview", action="append", required=True)
+    p_exp.add_argument("--to", required=True, help="new or empty folder")
+    p_cur = sub.add_parser("curate")
+    p_cur.add_argument("series")
+    p_cur.add_argument("interview")
+    p_cur.add_argument("action", choices=["status", "validate", "import", "apply"])
+    p_cur.add_argument("file", nargs="?", help="corrections file (validate, import)")
+    p_cur.add_argument("--by")
     p_sel = sub.add_parser("select")
     p_sel.add_argument("series")
     p_sel.add_argument("interview")
@@ -125,6 +159,8 @@ def main(argv: Sequence[str] | None = None, *, roots: Roots | None = None) -> in
     p_loss.add_argument("series")
     p_loss.add_argument("interview")
     p_loss.add_argument("--set", action="append", default=[], metavar="FINDING=JUDGEMENT", help=", ".join(pipeline.JUDGEMENTS))
+    p_loss.add_argument("--all-open", metavar="JUDGEMENT", help="give every finding without a judgement this one (not content_lost)")
+    p_loss.add_argument("--basis", help="short reason recorded with the judgements")
     p_loss.add_argument("--by")
     p_render = sub.add_parser("render")
     p_render.add_argument("series")
@@ -155,15 +191,45 @@ def main(argv: Sequence[str] | None = None, *, roots: Roots | None = None) -> in
         print("run 'run' (if the ASR basis changed and its result is missing) or 'render' to regenerate")
         return 0
     if ns.command == "loss":
-        if ns.set and not ns.by:
-            print("--set needs --by")
+        if (ns.set or ns.all_open) and not ns.by:
+            print("--set/--all-open need --by")
             return 1
-        review = pipeline.set_loss_judgements(ctx, ns.interview, ns.set, ns.by) if ns.set else json.loads(
+        review = pipeline.set_loss_judgements(ctx, ns.interview, ns.set, ns.by, all_open=ns.all_open, basis=ns.basis) \
+            if (ns.set or ns.all_open) else json.loads(
             pipeline.loss_review_path(ctx, ns.interview).read_text(encoding="utf-8"))
         for f in review["findings"]:
             print(f"{f['id']:<16} {f['start']:>9.2f}-{f['end']:<9.2f} {f['cluster']:<11} {f['attenuation_db']:>5.1f} dB  "
                   f"words {f['words']}, missing {f['missing_in_candidate_asr']}  {f.get('judgement') or 'open'}")
         return 0
+    if ns.command == "export":
+        result = pipeline.export_package(ctx, ns.interview, Path(ns.to))
+        print(json.dumps(result, indent=1))
+        return 0
+    if ns.command == "curate":
+        from . import curation
+
+        if ns.action == "validate":
+            if not ns.file:
+                print("validate needs a corrections file")
+                return 1
+            doc = json.loads(open(ns.file, encoding="utf-8").read())
+            curation.validate(doc)
+            print(f"valid: {len(doc['operations'])} operation(s) for {doc['interview_id']}")
+            return 0
+        if ns.action == "import":
+            if not ns.file or not ns.by:
+                print("import needs a corrections file and --by")
+                return 1
+            state = pipeline.import_corrections(ctx, ns.interview, Path(ns.file), ns.by)
+        elif ns.action == "apply":
+            pipeline.transcript_stage(ctx, ns.interview)
+            pipeline.render_stage(ctx, ns.interview)
+            reports.series_pages(ctx)
+            state = pipeline.curation_status(ctx, ns.interview)
+        else:
+            state = pipeline.curation_status(ctx, ns.interview)
+        print(json.dumps(state, ensure_ascii=False, indent=1))
+        return 1 if state.get("conflicts") else 0
     if ns.command == "render":
         for interview in ctx.interviews(ns.interview):
             pipeline.transcript_stage(ctx, interview.id)

@@ -15,7 +15,8 @@ gemeinsamen Datenbestand.
 > Import eines CSV-Pakets, Validierung, Beziehungen aus bestätigten Gruppen, beschreibende Auswertung,
 > neunzehn Grafiken in drei Gruppen – `core`, `supplementary`, `diagnostic` – (darunter kraftbasierte Netzwerkdarstellungen ohne und mit Ego, geografische Zonen und Beziehungsnetze, drei analytische Perspektiven P1–P3) in einem einheitlichen, reduzierten Designsystem und eine Kommandozeile, getestet mit synthetischen Daten. **Nicht vorhanden** sind
 > Intake, Erhaltung, Backup-Läufe, der Import der Excel-Sheets und Register. Seit 2026-12-03 gibt es zusätzlich
-> `mares.transcription` für narrative Interviews ([`narratives.md`](docs/architecture/narratives.md)), vorerst mit einer
+> `mares.transcription` für narrative Interviews ([`narratives.md`](docs/architecture/narratives.md); seit v1.2 mit
+> ASR-Vollständigkeitsprüfung, gezielter Neudekodierung und einem Editormodus im Offline-Player), vorerst mit einer
 > Übergangsablage in `INTAKE`. Eine erste
 > Datenlieferung (Pilotfall `001-2`) liegt im lokalen Eingang `INTAKE`, ist aber weder nach dem
 > Intake-Vertrag geprüft noch erhalten oder gesichert; der Primärspeicher, das Backup und der
@@ -66,7 +67,8 @@ src/mares/
   intake/          (geplant) Eingang und Prüfung
   preservation/    (geplant) Erhaltung und Backup
   networks/        Netzwerkpaket-Import, Prüfung, Beziehungen, Auswertung, Grafiken, Kommandozeile
-  transcription/   narrative Interviews: Studio-Hörfassungen, Transkripte, Speaker Continuity, universeller Player
+  transcription/   narrative Interviews: Studio-Hörfassungen, Transkripte, ASR-Vollständigkeit, Speaker Continuity,
+                   universeller Player mit Editor, Korrekturschicht
   exports/         (geplant) versionierte Datensätze
 tests/             Tests des Fundaments; brauchen keinen Root, kein Netz, keine Daten
 config/            Deklaration der Storage-Roots (Namen, keine Pfade)

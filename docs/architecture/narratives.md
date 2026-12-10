@@ -1,11 +1,15 @@
 # Narrative Interviews – Audio, Transkription, Player (`mares.transcription`)
 
-**Status: implementiert (v1.1, 2026-12-03).** Entscheidungen und Begründungen:
+**Status: implementiert (v1.2, 2026-12-10).** Entscheidungen und Begründungen:
 [ADR-0032](../decisions/ADR-0032_2026-12-03_marc3a-freigabe-personenbezogene-daten.md) (MaRC3a),
 [ADR-0033](../decisions/ADR-0033_2026-12-03_narrative-interviews-transkription-v1.md) (Modul),
 [ADR-0034](../decisions/ADR-0034_2026-12-03_narrative-interviews-v1-1-reuse-speaker-continuity-player.md)
 (RE-USE als Hörfassung, Speaker Continuity, universeller Player),
-[ADR-0035](../decisions/ADR-0035_2026-12-10_gezielte-audioreparatur-aus-gemastertem-original.md) (gezielte Reparatur).
+[ADR-0035](../decisions/ADR-0035_2026-12-10_gezielte-audioreparatur-aus-gemastertem-original.md) (gezielte Reparatur, Nachtrag v1.2),
+[ADR-0036](../decisions/ADR-0036_2026-12-10_asr-vollstaendigkeit-reparatur-konsolidierung.md) (ASR-Vollständigkeit,
+Neudekodierung, konsolidierte ASR),
+[ADR-0037](../decisions/ADR-0037_2026-12-10_manuelle-kuratierung-korrekturschicht-player-editor.md) (Korrekturschicht,
+Editor).
 Code: [`src/mares/transcription/`](../../src/mares/transcription/). Bedienung: §9.
 
 Das Modul macht aus Interviewaufnahmen in einem Intake-Ordner Studio-Hörfassungen, automatische Gesprächstranskripte mit
@@ -52,11 +56,17 @@ Ist `PRIMARY` konfiguriert, verweigert das Modul die Arbeit, bis der reguläre W
 | 5 | Zeitprüfung | lokal | Original vs. Rohausgabe und Studiofassung → `qa/timing_<Variante>.json` |
 | 6 | ASR | MaRC3a | `mono_16k` → `asr/original.json`; RE-USE-Studiofassung (nur nach bestandener Zeitprüfung) → `asr/reuse.json` |
 | 7 | Diarisierung | MaRC3a | `mono_16k` des Originals → `diarization/dz2v2.json`, `evidence.npz` |
-| 8 | ASR-Vergleich, Sprachabsenkung | lokal | `qa/asr.json`; RE-USE gegen gemastertes Original → `qa/loss_reuse.json`, Befunde in `qa/loss_review.json` (§5) |
-| 9 | Transkript | lokal | ASR + Diarisierung + WSA1 + Speaker Continuity + `speakers.json` → `transcript.json` (§6) |
+| 7a | VAD | MaRC3a | `mono_16k` → `vad/silero.json` (Silero VAD aus faster-whisper, §5a) |
+| 8 | ASR-Vergleich | lokal | `qa/asr.json` (diagnostisch) |
+| 8a | Vollständigkeit | lokal | Basis-ASR, zweite ASR, Diarisierung, VAD, Pegel → Befunde und Plan `asr/repair_plan.json` (§5a) |
+| 8b | ASR-Reparatur | MaRC3a | Ausschnitte von `mono_16k` laut Plan → `asr/repair_turbo.json`; nur wenn der Plan Ausschnitte hat |
+| 8c | Konsolidierung | lokal | → `asr/consolidated.json`, Nachprüfung `qa/asr_completeness.json` (§5a) |
+| 8d | Sprachabsenkung | lokal | RE-USE gegen gemastertes Original, Belege aus der konsolidierten ASR → `qa/loss_reuse.json`, Befunde in `qa/loss_review.json` (§5) |
+| 9 | Transkript | lokal | konsolidierte ASR + Diarisierung + WSA1 + Speaker Continuity + `speakers.json` → `transcript.json` (§6) |
 | 10 | Hörfassung | lokal | gewählte Studiofassung, ggf. mit Reparaturen aus `repairs.json` (§5) → `audio_studio.flac`, `audio_playback.mp3` |
-| 11 | Export | lokal | `transcript.json` → `transcript.txt`, `transcript.md`, `transcript.player.json` (§8); `player.html` nur mit `render --legacy-player` |
-| 12 | Serienseiten | lokal | `signal_loss_review.html`, `speaker_structure_review.html`, `review/speakers.html`, `processing_report.md`, `MARES_Player.html` |
+| 11 | Kuratierung, Export | lokal | `transcript.json` + `transcript.corrections.json` (falls vorhanden) → `transcript.curated.json`, `transcript.txt`, `transcript.md`, `transcript.player.json` (§7, §8); `player.html` nur mit `render --legacy-player` |
+| 12 | Serienseiten | lokal | `asr_completeness_review.html`, `signal_loss_review.html`, `speaker_structure_review.html`, `review/speakers.html`, `processing_report.md`, `MARES_Player.html` |
+| – | Weitergabepaket | lokal, auf Anforderung | `export` → Player + je Interview `audio_playback.mp3`, `transcript.player.json` (§8) |
 
 **Zeitbasis.** Die dekodierte PCM des Originals, wie FFmpeg sie ausgibt: Sample 0 ist das erste dekodierte Sample;
 Encoder-Delay und Priming entfernt FFmpeg nach den Angaben des Containers. Jede Arbeitsfassung, Modelleingabe und
@@ -81,6 +91,8 @@ ein unterbrochener Lauf holt sie beim nächsten Aufruf ab.
 | Enhancement (regulär) | NVIDIA NemotronLabs RE-USE-laughter @ `1b1521dd` (OpenMDW-1.1) | offizielle Chunk-Inferenz: 5-s-Hann-Fenster, Hop 50 %, letzter Abschnitt rechtsbündig, kein BWE |
 | Mastering | FFmpeg, Profil `mares-studio-v1` | Hochpass 70 Hz, EQ −2 dB @ 250 Hz / +1,5 dB @ 3,5 kHz, De-Esser, `dynaudnorm` (Sprecherausgleich, Schwelle ≈ −40 dBFS), Kompressor 2:1, Loudnorm zweistufig auf −19 LUFS (FFmpeg wechselt in den dynamischen Modus, wenn die Lautheitsspanne der Quelle über 7 LU liegt; der Modus steht im Manifest, die Zeitprüfung gilt auch dann), statische Korrektur auf ≤ −1 dBTP; identisch für alle Varianten |
 | ASR | faster-whisper large-v3-turbo @ `0a363e91` (MIT) | wie CORAPAN D187: CUDA, FP16, `beam_size=3`, `language=es`, `word_timestamps`, `vad_filter=False`, sonst Bibliotheksstandard |
+| ASR-Reparatur | dasselbe Modell, Konfiguration `turbo-clip/v1` | wie ASR, aber `condition_on_previous_text=False`; Ausschnitte ≤ 22 s Kern + 3 s Kontext (§5a) |
+| VAD | Silero VAD aus faster-whisper 1.1.1 (MIT) | Schwelle 0,5, Sprache ≥ 100 ms, Stille ≥ 300 ms, Polster 100 ms; nur als Beleg |
 | Diarisierung | DiariZen v2 `DIARIZEN_DZ2V2_FB060_PF020` (Gewichte CC BY-NC 4.0) | wie CORAPAN D187: VBx `Fb=0.6`, Presence Floor 20 %, keine Sprecherzahlvorgabe |
 | Wortzuordnung | WSA1 `wsa1:95f18969247f78ed` (Port aus CORAPAN) | Mittelpunkt im exklusiven Segment, Überlappung ab 30 % Abdeckung, Inseln ≤ 2 Wörter |
 | Speaker Continuity | `mares-sc1/v1` (MARES, deterministisch) | §6; Parameter `continuity.PARAMS`; kein Sprachmodell |
@@ -95,12 +107,16 @@ ein unterbrochener Lauf holt sie beim nächsten Aufruf ab.
 2. die **Sprachabsenkungsprüfung** (v2) gelaufen ist und nicht *gravierend* ausfällt;
 3. niemand einen Befund als `content_lost` beurteilt hat, der nicht gezielt repariert ist (s. u.).
 
+Der Anteil belegt fehlender Wörter (früher: ≥ 3 % = gravierend) ist seit v1.2 nur noch ein Hinweis in der Begründung,
+kein Schalter (ADR-0035, Nachtrag).
+
 Sonst spielt das gemasterte Original (Rückfallfassung, gleiches Mastering). Die Wahl steht in `selection.json`; eine
 Entscheidung einer Person (`select … --by`) wird nie automatisch überschrieben.
 
 **Gezielte Reparatur** (ADR-0035). Ist ein Inhaltsverlust bestätigt, kann eine Person genau diese Stelle in
 `repairs.json` des Interviews eintragen (`mares-audio-repairs/v1`): Befund, Intervall, Blenden, Begründung, Entscheidende.
-Die Stufe `playback` ersetzt dann nur dieses Intervall aus dem gemasterten Original:
+Die Stufe `playback` ersetzt dann nur dieses Intervall aus dem gemasterten Original. Überlappende oder weniger als 0,5 s
+auseinanderliegende Reparaturen werden zu einer Region zusammengefasst; Blenden enden am Aufnahmerand.
 
 - Lineare Blenden liegen außerhalb des Intervalls.
 - Der Pegel wird angeglichen: Median der Pegeldifferenz derselben Person ±120 s, höchstens ±3 dB.
@@ -112,12 +128,14 @@ Eine solche Reparatur hält die Studiofassung trotz des `content_lost`-Urteils. 
 ersetzt. Eine Reparatur gilt nur für die Studiofassung, für die sie eingetragen ist.
 
 **Sprachabsenkung (v2).** Je diarisiertem Sprachsegment wird RE-USE gegen das *gleich gemasterte* Original gemessen. Ein
-**Befund** ist ein Segment mit mindestens 10 dB Absenkung; belegt wird er mit den Wörtern der Original-ASR, die in der
-RE-USE-ASR fehlen. *Gravierend* ist es, wenn so belegt fehlende Wörter ≥ 3 % aller Wörter ausmachen.
+**Befund** ist ein Segment mit mindestens 10 dB Absenkung; belegt wird er mit den Wörtern der konsolidierten ASR
+(§5a), die in der RE-USE-ASR fehlen. Durch die Konsolidierung neu belegte Befunde tragen `added`.
 
 - Befunde mit Wörtern stehen in `qa/loss_review.json` und als Hörbeispiele in `signal_loss_review.html`.
 - Sie bleiben **offen**, bis eine Person sie beurteilt: `loss … --set ID=JUDGEMENT --by`. Mögliche Urteile:
-  `background`, `nonlexical`, `attenuated_but_intelligible`, `content_lost`.
+  `background`, `nonlexical`, `attenuated_but_intelligible`, `content_lost`, `unclear` (bleibt offen),
+  `reviewed_no_repair` (geprüft, keine Reparatur nötig, ohne Aussage über die Art des Signals). Viele Befunde auf
+  einmal: `loss … --all-open reviewed_no_repair --basis "<Begründung>" --by`.
 - Pegelabsenkung ist kein nachgewiesener Inhaltsverlust, und ein guter Klangeindruck ist kein Beweis für vollständigen
   Inhalt.
 
@@ -127,6 +145,28 @@ Die frühere Pegelmessung (v1, Pegelabfälle in Whisper-Wortspannen) bleibt nur 
 **ASR-Grundlage ist das Original.** Die RE-USE-ASR läuft mit derselben Konfiguration mit und dient dem Vergleich
 (`qa/asr.json`, diagnostisch, keine WER) und als Beleg für die Absenkungsprüfung. Im Piloten war sie im Einzelwort
 sicherer, verlor aber Hörersignale (ADR-0034). Hörfassung und Textgrundlage dürfen auseinanderfallen.
+
+## 5a. ASR-Vollständigkeit und konsolidierte ASR
+
+Entscheidung und Begründung: ADR-0036. Code: [`completeness.py`](../../src/mares/transcription/completeness.py),
+[`consolidate.py`](../../src/mares/transcription/consolidate.py), Parameter jeweils in `PARAMS`.
+
+- **Prüfung** (`asr-completeness/v1`): Sprache ist belegt, wenn zwei von drei Quellen sie zeigen: DiariZen, Silero-VAD,
+  Pegel ≥ 12 dB über Grundrauschen. Sie gilt als abgedeckt durch Basiswörter (≤ 1,2 s je Wort, ±0,25 s; Schleifen decken
+  nichts ab). Wörter der zweiten ASR ohne Gegenstück sind zusätzliche Belege. Befunde: `urgent` (≥ 4 s oder ≥ 8 fehlende
+  Wörter), `minor` (≥ 1,5 s oder ≥ 3), sonst `ambiguous`; dazu das Muster.
+- **Reparatur:** Stufe 0 sind die Wörter der zweiten ASR. Stufe 1 ist die Neudekodierung von Ausschnitten des Originals
+  (`turbo-clip/v1`). Dringende Befunde werden immer neu dekodiert, andere nur, wenn Stufe 0 nicht trägt.
+- **Prüfung der Kandidaten:** keine Schleife, ≤ 6 Wörter/s, ≤ 20 % gedehnte Wörter, Sprache belegt, Lücke deutlich
+  kleiner.
+- **Vorrang:** Neudekodierung vor zweiter ASR; sonst bleibt der Befund offen.
+- **Konsolidierte ASR** `asr/consolidated.json`: Basis-IDs bleiben (`w000123`). Eingefügte Wörter tragen `wr…`
+  (RE-USE), `wo…` (Original) oder `wt<Clip>_<k>` (Neudekodierung) und ihre Herkunft. Jede Entscheidung steht mit Quelle
+  und Prüfwerten dort und in `provenance.asr.repairs` des Transkripts.
+- **Nachprüfung:** `qa/asr_completeness.json` (vorher/nachher). Offene Befunde erscheinen im Bericht, in
+  `asr_completeness_review.html` (Hörstelle mit Basis, zweiter ASR, Neudekodierung, Ergebnis) und in der Prüfliste des
+  Players.
+- Kein Sprachmodell ergänzt Text. Kurze Auslassungen (< 1 s), die in beiden ASR-Läufen fehlen, bleiben unerkennbar.
 
 ## 6. Speaker Continuity (`mares-sc1`)
 
@@ -183,8 +223,30 @@ deterministisch daraus erzeugt. Felder und Regeln: Docstring von
   Methode, Parameter, Sprecherzahl, Clusterentscheidungen und Regelzählung.
 - v1-Dokumente bleiben lesbar. Die erste v1-Fassung eines Interviews liegt als Vergleichsreferenz in
   `reference/wsa1-v1/` (mit dem damaligen `player.html`).
-- `corrections` ist für spätere Korrekturen vorgesehen; ursprüngliche ASR-Wörter bleiben in `asr/*.json` erhalten.
+- Wörter aus der ASR-Reparatur tragen `origin` (`asr_reuse`, `asr_repair`, `asr_original`) und ihre stabile ID (§5a).
+  Ursprüngliche ASR-Wörter bleiben in `asr/*.json` erhalten. Die v1.1-Fassung der Piloten liegt als Referenz in
+  `reference/v1.1/`.
 - Status: `processing: automatic`, `review: unreviewed`, `speakers: provisional|confirmed`.
+
+**Kuratierung** (ADR-0037, Vertrag im Docstring von [`curation.py`](../../src/mares/transcription/curation.py)).
+Menschliche Korrekturen stehen nie im automatischen `transcript.json`, sondern in `transcript.corrections.json`
+(`mares-transcript-corrections/v1`):
+
+- Operationen mit Person, Zeit und erwartetem Vorzustand, gebunden an Interview und Basis-Digest.
+- `render` wendet sie an und schreibt `transcript.curated.json` (`processing: curated`). Alle Exporte stammen dann aus
+  der kuratierten Fassung.
+- Passt eine Operation nicht mehr zur Basis (etwa nach neuer Konsolidierung), ist sie ein Konflikt: Sie wird gemeldet und
+  nicht angewandt, `render` bricht ab. Nichts wird still verschoben oder verworfen.
+- Turns sind abgeleitet: Ein Sprecherwechsel beginnt immer einen Turn, eine gesetzte Grenze ebenso, sofern nicht
+  aufgehoben.
+- Von Hand eingefügte Wörter haben keine Wortzeit (`timed: false`, höchstens grober `span`).
+- Gesetzte Grenzen `turn` und `paragraph` ergeben beide einen neuen Abschnitt (`continues`). Die Art hält die Absicht
+  der Person fest; Exporte unterscheiden sie bisher nicht.
+- Neben einem kuratierten `transcript.player.json` schreibt `render` die automatische Fassung
+  `transcript.auto.player.json`. Auf ihr setzt der Editor die gespeicherten Korrekturen fort. Sie gehört nicht ins
+  Weitergabepaket.
+- Kuratierte Wörter tragen zusätzlich `edited` (Text geändert) und `attribution_auto` (automatische Zuordnung unter
+  einem von Hand gesetzten Sprecher).
 
 ## 8. Universeller Player und Weitergabepaket
 
@@ -206,18 +268,32 @@ Netzanfragen, kein Server). Sie liegt in `INTAKE:narratives/` und kann beliebig 
   abschaltbares Mitscrollen, Suche, Kopieren, TXT-Download; rekonstruierte Sprecherzuordnung dezent punktiert
   unterstrichen. Daten werden als nicht vertrauenswürdig behandelt (Formprüfung, nur `textContent`).
 
-**`transcript.player.json`** (`mares-player-transcript/v1`) ist die reduzierte Wiedergabefassung: Titel, Dauer, Status,
-Sprecherlabels, Turns mit Wörtern und Zeiten, Kennzeichen „rekonstruiert“, TXT. Sie enthält keine technischen
-Sprecher-IDs, Hashes, Originaldateinamen, Pfade, Modellangaben oder Wahrscheinlichkeiten. Der Player öffnet für den
-internen Gebrauch auch das kanonische `transcript.json` (v1, v2).
+**Editormodus** (ADR-0037): Sprecher von Turns und Wortbereichen ändern, Turns teilen und verbinden, Personen benennen,
+hinzufügen und bestätigen, Wörter ersetzen, löschen, ohne Zeit einfügen, teilen und zusammenführen. Dazu kommen eine
+Prüfliste (ASR-Reparaturen, offene ASR- und Audiobefunde) mit Vermerken, Interviewstatus sowie Rückgängig und
+Wiederholen. Gespeichert wird als Download von `transcript.corrections.json` und per Import wieder geladen. Wo der
+Browser es erlaubt, kann zusätzlich direkt in den Ordner geschrieben werden. Kein `localStorage`. Die Datei kommt mit
+`curate … import` in die Ablage. Die Semantik ist dieselbe wie in Python; gemeinsame synthetische Fixtures prüfen das
+(`examples/synthetic/curation/`).
+
+**`transcript.player.json`** (`mares-player-transcript/v2`) ist die reduzierte Wiedergabefassung: Titel, Dauer, Status,
+Sprecher (Schlüssel, Art, Name, bestätigt), Turns mit Wörtern `[Text, Start, Ende, Kennzeichen, ID]`, Basis-Digest,
+Prüfliste, TXT. Kennzeichen sind Bits: 1 rekonstruiert, 2 Sprecher von Hand, 4 Text geändert, 8 von Hand eingefügt,
+16 aus ASR-Reparatur. Sie enthält keine Hashes außer dem Basis-Digest, keine Originaldateinamen, Pfade, Modellangaben oder
+Wahrscheinlichkeiten. v1-Dateien bleiben lesbar. Der Player öffnet für den internen Gebrauch auch das kanonische
+`transcript.json` (v1, v2).
 
 Minimales Weitergabepaket je Interview: `audio_playback.mp3` + `transcript.player.json` (TXT/Markdown optional); der
-Player wird einmal verteilt. **Auch das reduzierte Paket enthält personenbezogene Forschungsdaten** – die Reduktion der
+Player wird einmal verteilt. `export <Serie> --interview <ID> … --to <leerer Ordner>` stellt genau dieses Paket
+zusammen (Player + je Interview die beiden Dateien) und prüft vorher, dass alle Stufen aktuell sind. **Auch das reduzierte Paket enthält personenbezogene Forschungsdaten** – die Reduktion der
 Metadaten ist keine Anonymisierung. Die Weitergabe ist eine Entscheidung der Projektleitung und geschieht nicht
 automatisch.
 
 **Browser** (geprüft 2026-12-03, Windows, `file://`): Edge 158, Chrome 158, Firefox 159 – Ordnerauswahl, Serie,
-Einzelpaar, Wiedergabe und Export bestehen jeweils dieselben 38 automatischen Browsertests. Nicht geprüft: Safari,
+Einzelpaar, Wiedergabe und Export bestehen jeweils dieselben 38 automatischen Browsertests. Der Editormodus (v1.2) ist
+mit synthetischen Daten in Edge 158 und Firefox 159 geprüft: Gleichheit mit Python an allen gemeinsamen Fixtures,
+Rundlauf Download → Import, Warnungen bei ungesicherten Änderungen, keine Netzanfragen, Bearbeitungszeit bei 7000
+Wörtern meist unter 15 ms. Nicht geprüft: Safari,
 mobile Browser, der native Ordnerdialog selbst (Playwright umgeht ihn). Ein sehr großer Serienordner (mit allen
 FLAC-Arbeitsdateien) kann im Auswahldialog des Browsers langsam sein; einen einzelnen Interviewordner zu wählen ist
 schnell. Kein Drag-and-drop.
@@ -238,6 +314,12 @@ python -m mares.transcription speakers <Serie> <ID> --set SPEAKER_00=INT --set S
 python -m mares.transcription speakers <Serie> <ID> --merge SPEAKER_03=SPEAKER_00   # Cluster derselben Person (--separate hebt auf)
 python -m mares.transcription loss <Serie> <ID>      # Absenkungsbefunde von RE-USE anzeigen
 python -m mares.transcription loss <Serie> <ID> --set reuse@123.45=background --by <Kürzel>
+python -m mares.transcription loss <Serie> <ID> --all-open reviewed_no_repair --basis "Hörprüfung" --by <Kürzel>
+python -m mares.transcription curate <Serie> <ID> status          # Korrekturen: Stand, Konflikte
+python -m mares.transcription curate <Serie> <ID> validate <Datei>   # Editor-Download prüfen
+python -m mares.transcription curate <Serie> <ID> import <Datei> --by <Kürzel>   # übernehmen (vorige → superseded/)
+python -m mares.transcription curate <Serie> <ID> apply           # kuratierte Fassung und Exporte neu
+python -m mares.transcription export <Serie> --interview <ID> --to <leerer Ordner>   # Weitergabepaket
 python -m mares.transcription select <Serie> <ID> --studio original --by <Kürzel>   # Hörfassung von Hand festlegen
 python -m mares.transcription render <Serie>         # Transkript, Exporte, Player-Daten, Seiten neu, ohne GPU
 python -m mares.transcription render <Serie> --legacy-player   # zusätzlich alter player.html je Interview
@@ -253,10 +335,21 @@ python -m mares.transcription run <Serie> --redo master   # eine Stufengruppe ge
 `signal_loss_review.html` prüfen → Sprecherrollen bestätigen (`--confirm`), Absenkungsbefunde beurteilen (`loss --set`) →
 `render`. Danach `MARES_Player.html` öffnen und den Interviewordner wählen.
 
+**ASR-Vollständigkeit prüfen:** nach `run` den Bericht (`processing_report.md`, Zeile „ASR completeness“) und
+`asr_completeness_review.html` ansehen. Offene Befunde anhören und, wo nötig, im Editor ergänzen.
+
+**Korrigieren:** `MARES_Player.html` öffnen → Interviewordner wählen → „Modo edición“ → Änderungen → „Descargar
+correcciones“ (Download) →
+`curate … validate <Datei>` → `curate … import <Datei> --by <Kürzel>` → `render`. Meldet `render` Konflikte, zeigt
+`curate … status` die betroffenen Operationen; eine Person entscheidet im Editor (Operation verwerfen oder neu setzen).
+
 ## 10. Grenzen
 
 - Automatische Transkripte und Sprecherrollen sind nicht menschlich geprüft. ASR-Vergleiche sind diagnostisch, keine WER.
-- Kein Editor; Korrekturen sind im Datenmodell vorgesehen, aber noch nicht als Werkzeug vorhanden.
+- Der Editor ist an synthetischen Daten automatisch getestet (Edge, Firefox). An den echten Interviews liegen noch keine
+  menschlichen Korrekturen vor. Paralleles Bearbeiten durch mehrere Personen wird nicht zusammengeführt.
+- ASR-Vollständigkeit: Die Schwellen sind an zwei Pilotinterviews und einem kontrollierten Entfernungstest geprüft, nicht
+  validiert. Kurze Auslassungen in beiden ASR-Läufen und Lücken am Aufnahmeende werden nur teilweise erkannt.
 - Keine Pseudonymisierung der Transkripttexte; Namen, die im Gespräch fallen, stehen im Transkript.
 - Löschfristen für Laufordner auf dem Cluster sind nicht festgelegt.
 - Die Speaker-Continuity-Regeln sind an zwei Pilotinterviews mit zwei Sprechenden abgeleitet; Gespräche mit drei

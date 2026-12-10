@@ -39,11 +39,11 @@ from mares.core.hashing import sha256_file
 from mares.core.ids import new_run_id
 from mares.core.roots import Roots
 
-from . import attribution, audio, continuity, export, hpc, layout, master, qa, repair, series, structure
+from . import attribution, audio, completeness, consolidate, continuity, export, hpc, layout, master, qa, repair, series, structure
 from .state import Manifest, digest, utc_now, write_json_atomic, write_text_atomic
 from .transcript import validate
 
-PIPELINE_VERSION = "mares-narratives/v1.1"
+PIPELINE_VERSION = "mares-narratives/v1.2"
 # RE-USE-laughter + mastering is the regular enhancement (human listening decision, ADR-0034).
 # Resemble Enhance is kept as a historical reference: existing results are still mastered and
 # checked, but new interviews get it only on request (``run --with-resemble``).
@@ -68,13 +68,33 @@ GPU_STAGES: dict[str, dict[str, Any]] = {
     "asr_reuse": {"hpc": "asr", "input": "enhancement/reuse_studio_16k.flac", "output": "asr/reuse.json"},
     "asr_resemble": {"hpc": "asr", "input": "enhancement/resemble_studio_16k.flac", "output": "asr/resemble.json"},
     "diarize": {"hpc": "diarize", "input": "source/mono_16k.flac", "output": "diarization/dz2v2.json", "evidence": "diarization/evidence.npz"},
+    "vad": {"hpc": "vad", "input": "source/mono_16k.flac", "output": "vad/silero.json"},
+    # targeted re-decoding of the original's 16 kHz input; the clips come from asr/repair_plan.json (ADR-0036)
+    "asr_repair": {"hpc": "asr_repair", "input": "source/mono_16k.flac", "output": "asr/repair_turbo.json"},
 }
+REPAIR_PLAN = "asr/repair_plan.json"
 
 
-def gpu_params(stage: str) -> dict[str, Any]:
+def gpu_params(stage: str, folder: Path | None = None) -> dict[str, Any]:
     spec = hpc.STAGES[GPU_STAGES[stage]["hpc"]]
-    return {"script": spec["script"], "script_digest": _script_digest(spec["script"]), "container": spec["container"],
-            "python": spec["python"], "args": spec["args"], "gpu": hpc.GPU}
+    params = {"script": spec["script"], "script_digest": _script_digest(spec["script"]), "container": spec["container"],
+              "python": spec["python"], "args": spec["args"], "gpu": hpc.GPU}
+    if stage == "asr_repair":
+        plan = repair_plan(folder) if folder is not None else None
+        params["plan"] = None if plan is None else {"config": plan["config"], "clips": [{k: c[k] for k in ("id", "start", "end")} for c in plan["clips"]]}
+    return params
+
+
+def repair_plan(folder: Path) -> dict[str, Any] | None:
+    path = folder / REPAIR_PLAN
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+
+def _repair_job(folder: Path) -> dict[str, Any]:
+    plan = repair_plan(folder) or {}
+    config = plan.get("config", {})
+    return {"config_id": config.get("config_id"), "model": config.get("model"), "decode": config.get("decode"),
+            "clips": [{k: c[k] for k in ("id", "start", "end")} for c in plan.get("clips", [])]}
 
 
 def say(message: str) -> None:
@@ -172,7 +192,11 @@ def gpu_due(ctx: Context, stage: str, interviews: list[series.Interview], force:
         inputs = _gpu_inputs(m, stage)
         if inputs is None:
             continue
-        current, why = m.check(stage, digest(gpu_params(stage)), inputs)
+        if stage == "asr_repair":
+            plan = repair_plan(ctx.folder(interview.id))
+            if plan is None or not plan["clips"] or _out(m, "completeness", REPAIR_PLAN) is None:
+                continue
+        current, why = m.check(stage, digest(gpu_params(stage, ctx.folder(interview.id))), inputs)
         if force or not current:
             say(f"{interview.id}: {stage} due ({why})")
             due.append(interview)
@@ -212,6 +236,8 @@ def submit_gpu(ctx: Context, stages: list[str], interviews: list[series.Intervie
                     "output_name": f"{interview.id}.{Path(spec['output']).name}"}
             if spec.get("evidence"):
                 item["evidence_name"] = f"{interview.id}.{Path(spec['evidence']).name}"
+            if stage == "asr_repair":
+                item["job"] = _repair_job(folder)
             items.append(item)
         bundle = hpc.build(spec["hpc"], run_id, local_root / stage, items, remote)
         job_id = hpc.submit(bundle, transport, after=(after or {}).get(stage))
@@ -219,7 +245,8 @@ def submit_gpu(ctx: Context, stages: list[str], interviews: list[series.Intervie
         pending.append({"stage": stage, "run_id": run_id, "local": str(bundle.local.relative_to(layout.workspace_dir(ctx.roots))),
                         "hpc_stage": spec["hpc"], "interviews": [i.id for i in due], "job_id": job_id,
                         "inputs": {i.id: sha256_file(ctx.folder(i.id) / spec["input"]) for i in due},
-                        "params_digest": digest(gpu_params(stage)), "submitted": utc_now()})
+                        "params_digest": digest(gpu_params(stage)),
+                        "params_digests": {i.id: digest(gpu_params(stage, ctx.folder(i.id))) for i in due}, "submitted": utc_now()})
         _save_pending(ctx, pending)
 
 
@@ -253,7 +280,7 @@ def collect_gpu(ctx: Context, *, wait: bool = True) -> list[str]:
             say(problems[-1])
             say(hpc.job_log_tail(bundle, transport, 25))
             for iid in job["interviews"]:
-                ctx.manifest(iid).record_failure(job["stage"], job["params_digest"], job["submitted"], f"Slurm {state}")
+                ctx.manifest(iid).record_failure(job["stage"], job.get("params_digests", {}).get(iid, job["params_digest"]), job["submitted"], f"Slurm {state}")
             continue
         report = hpc.fetch(bundle, transport)
         for item in items:
@@ -271,7 +298,8 @@ def collect_gpu(ctx: Context, *, wait: bool = True) -> list[str]:
                        "versions": report.get("versions"), "parameters": report.get("parameters"), "model": report.get("model"),
                        "result": {k: v for k, v in result.items() if k not in ("text",)}, "run_id": job["run_id"],
                        "wall_seconds_job": report.get("wall_seconds")}
-            m.record(job["stage"], job["params_digest"], {"input": job["inputs"][iid]}, targets, started=job["submitted"], details=details)
+            m.record(job["stage"], job.get("params_digests", {}).get(iid, job["params_digest"]), {"input": job["inputs"][iid]}, targets,
+                     started=job["submitted"], details=details)
             say(f"{iid}: {job['stage']} imported")
     _save_pending(ctx, remaining)
     return problems
@@ -432,7 +460,103 @@ def qa_asr_stage(ctx: Context, iid: str, force: bool = False) -> None:
     _local(ctx, iid, "qa_asr", {"version": "qa-asr/v1"}, {"original": a, **others}, ["qa/asr.json"], work, force)
 
 
-JUDGEMENTS = ("background", "nonlexical", "attenuated_but_intelligible", "content_lost")
+def _asr_pair(chosen: dict[str, Any]) -> tuple[str, str]:
+    """Base ASR (the selection's) and the second one used for completeness (ADR-0036)."""
+    base = chosen["asr"]
+    return base, ("reuse" if base != "reuse" else "original")
+
+
+def _completeness_inputs(ctx: Context, iid: str) -> tuple[str, str, dict[str, str]] | None:
+    m = ctx.manifest(iid)
+    base, alt = _asr_pair(selection(ctx, iid))
+    hashes = {"base": _out(m, f"asr_{base}", f"asr/{base}.json"), "diarization": _out(m, "diarize", "diarization/dz2v2.json"),
+              "vad": _out(m, "vad", "vad/silero.json"), "audio16": _out(m, "prepare", "source/mono_16k.flac")}
+    if None in hashes.values():
+        return None
+    alt_h = _out(m, f"asr_{alt}", f"asr/{alt}.json")
+    if alt_h:
+        hashes["alt"] = alt_h
+    elif alt != "original" and asr_variant_allowed(ctx, iid, alt):
+        return None  # the second ASR will come; checking without it would plan needless re-decoding
+    return base, alt, hashes
+
+
+def _completeness_material(folder: Path, base: str, alt: str, with_alt: bool, duration: float) -> dict[str, Any]:
+    return {"base_asr": structure.read_json(folder / f"asr/{base}.json"), "base_name": base,
+            "alt_asr": structure.read_json(folder / f"asr/{alt}.json") if with_alt else None, "alt_name": alt if with_alt else None,
+            "diarization": structure.read_json(folder / "diarization/dz2v2.json"), "duration": duration,
+            "level_db": qa.frame_db(qa.load_analysis(folder / "source/mono_16k.flac"), qa.ANALYSIS_RATE, completeness.PARAMS["frame"]),
+            "vad": structure.read_json(folder / "vad/silero.json")["speech"]}
+
+
+def completeness_stage(ctx: Context, iid: str, force: bool = False) -> None:
+    """Speech without words in the base ASR, the cheap candidate per finding, and the re-decode plan (ADR-0036)."""
+    found = _completeness_inputs(ctx, iid)
+    if found is None:
+        return
+    base, alt, hashes = found
+
+    def work(folder: Path) -> dict[str, Any]:
+        mat = _completeness_material(folder, base, alt, "alt" in hashes, ctx.manifest(iid).meta["duration"])
+        a = consolidate.analyse(**mat)
+        plan = consolidate.plan(a["detection"]["findings"], a["tier0"], mat["duration"])
+        plan |= {"interview_id": iid, "base": base, "alt": alt if "alt" in hashes else None,
+                 "detection": consolidate.summary(a["detection"]),
+                 "finding_list": [{k: f[k] for k in ("id", "start", "end", "class", "pattern", "uncovered_speech_seconds", "alt_unmatched_words")}
+                                  for f in a["detection"]["findings"]]}
+        write_json_atomic(folder / REPAIR_PLAN, plan)
+        return {"findings": a["detection"]["by_class"], "redecode_findings": len(plan["findings"]), "clips": len(plan["clips"]),
+                "clip_seconds": round(sum(c["end"] - c["start"] for c in plan["clips"]), 1)}
+
+    _local(ctx, iid, "completeness", {"completeness": completeness.PARAMS, "consolidation": consolidate.PARAMS, "base": base},
+           hashes, [REPAIR_PLAN], work, force)
+
+
+def consolidate_stage(ctx: Context, iid: str, force: bool = False) -> None:
+    """``asr/consolidated.json`` and ``qa/asr_completeness.json``: base ASR plus accepted repairs, checked again."""
+    found = _completeness_inputs(ctx, iid)
+    m = ctx.manifest(iid)
+    plan_h = _out(m, "completeness", REPAIR_PLAN)
+    if found is None or plan_h is None:
+        return
+    base, alt, hashes = found
+    folder = ctx.folder(iid)
+    plan = repair_plan(folder) or {}
+    inputs = {**hashes, "plan": plan_h}
+    if plan.get("clips"):
+        repair_h = _out(m, "asr_repair", "asr/repair_turbo.json")
+        current, _why = m.check("asr_repair", digest(gpu_params("asr_repair", folder)), _gpu_inputs(m, "asr_repair") or {})
+        if repair_h is None or not current:
+            return  # the re-decode of the current plan is not there yet
+        inputs["repair_turbo"] = repair_h
+
+    def work(folder: Path) -> dict[str, Any]:
+        mat = _completeness_material(folder, base, alt, "alt" in hashes, ctx.manifest(iid).meta["duration"])
+        repairs = {"repair_turbo": structure.read_json(folder / "asr/repair_turbo.json")} if "repair_turbo" in inputs else {}
+        segments, report = consolidate.run(**mat, repair_plan=plan, repairs=repairs)
+        base_doc = mat["base_asr"]
+        doc = {"schema": consolidate.SCHEMA, "interview_id": iid, "base": {"name": base, "file": f"asr/{base}.json", "sha256": hashes["base"]},
+               "sources": {**({alt: {"file": f"asr/{alt}.json", "sha256": hashes["alt"]}} if "alt" in hashes else {}),
+                           **({"repair_turbo": {"file": "asr/repair_turbo.json", "sha256": inputs["repair_turbo"],
+                                                "config": plan["config"]}} if "repair_turbo" in inputs else {})},
+               "params": {"completeness": completeness.PARAMS, "consolidation": consolidate.PARAMS},
+               "model": base_doc["model"], "decode": base_doc["decode"], "versions": base_doc["versions"], "audio": base_doc["audio"],
+               "repairs": report["decisions"], "segments": segments}
+        write_json_atomic(folder / "asr/consolidated.json", doc)
+        write_json_atomic(folder / "qa/asr_completeness.json", {"schema": "mares-asr-completeness/v1", "interview_id": iid, **report})
+        return report["totals"]
+
+    _local(ctx, iid, "consolidate", {"completeness": completeness.PARAMS, "consolidation": consolidate.PARAMS, "base": base},
+           inputs, ["asr/consolidated.json", "qa/asr_completeness.json"], work, force)
+
+
+# Listener judgements of a speech-attenuation finding (v1.2, ADR-0035 amended):
+#   content_lost                 relevant speech lost -> repair required (repairs.json; "repaired" once listed there)
+#   attenuated_but_intelligible  speech still sufficiently audible -> no repair
+#   background / nonlexical      intended removal of background noise / a non-lexical sound
+#   unclear                      needs a further listening check
+#   reviewed_no_repair           a listener found no repair necessary, without classifying the finding further
+JUDGEMENTS = ("content_lost", "attenuated_but_intelligible", "background", "nonlexical", "unclear", "reviewed_no_repair")
 
 
 def loss_review_path(ctx: Context, iid: str) -> Path:
@@ -454,14 +578,21 @@ def loss_stage(ctx: Context, iid: str, variant: str = "reuse", force: bool = Fal
     asr_variant = _out(m, f"asr_{variant}", f"asr/{variant}.json")
     if asr_variant:
         hashes["asr_variant"] = asr_variant
+    # The words that make a finding worth a listener come from the consolidated ASR when it exists:
+    # a passage the original ASR dropped would otherwise hide a loss there (ADR-0036).
+    consolidated = _out(m, "consolidate", "asr/consolidated.json")
+    if consolidated:
+        hashes["asr_consolidated"] = consolidated
+    reference_rel = "asr/consolidated.json" if consolidated else "asr/original.json"
     out = f"qa/loss_{variant}.json"
 
     def work(folder: Path) -> dict[str, Any]:
         result = qa.speech_attenuation(qa.load_analysis(folder / "enhancement/original_studio.flac"),
                                        qa.load_analysis(folder / f"enhancement/{variant}_studio.flac"),
-                                       structure.read_json(folder / "diarization/dz2v2.json"), structure.read_json(folder / "asr/original.json"),
+                                       structure.read_json(folder / "diarization/dz2v2.json"), structure.read_json(folder / reference_rel),
                                        structure.read_json(folder / f"asr/{variant}.json") if asr_variant else None)
         result["variant"] = variant
+        result["reference_words"] = reference_rel
         write_json_atomic(folder / out, result)
         path = loss_review_path(ctx, iid)
         review = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {
@@ -474,7 +605,8 @@ def loss_stage(ctx: Context, iid: str, variant: str = "reuse", force: bool = Fal
             if not f["words"]:
                 continue
             fid = f"{variant}@{f['start']:.2f}"
-            entry = known.get(fid, {"id": fid, "judgement": None, "by": None, "at": None})
+            entry = known.get(fid, {"id": fid, "judgement": None, "by": None, "at": None,
+                                    **({"added": "v1.2: words from the consolidated ASR"} if known and consolidated else {})})
             entry.update({k: f[k] for k in ("start", "end", "cluster", "overlap", "attenuation_db", "words", "missing_in_candidate_asr")})
             known[fid] = entry
         review["findings"] = sorted(known.values(), key=lambda f: f["start"])
@@ -485,17 +617,27 @@ def loss_stage(ctx: Context, iid: str, variant: str = "reuse", force: bool = Fal
     _local(ctx, iid, f"loss_{variant}", qa.ATTENUATION, hashes, [out], work, force)
 
 
-def set_loss_judgements(ctx: Context, iid: str, assignments: list[str], by: str) -> dict[str, Any]:
+def set_loss_judgements(ctx: Context, iid: str, assignments: list[str], by: str, *, all_open: str | None = None,
+                        basis: str | None = None, at: str | None = None) -> dict[str, Any]:
+    """Record judgements; ``all_open`` gives every finding still without a judgement the same one
+    (e.g. ``reviewed_no_repair`` after a listener went through all of them), each recorded on its own."""
     path = loss_review_path(ctx, iid)
     if not path.is_file():
         raise SystemExit(f"{iid}: no loss review yet (the loss stage creates it)")
     review = json.loads(path.read_text(encoding="utf-8"))
     by_id = {f["id"]: f for f in review["findings"]}
+    stamp = {"by": by, "at": at or utc_now(), **({"basis": basis} if basis else {})}
     for item in assignments:
         fid, _, judgement = item.partition("=")
         if fid not in by_id or judgement not in JUDGEMENTS:
             raise SystemExit(f"--set needs FINDING=JUDGEMENT with a known finding id and one of {JUDGEMENTS}")
-        by_id[fid].update({"judgement": judgement, "by": by, "at": utc_now()})
+        by_id[fid].update({"judgement": judgement, **stamp})
+    if all_open:
+        if all_open not in JUDGEMENTS or all_open == "content_lost":
+            raise SystemExit(f"--all-open takes one of {[j for j in JUDGEMENTS if j != 'content_lost']}")
+        for f in review["findings"]:
+            if not f.get("judgement"):
+                f.update({"judgement": all_open, **stamp})
     write_json_atomic(path, review)
     return review
 
@@ -529,10 +671,6 @@ def automatic_selection(ctx: Context, iid: str) -> dict[str, Any]:
         reasons.append("reuse: speech-attenuation check not done yet -- the mastered original plays meanwhile")
     elif review.get("confirmed_content_loss"):
         reasons.append("reuse: a listener confirmed lost speech content (qa/loss_review.json) -- the mastered original plays")
-    elif loss.details.get("severe"):
-        reasons.append(f"reuse: {loss.details['missing_word_share']:.1%} of the words lie in strongly attenuated speech and are missing "
-                       f"from its ASR (limit {qa.ATTENUATION['severe_missing_word_share']:.0%}) -- the mastered original plays until "
-                       "a listener has judged the findings")
     else:
         studio = "reuse"
         d = loss.details
@@ -541,7 +679,12 @@ def automatic_selection(ctx: Context, iid: str) -> dict[str, Any]:
                        f"{d['words_in_findings']} word(s), {d['words_missing_in_findings']} of them missing from its ASR "
                        f"({d['missing_word_share']:.1%})" + (f"; {open_findings} finding(s) not yet judged by a listener" if open_findings else "")
                        + (f"; confirmed content loss repaired from the mastered original ({', '.join(review['repaired_content_loss'])}, "
-                          "repairs.json)" if review.get("repaired_content_loss") else ""))
+                          "repairs.json)" if review.get("repaired_content_loss") else "")
+                       # v1.2: the aggregate share is a hint, not a switch -- findings are judged locally (ADR-0035 amended)
+                       + (f"; {d['missing_word_share']:.1%} of the words lie in strongly attenuated speech (above the "
+                          f"{qa.ATTENUATION['severe_missing_word_share']:.0%} hint)"
+                          + (": the open findings need a listener" if open_findings else "")
+                          if loss.details.get("severe") else ""))
     asr, asr_reason = ASR_POLICY(ctx, iid)
     return {"studio": studio, "asr": asr, "decided_by": "automatic (provisional)", "at": utc_now(), "reasons": reasons + [asr_reason]}
 
@@ -556,7 +699,9 @@ def loss_review(ctx: Context, iid: str) -> dict[str, Any]:
     repaired = {r.get("finding") for r in (repair.read(ctx.folder(iid)) or {}).get("repairs", [])}
     return {"confirmed_content_loss": any(f.get("judgement") == "content_lost" and f["id"] not in repaired for f in findings),
             "repaired_content_loss": sorted(f["id"] for f in findings if f.get("judgement") == "content_lost" and f["id"] in repaired),
-            "open_findings": sum(1 for f in findings if not f.get("judgement"))}
+            "open_findings": sum(1 for f in findings if not f.get("judgement")),
+            "unclear": sum(1 for f in findings if f.get("judgement") == "unclear"),
+            "repair_pending": sorted(f["id"] for f in findings if f.get("judgement") == "content_lost" and f["id"] not in repaired)}
 
 
 def _asr_policy(ctx: Context, iid: str) -> tuple[str, str]:
@@ -640,11 +785,34 @@ def keep_v1_reference(folder: Path) -> None:
             shutil.copyfile(folder / name, target / name)
 
 
+REFERENCE_V11 = "reference/v1.1"
+
+
+def keep_v11_reference(folder: Path) -> None:
+    """Before the first transcript from a consolidated ASR replaces one built on the raw ASR (v1.1),
+    keep that one and its exports for comparison (once)."""
+    current = folder / "transcript.json"
+    target = folder / REFERENCE_V11
+    if not current.is_file() or (target / "transcript.json").is_file():
+        return
+    doc = json.loads(current.read_text(encoding="utf-8"))
+    if doc.get("schema") != "mares-narrative-transcript/v2" or doc.get("provenance", {}).get("asr", {}).get("file") == "asr/consolidated.json":
+        return
+    target.mkdir(parents=True, exist_ok=True)
+    for name in ("transcript.json", "transcript.txt", "transcript.md", "transcript.player.json", "speakers.json"):
+        if (folder / name).is_file():
+            shutil.copyfile(folder / name, target / name)
+
+
 def transcript_stage(ctx: Context, iid: str, force: bool = False) -> None:
     m = ctx.manifest(iid)
     chosen = selection(ctx, iid)
-    asr_rel = f"asr/{chosen['asr']}.json"
-    asr_h = _out(m, f"asr_{chosen['asr']}", asr_rel)
+    # Since v1.2 the transcript is built from the consolidated ASR (base ASR plus checked repairs,
+    # ADR-0036); it waits for the consolidation rather than falling back to the raw base ASR.
+    asr_rel = "asr/consolidated.json"
+    asr_h = _out(m, "consolidate", asr_rel)
+    if asr_h is not None and structure.read_json(ctx.folder(iid) / asr_rel)["base"]["name"] != chosen["asr"]:
+        asr_h = None  # consolidated on another ASR basis; the consolidation runs again first
     diar_h = _out(m, "diarize", "diarization/dz2v2.json")
     evid_h = _out(m, "diarize", "diarization/evidence.npz")
     if None in (asr_h, diar_h):
@@ -670,11 +838,12 @@ def transcript_stage(ctx: Context, iid: str, force: bool = False) -> None:
         write_json_atomic(speakers_file, speakers_doc)
     code = hashlib.sha256(b"".join(Path(mod.__file__).read_bytes() for mod in (attribution, continuity, structure))).hexdigest()[:16]
     params = {"structure": structure.STRUCTURE_PARAMS, "wsa": attribution.Params().id(), "continuity": continuity.PARAMS,
-              "schema": "mares-narrative-transcript/v2", "asr": chosen["asr"], "code": code}
+              "schema": "mares-narrative-transcript/v2", "asr": chosen["asr"], "asr_file": "consolidated", "code": code}
     inputs = {"asr": asr_h, "diarization": diar_h, "speakers": sha256_file(speakers_file), **({"evidence": evid_h} if evid_h else {})}
 
     def work(folder: Path) -> dict[str, Any]:
         keep_v1_reference(folder)
+        keep_v11_reference(folder)
         asr_doc = structure.read_json(folder / asr_rel)
         words = structure.asr_words(asr_doc)
         rules = continuity.reconstruct(words, diarization, persons, expected, structure.asr_segment_index(asr_doc))
@@ -686,7 +855,11 @@ def transcript_stage(ctx: Context, iid: str, force: bool = False) -> None:
                        "asr_input": GPU_STAGES[f"asr_{chosen['asr']}"]["input"]},
             words=words, turns=turns, speakers=merged,
             provenance={"pipeline": PIPELINE_VERSION, "asr": {"file": asr_rel, "sha256": asr_h, "model": asr_doc["model"], "decode": asr_doc["decode"],
-                                                              "versions": asr_doc["versions"]},
+                                                              "versions": asr_doc["versions"], "base": asr_doc.get("base"),
+                                                              "sources": asr_doc.get("sources"),
+                                                              "repairs": [{k: r.get(k) for k in ("finding", "class", "start", "end", "decision", "source", "uncertainty")}
+                                                                          for r in asr_doc.get("repairs", []) if r.get("decision") != "open"],
+                                                              "open_findings": sum(1 for r in asr_doc.get("repairs", []) if r.get("decision") == "open")},
                         "diarization": {"file": "diarization/dz2v2.json", "sha256": diar_h, "profile": diarization.get("profile"),
                                         "pins": diarization.get("pins"), "evidence_sha256": evid_h},
                         "word_speaker_attribution": {"params_id": attribution.Params().id(), "origin": "CORAPAN WSA1 (port)"},
@@ -713,9 +886,12 @@ def _apply_repairs(ctx: Context, iid: str, folder: Path, rel: str, doc: dict[str
     exclusive = structure.read_json(folder / "diarization/dz2v2.json")["exclusive"]
     findings = {f["id"]: f for f in json.loads(loss_review_path(ctx, iid).read_text(encoding="utf-8"))["findings"]} \
         if loss_review_path(ctx, iid).is_file() else {}
-    repairs = sorted(doc["repairs"], key=lambda r: r["start"])
-    levels = {r["id"]: repair.level_gain_db(studio, donor, rate, exclusive, findings.get(r.get("finding"), {}).get("cluster"),
-                                             (r["start"] + r["end"]) / 2) for r in repairs}
+    repairs = repair.regions(doc["repairs"], len(studio) / rate)
+    levels = {}
+    for r in repairs:
+        clusters = {findings.get(f, {}).get("cluster") for f in r["findings"]}
+        speaker = clusters.pop() if len(clusters) == 1 else None  # joined findings of several speakers: all speakers
+        levels[r["id"]] = repair.level_gain_db(studio, donor, rate, exclusive, speaker, (r["start"] + r["end"]) / 2)
     result = repair.splice(studio, donor, rate, repairs, {k: v["gain_db"] for k, v in levels.items()})
     audio.write_flac(folder / "audio_studio.flac", result, rate)
     written = audio.decode(folder / "audio_studio.flac", rate=rate, channels=1).ravel()
@@ -724,9 +900,11 @@ def _apply_repairs(ctx: Context, iid: str, folder: Path, rel: str, doc: dict[str
     changed = repair.outside_unchanged(studio, written, rate, repairs)
     if changed:
         raise RuntimeError(f"repaired master differs from the studio version outside the repairs in {changed} samples")
+    by_id = {r["id"]: r for r in doc["repairs"]}
     return {"donor": doc["donor"], "method": repair.METHOD, "samples": len(written), "outside_changed_samples": changed,
-            "repairs": [{k: r.get(k) for k in ("id", "finding", "start", "end", "fade_in", "fade_out", "decided_by")}
-                        | {"level": levels[r["id"]]} for r in repairs]}
+            "repairs": [{k: by_id[m].get(k) for k in ("id", "finding", "start", "end", "fade_in", "fade_out", "decided_by")}
+                        for r in repairs for m in r["members"]],
+            "regions": [{k: r[k] for k in ("id", "start", "end", "fade_in", "fade_out", "members")} | {"level": levels[r["id"]]} for r in repairs]}
 
 
 def playback_stage(ctx: Context, iid: str, force: bool = False) -> None:
@@ -794,33 +972,197 @@ def write_universal_player(ctx: Context) -> Path:
     return target
 
 
+# -- human curation (ADR-0037) -------------------------------------------------------------------
+
+def _auto_model(ctx: Context, iid: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    from . import curation
+
+    path = ctx.folder(iid) / "transcript.json"
+    if not path.is_file():
+        raise SystemExit(f"{iid}: no transcript yet")
+    auto = structure.read_json(path)
+    return auto, curation.model_from_transcript(auto)
+
+
+def curation_status(ctx: Context, iid: str) -> dict[str, Any]:
+    """State of the corrections of one interview: binding, applicable and conflicting operations, reviews."""
+    from . import curation
+
+    path = ctx.folder(iid) / curation.FILE
+    if not path.is_file():
+        return {"interview": iid, "corrections": None}
+    auto, model = _auto_model(ctx, iid)
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    curation.validate(doc)
+    curated, result = curation.apply(model, doc)
+    return {"interview": iid, "corrections": curation.FILE, "operations": len(doc["operations"]), "base_matches": result["base_matches"],
+            "applied": len(result["applied"]), "conflicts": result["conflicts"], "reviews": curated["review"],
+            "interview_review": curated["interview_review"]}
+
+
+def import_corrections(ctx: Context, iid: str, source: Path, by: str) -> dict[str, Any]:
+    """Take a corrections file (e.g. downloaded from the player) into the interview folder.
+
+    It is validated and must name this interview. A corrections file already there is set aside
+    (``superseded/``), never overwritten. Conflicts are reported; the curated exports are made
+    only when none remain (``render``).
+    """
+    from . import curation
+
+    doc = json.loads(Path(source).read_text(encoding="utf-8"))
+    curation.validate(doc)
+    if doc["interview_id"] != iid:
+        raise SystemExit(f"the corrections belong to {doc['interview_id']!r}, not to {iid!r}")
+    folder = ctx.folder(iid)
+    if (folder / curation.FILE).is_file():
+        ctx.manifest(iid).set_aside([curation.FILE])
+    doc.setdefault("imported", []).append({"by": by, "at": utc_now()})
+    write_json_atomic(folder / curation.FILE, doc)
+    return curation_status(ctx, iid)
+
+
+def append_operations(ctx: Context, iid: str, ops: list[dict[str, Any]], by: str) -> dict[str, Any]:
+    """Add operations to the interview's corrections (created on the current automatic transcript)."""
+    from . import curation
+
+    folder = ctx.folder(iid)
+    path = folder / curation.FILE
+    _auto, model = _auto_model(ctx, iid)
+    doc = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {
+        "schema": curation.SCHEMA, "interview_id": iid, "base": {"digest": curation.digest(model)}, "editor": by, "operations": []}
+    taken = {op["id"] for op in doc["operations"]}
+    n = len(doc["operations"])
+    for op in ops:
+        n += 1
+        while f"c{n:04d}" in taken:
+            n += 1
+        doc["operations"].append({"id": f"c{n:04d}", "by": by, "at": utc_now(), **op})
+    curation.validate(doc)
+    write_json_atomic(path, doc)
+    return curation_status(ctx, iid)
+
+
+def review_items(ctx: Context, iid: str, doc: dict[str, Any]) -> list[dict[str, Any]]:
+    """Places to check, for the editor's review list: kinds and times only, no text."""
+    folder = ctx.folder(iid)
+    items: list[dict[str, Any]] = []
+    for r in doc.get("provenance", {}).get("asr", {}).get("repairs") or []:
+        if r.get("start") is not None:
+            items.append({"id": f"asr:{r['finding']}", "kind": "asr_repaired", "s": r["start"], "e": r["end"]})
+    completeness_report = folder / "qa/asr_completeness.json"
+    if completeness_report.is_file():
+        for f in json.loads(completeness_report.read_text(encoding="utf-8")).get("remaining", []):
+            if f["class"] in ("urgent", "minor"):
+                items.append({"id": f"asr:{f['id']}", "kind": "asr_open", "s": f["start"], "e": f["end"]})
+    for r in (repair.read(folder) or {}).get("repairs", []):
+        items.append({"id": f"audio:{r['id']}", "kind": "audio_repair", "s": r["start"], "e": r["end"]})
+    path = loss_review_path(ctx, iid)
+    if path.is_file():
+        for f in json.loads(path.read_text(encoding="utf-8"))["findings"]:
+            if not f.get("judgement") or f.get("judgement") == "unclear":
+                items.append({"id": f"audio:{f['id']}", "kind": "audio_open", "s": f["start"], "e": f["end"]})
+    return sorted(items, key=lambda x: (x["s"], x["id"]))
+
+
 def render_stage(ctx: Context, iid: str, force: bool = False, legacy_player: bool = False) -> None:
-    from . import player
+    from . import curation, player
 
     m = ctx.manifest(iid)
     t_h = _out(m, "transcript", "transcript.json")
     if t_h is None:
         return
+    folder = ctx.folder(iid)
+    corrections_path = folder / curation.FILE
     template = hashlib.sha256(player.load_template().encode("utf-8")).hexdigest()[:16] if legacy_player else None
-    code = hashlib.sha256((Path(export.__file__).read_bytes() + Path(player.__file__).read_bytes())).hexdigest()[:16]
+    code = hashlib.sha256(b"".join(Path(mod.__file__).read_bytes() for mod in (export, player, curation))).hexdigest()[:16]
     outputs = ["transcript.txt", "transcript.md", "transcript.player.json"] + (["player.html"] if legacy_player else [])
+    inputs = {"transcript": t_h}
+    if corrections_path.is_file():
+        inputs["corrections"] = sha256_file(corrections_path)
+        outputs += [curation.CURATED, curation.AUTO_PLAYER]
+    review_sources = [p for p in (folder / "qa/asr_completeness.json", folder / repair.FILE, loss_review_path(ctx, iid)) if p.is_file()]
+    inputs["review"] = hashlib.sha256(b"".join(p.read_bytes() for p in review_sources)).hexdigest()[:16]
 
     def work(folder: Path) -> dict[str, Any]:
-        doc = structure.read_json(folder / "transcript.json")
+        auto = structure.read_json(folder / "transcript.json")
+        base = curation.digest(curation.model_from_transcript(auto))
+        doc, curated = auto, None
+        if corrections_path.is_file():
+            corrections = json.loads(corrections_path.read_text(encoding="utf-8"))
+            if corrections.get("interview_id") != iid:
+                raise RuntimeError(f"{curation.FILE} belongs to another interview")
+            model, result = curation.apply(curation.model_from_transcript(auto), corrections)
+            if result["conflicts"]:
+                # never silently: the person resolves them (curate status / editor); nothing is exported half-applied
+                raise RuntimeError(f"{len(result['conflicts'])} correction(s) do not fit the current transcript "
+                                   f"(base {'unchanged' if result['base_matches'] else 'changed'}); see 'curate status'")
+            doc = curation.to_transcript(auto, model, corrections, result, inputs["corrections"])
+            validate(doc)
+            write_json_atomic(folder / curation.CURATED, doc)
+            curated = {"applied": len(result["applied"]), "base_matches": result["base_matches"]}
+        else:  # corrections withdrawn: the old curated files are kept aside, not deleted
+            aside = [n for n in (curation.CURATED, curation.AUTO_PLAYER) if (folder / n).is_file()]
+            if aside:
+                ctx.manifest(iid).set_aside(aside)
         txt, md = export.to_txt(doc), export.to_markdown(doc)
         problems = export.consistency(doc, txt, md)
         if problems:
             raise RuntimeError("TXT/Markdown inconsistent: " + "; ".join(problems[:5]))
         write_text_atomic(folder / "transcript.txt", txt)
         write_text_atomic(folder / "transcript.md", md)
-        player.write_player_json(folder / "transcript.player.json", doc, txt)
+        player.write_player_json(folder / "transcript.player.json", doc, txt, base=base, review=review_items(ctx, iid, doc))
+        if curated is not None:  # the editor continues on the automatic base, not on the curated view (ADR-0037)
+            player.write_player_json(folder / curation.AUTO_PLAYER, auto, export.to_txt(auto), base=base,
+                                     review=review_items(ctx, iid, auto))
         if legacy_player:
             player.write_player(folder / "player.html", doc, txt)
         elif (folder / "player.html").is_file():  # an embedded player of an older transcript: kept, not deleted
             ctx.manifest(iid).set_aside(["player.html"])
-        return {"turns": len(doc["turns"]), "txt_bytes": len(txt.encode("utf-8")), "legacy_player": legacy_player}
+        return {"turns": len(doc["turns"]), "txt_bytes": len(txt.encode("utf-8")), "legacy_player": legacy_player, "curation": curated}
 
-    _local(ctx, iid, "render", {"template": template, "code": code, "outputs": outputs}, {"transcript": t_h}, outputs, work, force)
+    _local(ctx, iid, "render", {"template": template, "code": code, "outputs": outputs}, inputs, outputs, work, force)
+
+
+# -- minimal package for passing on --------------------------------------------------------------
+
+PACKAGE_FILES = ("audio_playback.mp3", "transcript.player.json")
+
+
+def export_package(ctx: Context, interview_ids: list[str], target: Path) -> dict[str, Any]:
+    """Copy the current listening version and player data of the named interviews plus the universal
+    player into ``target`` -- nothing else (no raw data, reports or provenance).
+
+    ``target`` must not exist yet or be empty; an existing file is never overwritten. Every copy is
+    verified by its hash. The playback and render stages must be current, so the package holds the
+    consistent current versions (curated transcript where corrections exist).
+    """
+    if not interview_ids:
+        raise SystemExit("name the interviews to export (--interview ID ...)")
+    target = Path(target)
+    if target.exists() and any(target.iterdir()):
+        raise SystemExit(f"{target} is not empty; choose a new or empty folder (nothing is overwritten)")
+    plan = []
+    for iid in interview_ids:
+        m = ctx.manifest(iid)
+        for stage, rel in (("playback", "audio_playback.mp3"), ("render", "transcript.player.json")):
+            h = _out(m, stage, rel)
+            if h is None or sha256_file(ctx.folder(iid) / rel) != h:
+                raise SystemExit(f"{iid}: {rel} is not current (run 'render' first)")
+            plan.append((ctx.folder(iid) / rel, Path(iid) / rel, h))
+    player_path = write_universal_player(ctx)
+    plan.append((player_path, Path(UNIVERSAL_PLAYER), sha256_file(player_path)))
+    target.mkdir(parents=True, exist_ok=True)
+    written = []
+    for src, rel, h in plan:
+        dst = target / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if dst.exists():
+            raise SystemExit(f"{dst} exists; nothing is overwritten")
+        shutil.copyfile(src, dst)
+        if sha256_file(dst) != h:
+            raise RuntimeError(f"copy of {rel.as_posix()} does not match its source")
+        written.append({"file": rel.as_posix(), "sha256": h})
+    return {"target": str(target), "files": written}
 
 
 # -- driver --------------------------------------------------------------------------------------
@@ -834,6 +1176,8 @@ def local_pass(ctx: Context, iid: str, force: set[str] = frozenset()) -> None:
         qa_stage(ctx, iid, variant, "qa" in force)
     qa_original_master(ctx, iid, "qa" in force)
     qa_asr_stage(ctx, iid, "qa" in force)
+    completeness_stage(ctx, iid, "completeness" in force)
+    consolidate_stage(ctx, iid, "completeness" in force)
     loss_stage(ctx, iid, "reuse", "qa" in force)
     transcript_stage(ctx, iid, "transcript" in force)
     playback_stage(ctx, iid, "playback" in force)
@@ -853,7 +1197,7 @@ def run(name: str, *, only: list[str] | None = None, roots: Roots | None = None,
     for interview in interviews:
         prepare(ctx, interview, "prepare" in force)
     problems = collect_gpu(ctx, wait=wait)
-    first = ["enhance_reuse", "asr_original", "diarize"] + (["enhance_resemble"] if with_resemble else [])
+    first = ["enhance_reuse", "asr_original", "diarize", "vad"] + (["enhance_resemble"] if with_resemble else [])
     submit_gpu(ctx, first, interviews, force=bool(force & {"gpu"}))
     problems += collect_gpu(ctx, wait=wait)
     for interview in interviews:
@@ -871,6 +1215,12 @@ def run(name: str, *, only: list[str] | None = None, roots: Roots | None = None,
     problems += collect_gpu(ctx, wait=wait)
     for interview in interviews:
         local_pass(ctx, interview.id, force)
+    # ASR repair: the completeness stage has planned the clips; re-decode, then consolidate (ADR-0036).
+    # One re-decode per plan -- a finding that stays open after it is reported, not decoded again.
+    submit_gpu(ctx, ["asr_repair"], interviews, force=bool(force & {"gpu"}))
+    problems += collect_gpu(ctx, wait=wait)
+    for interview in interviews:
+        local_pass(ctx, interview.id, force)
     if _pending(ctx):
         say("GPU jobs still pending; run again to continue")
     for p in problems:
@@ -882,7 +1232,7 @@ def status(name: str, roots: Roots | None = None) -> None:
     ctx = Context.open(name, roots)
     say(ctx.location.describe())
     order = ["prepare", *GPU_STAGES, "master_reuse", "master_original", "master_resemble", "asr_input_reuse", "qa_reuse",
-             "qa_original", "qa_resemble", "qa_asr", "loss_reuse", "transcript", "playback", "render"]
+             "qa_original", "qa_resemble", "qa_asr", "loss_reuse", "completeness", "consolidate", "transcript", "playback", "render"]
     for interview in ctx.intake.interviews:
         m = ctx.manifest(interview.id)
         cells = []

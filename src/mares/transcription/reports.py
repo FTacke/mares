@@ -164,6 +164,18 @@ def processing_report(ctx) -> str:
                 lines.append(f"- ASR original vs. {name} (diagnostisch, keine WER): {c['reference_words']} / {c['other_words']} Wörter; "
                              f"abweichend {c['difference_share_of_reference']:.1%} der Original-Wörter; Lücken ≥3 Wörter: {c['missing_run_count']}, "
                              f"Zusätze ≥3 Wörter: {c['added_run_count']}; Wortstart-Differenz Median {c['matched_word_start_delta_ms']['median']} ms")
+        comp = _json(folder / "qa/asr_completeness.json")
+        if comp:
+            t, b, a = comp["totals"], comp["before"], comp["after"]
+            lines.append(f"- ASR-Vollständigkeit ({b['evidence']}): vorher {b['by_class']} mit {b['seconds_by_class']} s Sprache ohne Wörter; "
+                         f"ergänzt {t['inserted'] + t['inserted_partial']} Stellen mit {t['words_inserted']} Wörtern "
+                         f"(ersetzt {t['words_superseded']} gestreckte/Schleifen-Wörter), verworfene Kandidaten {t['rejected_candidates']}; "
+                         f"nachher {a['by_class']}; offen dringend/kleiner: {t['remaining_urgent_minor']}, neu entstanden: {t['new_findings']} "
+                         "(automatisch plausibilisiert, nicht menschlich bestätigt; Prüfseite asr_completeness_review.html)")
+            for f in comp.get("remaining", []):
+                if f["class"] in ("urgent", "minor"):
+                    lines.append(f"  - offen: {export.clock(int(f['start']))}–{export.clock(int(f['end']) + 1)} ({f['class']}, "
+                                 f"{f['uncovered_speech_seconds']} s Sprache ohne Wörter, {f['pattern']})")
         loss = m.stages.get("loss_reuse")
         if loss:
             d = loss.details
@@ -193,6 +205,13 @@ def processing_report(ctx) -> str:
                 f"{sid} → {e['label']} ({e['status']}, {e.get('role', 'main')}"
                 + (f" in {e['merged_into']}" if e.get("merged_into") else "") + f", {e.get('share', 0):.1%})"
                 for sid, e in sorted(spk["speakers"].items())))
+        rd = m.stages.get("render")
+        if rd and rd.details.get("curation"):
+            c = rd.details["curation"]
+            lines.append(f"- Menschliche Kuratierung: {c['applied']} Korrekturen angewendet (transcript.corrections.json); "
+                         f"Basis {'unverändert' if c['base_matches'] else 'geändert, Korrekturen einzeln geprüft'}")
+        elif rd:
+            lines.append("- Menschliche Kuratierung: keine Korrekturen (automatische Fassung)")
         pb = m.stages.get("playback")
         if pb:
             lines.append(f"- Player-Audio: {pb.details['studio']}; MP3 gegen FLAC {pb.details['mp3_vs_flac']}")
@@ -208,7 +227,7 @@ def _count(values) -> dict[str, int]:
 
 
 def series_pages(ctx) -> None:
-    from . import review
+    from . import completeness_review, review
 
     for interview in ctx.intake.interviews:
         speaker_review(ctx, interview.id)
@@ -221,4 +240,5 @@ def series_pages(ctx) -> None:
             write_text_atomic(ctx.store / "enhancement_comparison.html", page)
     review.write_loss_review(ctx)
     review.write_structure_review(ctx)
+    completeness_review.write(ctx)
     write_text_atomic(ctx.store / "processing_report.md", processing_report(ctx))
