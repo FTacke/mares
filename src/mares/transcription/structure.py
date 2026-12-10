@@ -40,6 +40,8 @@ STRUCTURE_PARAMS = {
     "third_speaker_share": 0.05,
 }
 SENTENCE_END = (".", "?", "!", "…")
+# origin of a word a consolidation inserted (ADR-0036); base words keep "asr"
+INSERTED_ORIGIN = {"reuse": "asr_reuse", "original": "asr_original", "repair_turbo": "asr_repair", "repair_v3": "asr_repair"}
 DECISION_TO_ATTRIBUTION = {
     attribution.ACOUSTIC: "assigned",
     attribution.ISLAND_ABSORBED: "assigned",
@@ -63,11 +65,19 @@ def asr_words(asr: dict[str, Any]) -> list[dict[str, Any]]:
             timed = start >= last_start - 1e-9 and end >= start
             if timed:
                 last_start = start
+            # A consolidated ASR (ADR-0036) names every word: base words keep "w" + their index,
+            # inserted words carry their own id and source.
+            inserted = "source_index" in w or "clip" in w
+            if inserted:
+                origin, asr_index = INSERTED_ORIGIN.get(w.get("source"), "asr_repair"), int(w.get("source_index", w.get("clip_index", 0)))
+            else:
+                wid = str(w.get("id") or f"w{index:06d}")
+                origin, asr_index = "asr", int(wid[1:]) if wid[1:].isdigit() else index
             words.append({
-                "id": f"w{index:06d}", "text": text,
+                "id": w.get("id") or f"w{index:06d}", "text": text,
                 "start": t(start) if timed else None, "end": t(end) if timed else None,
                 "probability": round(float(w["probability"]), 4), "speaker": None, "attribution": "unassigned",
-                "overlap": False, "timed": timed, "origin": "asr", "asr_index": index,
+                "overlap": False, "timed": timed, "origin": origin, "asr_index": asr_index,
             })
             index += 1
     return words

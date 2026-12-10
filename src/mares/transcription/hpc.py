@@ -44,6 +44,22 @@ STAGES = {
         "python": "python3",
         "args": "--model $BASE/models/hf/hub/models--mobiuslabsgmbh--faster-whisper-large-v3-turbo/snapshots/0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
     },
+    "asr_repair": {
+        "script": "redecode_whisper.py",
+        "time": "00:30:00",
+        "partition": "short_gpu",
+        "container": "containers/corapan-gpu-2026-09-10.sif",
+        "python": "python3",
+        "args": "--model $BASE/models/hf/hub/models--mobiuslabsgmbh--faster-whisper-large-v3-turbo/snapshots/0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
+    },
+    "vad": {
+        "script": "vad_silero.py",
+        "time": "00:20:00",
+        "partition": "short_gpu",
+        "container": "containers/corapan-gpu-2026-09-10.sif",
+        "python": "python3",
+        "args": "",
+    },
     "diarize": {
         "script": "diarize_dz2v2.py",
         "time": "00:59:00",
@@ -178,7 +194,8 @@ class Bundle:
         state = self.load_state()
         state.update(fields)
         state.update({"stage": self.stage, "run_id": self.run_id,
-                      "items": [{k: (str(v) if isinstance(v, Path) else v) for k, v in item.items() if k != "input"} for item in self.items]})
+                      "items": [{k: (str(v) if isinstance(v, Path) else v) for k, v in item.items() if k not in ("input", "job")}
+                                for item in self.items]})
         self.state_file().write_text(json.dumps(state, indent=2), encoding="utf-8")
         return state
 
@@ -200,7 +217,8 @@ def build(stage: str, run_id: str, local_root: Path, items: list[dict[str, Any]]
         if not target.is_file() or sha256_file(target) != sha256_file(item["input"]):
             shutil.copyfile(item["input"], target)
         jobs.append({"key": item["key"], "input": f"{rundir}/{item['input_name']}", "output": f"{rundir}/{item['output_name']}",
-                     **({"evidence": f"{rundir}/{item['evidence_name']}"} if item.get("evidence_name") else {})})
+                     **({"evidence": f"{rundir}/{item['evidence_name']}"} if item.get("evidence_name") else {}),
+                     **item.get("job", {})})  # stage-specific job fields (e.g. the clips of an ASR repair)
     (upload / "jobs.json").write_text(json.dumps(jobs, indent=2), encoding="utf-8")
     (upload / spec["script"]).write_text(remote_script(spec["script"]), encoding="utf-8", newline="\n")
     sbatch = SBATCH.format(stage=stage, partition=spec["partition"], gpu=GPU, time=spec["time"], rundir=rundir,
