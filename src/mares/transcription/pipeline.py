@@ -39,7 +39,7 @@ from mares.core.hashing import sha256_file
 from mares.core.ids import new_run_id
 from mares.core.roots import Roots
 
-from . import attribution, audio, continuity, export, hpc, layout, master, qa, series, structure
+from . import attribution, audio, continuity, export, hpc, layout, master, qa, repair, series, structure
 from .state import Manifest, digest, utc_now, write_json_atomic, write_text_atomic
 from .transcript import validate
 
@@ -539,7 +539,9 @@ def automatic_selection(ctx: Context, iid: str) -> dict[str, Any]:
         open_findings = review.get("open_findings")
         reasons.append(f"reuse: time integrity passed; {d['findings_with_words']} attenuated speech segment(s) with "
                        f"{d['words_in_findings']} word(s), {d['words_missing_in_findings']} of them missing from its ASR "
-                       f"({d['missing_word_share']:.1%})" + (f"; {open_findings} finding(s) not yet judged by a listener" if open_findings else ""))
+                       f"({d['missing_word_share']:.1%})" + (f"; {open_findings} finding(s) not yet judged by a listener" if open_findings else "")
+                       + (f"; confirmed content loss repaired from the mastered original ({', '.join(review['repaired_content_loss'])}, "
+                          "repairs.json)" if review.get("repaired_content_loss") else ""))
     asr, asr_reason = ASR_POLICY(ctx, iid)
     return {"studio": studio, "asr": asr, "decided_by": "automatic (provisional)", "at": utc_now(), "reasons": reasons + [asr_reason]}
 
@@ -551,7 +553,9 @@ def loss_review(ctx: Context, iid: str) -> dict[str, Any]:
         return {}
     doc = json.loads(path.read_text(encoding="utf-8"))
     findings = doc.get("findings", [])
-    return {"confirmed_content_loss": any(f.get("judgement") == "content_lost" for f in findings),
+    repaired = {r.get("finding") for r in (repair.read(ctx.folder(iid)) or {}).get("repairs", [])}
+    return {"confirmed_content_loss": any(f.get("judgement") == "content_lost" and f["id"] not in repaired for f in findings),
+            "repaired_content_loss": sorted(f["id"] for f in findings if f.get("judgement") == "content_lost" and f["id"] in repaired),
             "open_findings": sum(1 for f in findings if not f.get("judgement"))}
 
 
@@ -701,6 +705,30 @@ def transcript_stage(ctx: Context, iid: str, force: bool = False) -> None:
     _local(ctx, iid, "transcript", params, inputs, ["transcript.json"], work, force)
 
 
+def _apply_repairs(ctx: Context, iid: str, folder: Path, rel: str, doc: dict[str, Any]) -> dict[str, Any]:
+    """Write ``audio_studio.flac`` as the studio version with the confirmed passages from the donor (ADR-0035)."""
+    rate = audio.probe(folder / rel)["sample_rate"]
+    studio = audio.decode(folder / rel, rate=rate, channels=1).ravel()
+    donor = audio.decode(folder / repair.DONORS[doc["donor"]], rate=rate, channels=1).ravel()
+    exclusive = structure.read_json(folder / "diarization/dz2v2.json")["exclusive"]
+    findings = {f["id"]: f for f in json.loads(loss_review_path(ctx, iid).read_text(encoding="utf-8"))["findings"]} \
+        if loss_review_path(ctx, iid).is_file() else {}
+    repairs = sorted(doc["repairs"], key=lambda r: r["start"])
+    levels = {r["id"]: repair.level_gain_db(studio, donor, rate, exclusive, findings.get(r.get("finding"), {}).get("cluster"),
+                                             (r["start"] + r["end"]) / 2) for r in repairs}
+    result = repair.splice(studio, donor, rate, repairs, {k: v["gain_db"] for k, v in levels.items()})
+    audio.write_flac(folder / "audio_studio.flac", result, rate)
+    written = audio.decode(folder / "audio_studio.flac", rate=rate, channels=1).ravel()
+    if len(written) != len(studio):
+        raise RuntimeError(f"repaired master changed length: {len(written)} vs {len(studio)} samples")
+    changed = repair.outside_unchanged(studio, written, rate, repairs)
+    if changed:
+        raise RuntimeError(f"repaired master differs from the studio version outside the repairs in {changed} samples")
+    return {"donor": doc["donor"], "method": repair.METHOD, "samples": len(written), "outside_changed_samples": changed,
+            "repairs": [{k: r.get(k) for k in ("id", "finding", "start", "end", "fade_in", "fade_out", "decided_by")}
+                        | {"level": levels[r["id"]]} for r in repairs]}
+
+
 def playback_stage(ctx: Context, iid: str, force: bool = False) -> None:
     m = ctx.manifest(iid)
     chosen = selection(ctx, iid)
@@ -708,11 +736,28 @@ def playback_stage(ctx: Context, iid: str, force: bool = False) -> None:
     h = _out(m, f"master_{chosen['studio']}", rel)
     if h is None:
         return
+    folder = ctx.folder(iid)
+    repairs = repair.read(folder)
+    if repairs is not None and (repairs.get("studio") != chosen["studio"] or not repairs.get("repairs")):
+        repairs = None  # repairs belong to one studio version; the fallback is played unrepaired
+    params: dict[str, Any] = {**PLAYBACK_PARAMS, "studio": chosen["studio"]}
+    inputs = {"studio": h}
+    if repairs is not None:
+        donor = _out(m, "master_original", repair.DONORS[repairs["donor"]])
+        if donor is None:
+            return
+        params["repairs"] = {"method": repair.METHOD, "file": repairs["repairs"], "donor": repairs["donor"]}
+        inputs |= {"donor": donor, "diarization": _out(m, "diarize", "diarization/dz2v2.json") or ""}
 
     def work(folder: Path) -> dict[str, Any]:
-        tmp = folder / "audio_studio.flac.partial"
-        shutil.copyfile(folder / rel, tmp)
-        tmp.replace(folder / "audio_studio.flac")
+        repaired = None
+        if repairs is not None:
+            ctx.manifest(iid).set_aside(["audio_studio.flac", "audio_playback.mp3"])  # the unrepaired versions are kept
+            repaired = _apply_repairs(ctx, iid, folder, rel, repairs)
+        else:
+            tmp = folder / "audio_studio.flac.partial"
+            shutil.copyfile(folder / rel, tmp)
+            tmp.replace(folder / "audio_studio.flac")
         mp3_tmp = folder / "audio_playback.partial.mp3"
         audio.run([audio.tool("ffmpeg"), "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", str(folder / "audio_studio.flac"),
                    "-ac", "1", "-c:a", "libmp3lame", "-b:a", "128k", "-write_xing", "1", str(mp3_tmp)])
@@ -724,10 +769,11 @@ def playback_stage(ctx: Context, iid: str, force: bool = False) -> None:
         t = qa.timing(ref, dec)
         if abs(t["global"]["lag_ms"]) > 2.0 or abs(len(dec) - len(ref)) > 16000 * 0.03:
             raise RuntimeError(f"MP3 is not on the studio time base: lag {t['global']['lag_ms']} ms, length diff {len(dec) - len(ref)} samples")
-        return {"studio": chosen["studio"], "mp3_vs_flac": {"global_lag_ms": t["global"]["lag_ms"], "length_diff_16k": len(dec) - len(ref),
-                                                           "max_abs_window_lag_ms": t["windows"]["max_abs_lag_ms"]}}
+        return {"studio": chosen["studio"], "repaired": repaired, "loudness": audio.loudness(folder / "audio_studio.flac"),
+                "mp3_vs_flac": {"global_lag_ms": t["global"]["lag_ms"], "length_diff_16k": len(dec) - len(ref),
+                                "max_abs_window_lag_ms": t["windows"]["max_abs_lag_ms"]}}
 
-    _local(ctx, iid, "playback", {**PLAYBACK_PARAMS, "studio": chosen["studio"]}, {"studio": h}, ["audio_studio.flac", "audio_playback.mp3"], work, force)
+    _local(ctx, iid, "playback", params, inputs, ["audio_studio.flac", "audio_playback.mp3"], work, force)
 
 
 UNIVERSAL_PLAYER = "MARES_Player.html"

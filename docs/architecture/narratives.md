@@ -4,7 +4,8 @@
 [ADR-0032](../decisions/ADR-0032_2026-12-03_marc3a-freigabe-personenbezogene-daten.md) (MaRC3a),
 [ADR-0033](../decisions/ADR-0033_2026-12-03_narrative-interviews-transkription-v1.md) (Modul),
 [ADR-0034](../decisions/ADR-0034_2026-12-03_narrative-interviews-v1-1-reuse-speaker-continuity-player.md)
-(RE-USE als Hörfassung, Speaker Continuity, universeller Player).
+(RE-USE als Hörfassung, Speaker Continuity, universeller Player),
+[ADR-0035](../decisions/ADR-0035_2026-12-10_gezielte-audioreparatur-aus-gemastertem-original.md) (gezielte Reparatur).
 Code: [`src/mares/transcription/`](../../src/mares/transcription/). Bedienung: §9.
 
 Das Modul macht aus Interviewaufnahmen in einem Intake-Ordner Studio-Hörfassungen, automatische Gesprächstranskripte mit
@@ -53,7 +54,7 @@ Ist `PRIMARY` konfiguriert, verweigert das Modul die Arbeit, bis der reguläre W
 | 7 | Diarisierung | MaRC3a | `mono_16k` des Originals → `diarization/dz2v2.json`, `evidence.npz` |
 | 8 | ASR-Vergleich, Sprachabsenkung | lokal | `qa/asr.json`; RE-USE gegen gemastertes Original → `qa/loss_reuse.json`, Befunde in `qa/loss_review.json` (§5) |
 | 9 | Transkript | lokal | ASR + Diarisierung + WSA1 + Speaker Continuity + `speakers.json` → `transcript.json` (§6) |
-| 10 | Hörfassung | lokal | gewählte Studiofassung → `audio_studio.flac`, `audio_playback.mp3` |
+| 10 | Hörfassung | lokal | gewählte Studiofassung, ggf. mit Reparaturen aus `repairs.json` (§5) → `audio_studio.flac`, `audio_playback.mp3` |
 | 11 | Export | lokal | `transcript.json` → `transcript.txt`, `transcript.md`, `transcript.player.json` (§8); `player.html` nur mit `render --legacy-player` |
 | 12 | Serienseiten | lokal | `signal_loss_review.html`, `speaker_structure_review.html`, `review/speakers.html`, `processing_report.md`, `MARES_Player.html` |
 
@@ -92,10 +93,23 @@ ein unterbrochener Lauf holt sie beim nächsten Aufruf ab.
    ganze Aufnahme höchstens 20 ms, Median höchstens 5 ms, Drift höchstens 5 ms, Fenster an bekannten Chunk-Grenzen
    höchstens 20 ms, gleiche Länge, mindestens 60 % der Sprachfenster messbar;
 2. die **Sprachabsenkungsprüfung** (v2) gelaufen ist und nicht *gravierend* ausfällt;
-3. niemand einen Befund als `content_lost` beurteilt hat.
+3. niemand einen Befund als `content_lost` beurteilt hat, der nicht gezielt repariert ist (s. u.).
 
 Sonst spielt das gemasterte Original (Rückfallfassung, gleiches Mastering). Die Wahl steht in `selection.json`; eine
 Entscheidung einer Person (`select … --by`) wird nie automatisch überschrieben.
+
+**Gezielte Reparatur** (ADR-0035). Ist ein Inhaltsverlust bestätigt, kann eine Person genau diese Stelle in
+`repairs.json` des Interviews eintragen (`mares-audio-repairs/v1`): Befund, Intervall, Blenden, Begründung, Entscheidende.
+Die Stufe `playback` ersetzt dann nur dieses Intervall aus dem gemasterten Original:
+
+- Lineare Blenden liegen außerhalb des Intervalls.
+- Der Pegel wird angeglichen: Median der Pegeldifferenz derselben Person ±120 s, höchstens ±3 dB.
+- Außerhalb von Intervall und Blenden ist `audio_studio.flac` samplegleich mit der Studiofassung; das wird nach dem
+  Schreiben geprüft. Länge und Zeitachse bleiben unverändert.
+- Die vorige Wiedergabefassung wandert nach `superseded/`.
+
+Eine solche Reparatur hält die Studiofassung trotz des `content_lost`-Urteils. Andere Befunde werden nie automatisch
+ersetzt. Eine Reparatur gilt nur für die Studiofassung, für die sie eingetragen ist.
 
 **Sprachabsenkung (v2).** Je diarisiertem Sprachsegment wird RE-USE gegen das *gleich gemasterte* Original gemessen. Ein
 **Befund** ist ein Segment mit mindestens 10 dB Absenkung; belegt wird er mit den Wörtern der Original-ASR, die in der
