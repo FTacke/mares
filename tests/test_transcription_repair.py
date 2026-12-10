@@ -71,8 +71,8 @@ def test_read_validates_the_repair_list(tmp_path):
     assert repair.read(tmp_path) is None
     _write_repairs(tmp_path, [_repair()])
     assert repair.read(tmp_path)["repairs"][0]["id"] == "R1"
-    _write_repairs(tmp_path, [_repair(), _repair(id="R2", start=2.9, end=4.0)])
-    with pytest.raises(repair.RepairError, match="overlap"):
+    _write_repairs(tmp_path, [_repair(), _repair(id="R1", start=2.9, end=4.0)])
+    with pytest.raises(repair.RepairError, match="repeated"):
         repair.read(tmp_path)
     _write_repairs(tmp_path, [_repair(decided_by="")])
     with pytest.raises(repair.RepairError, match="decided_by"):
@@ -130,7 +130,37 @@ def test_apply_repairs_writes_a_lossless_master_identical_outside_the_passage(tm
     ref_speech = audio.decode(folder / "enhancement/original_studio.flac", rate=rate, channels=1).ravel()
     assert len(out) == len(ref_studio)
     assert record["outside_changed_samples"] == 0
-    assert record["repairs"][0]["level"]["gain_db"] == pytest.approx(0.0, abs=0.05)
+    assert record["regions"][0]["level"]["gain_db"] == pytest.approx(0.0, abs=0.05)
     inside = slice(int(2.0 * rate), int(3.0 * rate))
     assert np.allclose(out[inside], ref_speech[inside], atol=1e-4)                 # the passage is back, on the same time line
     assert np.array_equal(out[: int(1.80 * rate)], ref_studio[: int(1.80 * rate)])
+
+
+def test_overlapping_and_near_repairs_are_joined_into_one_region():
+    reps = [_repair(id="R1", start=2.0, end=3.0, fade_in=0.1, fade_out=0.1), _repair(id="R2", start=3.3, end=4.0, fade_in=0.1, fade_out=0.2),
+            _repair(id="R3", start=8.0, end=8.5, fade_in=0.1, fade_out=0.1)]
+    regs = repair.regions(reps, 10.0)
+    assert [r["members"] for r in regs] == [["R1", "R2"], ["R3"]]
+    assert (regs[0]["start"], regs[0]["end"], regs[0]["fade_in"], regs[0]["fade_out"]) == (2.0, 4.0, 0.1, 0.2)
+    assert regs[0]["id"] == "R1+R2"
+
+
+def test_fades_at_the_recording_edges_are_shortened_not_refused():
+    regs = repair.regions([_repair(id="R1", start=0.05, end=1.0, fade_in=0.2, fade_out=0.1),
+                           _repair(id="R2", start=9.0, end=9.95, fade_in=0.1, fade_out=0.3)], 10.0)
+    assert regs[0]["fade_in"] == pytest.approx(0.05) and regs[1]["fade_out"] == pytest.approx(0.05)
+    with pytest.raises(repair.RepairError, match="outside"):
+        repair.regions([_repair(id="R9", start=9.0, end=10.5)], 10.0)
+
+
+def test_splice_of_several_regions_is_deterministic_and_untouched_outside():
+    rate = 1000
+    rng = np.random.default_rng(0)
+    studio = rng.normal(0, 0.1, 10 * rate).astype(np.float32)
+    donor = rng.normal(0, 0.1, 10 * rate).astype(np.float32)
+    regs = repair.regions([_repair(id="R1", start=2.0, end=3.0), _repair(id="R2", start=6.0, end=6.5)], 10.0)
+    one = repair.splice(studio, donor, rate, regs, {"R1": -1.0, "R2": 0.5})
+    two = repair.splice(studio, donor, rate, regs, {"R1": -1.0, "R2": 0.5})
+    assert np.array_equal(one, two)
+    assert repair.outside_unchanged(studio, one, rate, regs) == 0
+    assert len(one) == len(studio)

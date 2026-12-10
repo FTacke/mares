@@ -41,3 +41,28 @@ wäre für eine Stelle von wenigen Sekunden ein unverhältnismäßiger Qualität
   Bedarf an zwei Pilotinterviews rechtfertigt es nicht.
 - **Rauschangleichung des eingesetzten Abschnitts:** Sie würde die leise, wiederhergestellte Sprache selbst angreifen.
   Der Rauschteppich des Originals bleibt für die Dauer der Reparatur hörbar.
+
+## Nachtrag v1.2 (2026-12-10)
+
+Mit v1.2 ([Run-Bericht](../agent-runs/2026-12-10_audio-transkription-v1-2.md)) gilt zusätzlich:
+
+1. **Mehrere Reparaturen:** Überlappende Reparaturen oder solche mit weniger als 0,5 s Abstand werden zu einer Region
+   zusammengefasst (`repair.regions`). Blenden am Aufnahmeanfang oder -ende werden auf die Aufnahme begrenzt.
+   Wiederholte IDs und negative Zeiten werden abgewiesen.
+2. **Differenzierte Urteile:**
+   - `content_lost`, `attenuated_but_intelligible`, `background`, `nonlexical`;
+   - neu `unclear` (bleibt offen);
+   - neu `reviewed_no_repair` (geprüft, keine Reparatur nötig, ohne Aussage über die Art des Signals).
+   Das Urteil der Projektleitung zu den Pilotbefunden („keine Reparatur nötig“) ist als `reviewed_no_repair`
+   eingetragen, nicht als `background`.
+3. **Keine globale 3-%-Regel mehr als Schalter.** Der Anteil belegt fehlender Wörter steht als Hinweis in der Auswahl.
+   Über die Hörfassung entscheiden die lokalen Urteile je Befund und die eingetragenen Reparaturen.
+4. **Belege aus der konsolidierten ASR** (ADR-0036): Die Absenkungsprüfung vergleicht mit den Wörtern von
+   `asr/consolidated.json`. Dadurch neu belegte Befunde sind als `added` gekennzeichnet und bleiben offen, bis eine
+   Person sie beurteilt.
+
+Die bestehende Reparatur im zweiten Pilotinterview ist unverändert:
+
+- Kern 170,35–173,57 s;
+- Blenden 170,20–170,35 s und 173,57–173,67 s;
+- Pegelangleichung −0,99 dB.

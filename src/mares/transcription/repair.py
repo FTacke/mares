@@ -18,6 +18,13 @@ the passages come from ``repairs.json`` in the interview folder, written by a pe
 at both seams the two versions carry the same, time-aligned signal or near silence, so equal-gain
 fades keep the level constant. The donor is matched in level to the studio version by the median
 level difference of the same speaker's undisturbed segments nearby, limited to ±3 dB.
+
+Since v1.2 (ADR-0035, amended): repairs whose regions (fades included) overlap or lie less than
+``MERGE_GAP`` apart are joined into one region (:func:`regions`) -- one donor passage, the outer
+fades, one level match over the speakers of the joined findings -- instead of being refused; a fade
+that would reach beyond the recording is shortened to the edge. The repaired master is always made
+from the unchanged studio version and the repair list, never from an earlier repaired master, so the
+result is reproducible.
 """
 
 from __future__ import annotations
@@ -33,6 +40,7 @@ FILE = "repairs.json"
 DONORS = {"original_studio": "enhancement/original_studio.flac"}
 METHOD = {"version": "splice/v1", "fade": "linear (equal gain)", "level_match": "median same-speaker level difference within ±120 s, "
           "segments attenuated by less than 6 dB, frames 50 ms, limited to ±3 dB"}
+MERGE_GAP = 0.5
 LEVEL_WINDOW = 120.0
 LEVEL_MAX_DB = 3.0
 LEVEL_UNDISTURBED_DB = 6.0
@@ -53,17 +61,37 @@ def read(folder: Path) -> dict[str, Any] | None:
         raise RepairError(f"{FILE}: unknown schema {doc.get('schema')!r}")
     if doc.get("donor") not in DONORS:
         raise RepairError(f"{FILE}: unknown donor {doc.get('donor')!r}")
-    last_end = -1.0
+    ids = set()
     for r in sorted(doc.get("repairs", []), key=lambda r: r["start"]):
         for key in ("id", "start", "end", "fade_in", "fade_out", "decided_by"):
             if r.get(key) in (None, ""):
                 raise RepairError(f"{FILE}: repair {r.get('id')!r} lacks {key!r}")
-        if not (0 <= r["fade_in"] <= 1 and 0 <= r["fade_out"] <= 1 and r["end"] > r["start"]):
+        if not (0 <= r["fade_in"] <= 1 and 0 <= r["fade_out"] <= 1 and r["end"] > r["start"] >= 0):
             raise RepairError(f"{FILE}: repair {r['id']!r} has an invalid interval or fade")
-        if r["start"] - r["fade_in"] <= last_end:
-            raise RepairError(f"{FILE}: repairs overlap at {r['id']!r}")
-        last_end = r["end"] + r["fade_out"]
+        if r["id"] in ids:
+            raise RepairError(f"{FILE}: repair id {r['id']!r} repeated")
+        ids.add(r["id"])
     return doc
+
+
+def regions(repairs: list[dict[str, Any]], duration: float) -> list[dict[str, Any]]:
+    """Repairs as splice regions: overlapping or near ones joined, fades kept inside the recording."""
+    out: list[dict[str, Any]] = []
+    for r in sorted(repairs, key=lambda r: r["start"]):
+        if r["end"] > duration:
+            raise RepairError(f"repair {r['id']!r} lies outside the recording")
+        fade_in, fade_out = min(r["fade_in"], r["start"]), min(r["fade_out"], max(0.0, duration - r["end"]))
+        if out and r["start"] - fade_in <= out[-1]["end"] + out[-1]["fade_out"] + MERGE_GAP:
+            last = out[-1]
+            if r["end"] > last["end"]:
+                last["end"], last["fade_out"] = r["end"], fade_out
+            last["members"].append(r["id"])
+            last["findings"].append(r.get("finding"))
+            last["id"] = "+".join(last["members"])
+            continue
+        out.append({"id": r["id"], "start": r["start"], "end": r["end"], "fade_in": fade_in, "fade_out": fade_out,
+                    "members": [r["id"]], "findings": [r.get("finding")]})
+    return out
 
 
 def weights(n: int, rate: int, repairs: list[dict[str, Any]]) -> np.ndarray:
