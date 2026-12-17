@@ -88,12 +88,13 @@ def status_text(status: dict[str, Any]) -> str:
 
 
 def build_player_data(doc: dict[str, Any], *, txt: str, audio_name: str = DEFAULT_AUDIO_NAME, base: str | None = None,
-                      review: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+                      review: list[dict[str, Any]] | None = None, revision: str | None = None) -> dict[str, Any]:
     """Reduce the canonical transcript to the compact data the player needs (see the module docstring).
 
     ``base``: digest of the *automatic* transcript the editor binds corrections to (for a curated
     transcript, the digest of the automatic one it was derived from). ``review``: places to check
-    (times and kinds only, no text).
+    (times and kinds only, no text). ``revision``: the curation revision a curated view shows (ADR-0038).
+    An untimed token with a coarse interval carries it as a sixth element ``[start, end]``.
     """
     from . import curation
     if not audio_name or any(ch in audio_name for ch in '/\\:"<>|?*'):
@@ -125,6 +126,8 @@ def build_player_data(doc: dict[str, Any], *, txt: str, audio_name: str = DEFAUL
             else:
                 entry = [word["text"], None, None]
             entry += [flags[word_id], word_id]
+            if not word["timed"] and word.get("span"):
+                entry.append([t(word["span"][0]), t(word["span"][1])])
             packed.append(entry)
         turns.append(
             {
@@ -149,6 +152,7 @@ def build_player_data(doc: dict[str, Any], *, txt: str, audio_name: str = DEFAUL
         "statusText": status_text(status),
         "footer": _FOOTER.get(status.get("review"), _FOOTER["unreviewed"]),
         "base": base or curation.digest(model),
+        **({"revision": revision} if revision else {}),
         "speakers": speakers,
         "turns": turns,
         "review": [{k: r[k] for k in ("id", "kind", "s", "e") if k in r} for r in (review or [])],
@@ -163,10 +167,11 @@ def player_json(data: dict[str, Any]) -> str:
 
 
 def write_player_json(path: Path | str, doc: dict[str, Any], txt: str, audio_name: str = DEFAULT_AUDIO_NAME,
-                      base: str | None = None, review: list[dict[str, Any]] | None = None) -> Path:
+                      base: str | None = None, review: list[dict[str, Any]] | None = None, revision: str | None = None) -> Path:
     """Write ``transcript.player.json`` for ``doc`` to ``path`` (deterministic, UTF-8, no trailing newline)."""
     target = Path(path)
-    target.write_bytes(player_json(build_player_data(doc, txt=txt, audio_name=audio_name, base=base, review=review)).encode("utf-8"))
+    target.write_bytes(player_json(build_player_data(doc, txt=txt, audio_name=audio_name, base=base, review=review,
+                                                     revision=revision)).encode("utf-8"))
     return target
 
 

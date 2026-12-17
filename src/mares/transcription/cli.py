@@ -15,15 +15,24 @@
                                     (transcript.player.json), MARES_Player.html and the review
                                     pages from existing results (no GPU)
     loss SERIES ID [--set FINDING=JUDGEMENT ...] [--all-open JUDGEMENT] [--basis TEXT] --by NAME
-    export SERIES --interview ID [--interview ID ...] --to FOLDER
-                                    minimal package for passing on: MARES_Player.html and per interview
-                                    audio_playback.mp3 + transcript.player.json (new or empty folder only;
-                                    nothing is overwritten, nothing is shared)
-    curate SERIES ID status|validate FILE|import FILE --by NAME|apply
-                                    human corrections (transcript.corrections.json, e.g. from the
-                                    player's editor): show binding and conflicts, check a file, take
-                                    it into the interview folder (the previous one is set aside),
-                                    regenerate the curated transcript and all exports (no GPU)
+    export SERIES --interview ID [--interview ID ...] --to FOLDER [--update] [--without-curation]
+                                    package for working or passing on: MARES_Player.html and per interview
+                                    audio_playback.mp3 + transcript.player.json, with the curation
+                                    revisions (unless --without-curation); new or empty folder, or
+                                    --update an existing package (changed derived files set aside,
+                                    revisions only added; nothing is shared)
+    curate SERIES ID ACTION         human curation (revisions in <ID>/curation/, ADR-0038):
+        status                      head revision, history, competing states, damaged files, draft
+        history                     revisions of the current chain
+        validate FILE               check a revision or a v1.2 corrections file
+        import FILE --by NAME       take in a revision (e.g. downloaded in Firefox) or a v1.2 file
+        migrate --by NAME           migrate transcript.corrections.json of the interview folder
+        restore REV --by NAME       make an earlier revision current again (as a new revision)
+        resolve REV --by NAME       end competing states, continuing with REV
+        rebase --by NAME [--drop-conflicts]
+                                    carry the curation over to a changed automatic transcript
+        sync --with FOLDER          exchange revisions with a working copy of the interview
+        apply                       regenerate the curated transcript and all exports (no GPU)
                                     list the speech-attenuation findings of the RE-USE version or
                                     record a listener's judgement
 
@@ -142,13 +151,17 @@ def main(argv: Sequence[str] | None = None, *, roots: Roots | None = None) -> in
     p_exp = sub.add_parser("export")
     p_exp.add_argument("series")
     p_exp.add_argument("--interview", action="append", required=True)
-    p_exp.add_argument("--to", required=True, help="new or empty folder")
+    p_exp.add_argument("--to", required=True, help="new or empty folder (or an existing package with --update)")
+    p_exp.add_argument("--update", action="store_true", help="refresh an existing package")
+    p_exp.add_argument("--without-curation", action="store_true", help="leave out the curation revisions (package only for reading)")
     p_cur = sub.add_parser("curate")
     p_cur.add_argument("series")
     p_cur.add_argument("interview")
-    p_cur.add_argument("action", choices=["status", "validate", "import", "apply"])
-    p_cur.add_argument("file", nargs="?", help="corrections file (validate, import)")
+    p_cur.add_argument("action", choices=["status", "history", "validate", "import", "migrate", "restore", "resolve", "rebase", "sync", "apply"])
+    p_cur.add_argument("file", nargs="?", help="file (validate, import) or revision id (restore, resolve)")
     p_cur.add_argument("--by")
+    p_cur.add_argument("--with", dest="other", help="working copy of the interview folder (sync)")
+    p_cur.add_argument("--drop-conflicts", action="store_true", help="rebase: leave out operations that do not fit")
     p_sel = sub.add_parser("select")
     p_sel.add_argument("series")
     p_sel.add_argument("interview")
@@ -202,25 +215,55 @@ def main(argv: Sequence[str] | None = None, *, roots: Roots | None = None) -> in
                   f"words {f['words']}, missing {f['missing_in_candidate_asr']}  {f.get('judgement') or 'open'}")
         return 0
     if ns.command == "export":
-        result = pipeline.export_package(ctx, ns.interview, Path(ns.to))
+        result = pipeline.export_package(ctx, ns.interview, Path(ns.to), curation_files=not ns.without_curation, update=ns.update)
         print(json.dumps(result, indent=1))
         return 0
     if ns.command == "curate":
-        from . import curation
+        from . import curation, revisions
 
+        needs_by = {"import", "migrate", "restore", "resolve", "rebase"}
+        if ns.action in needs_by and not ns.by:
+            print(f"{ns.action} needs --by")
+            return 1
+        if ns.action in {"validate", "import", "restore", "resolve"} and not ns.file:
+            print(f"{ns.action} needs {'a file' if ns.action in ('validate', 'import') else 'a revision id'}")
+            return 1
         if ns.action == "validate":
-            if not ns.file:
-                print("validate needs a corrections file")
-                return 1
             doc = json.loads(open(ns.file, encoding="utf-8").read())
+            if isinstance(doc, dict) and doc.get("schema") == revisions.SCHEMA:
+                problems = revisions.check(doc, interview_id=ns.interview)
+                print("valid revision " + doc["revision"] if not problems else "invalid: " + "; ".join(problems))
+                return 1 if problems else 0
             curation.validate(doc)
-            print(f"valid: {len(doc['operations'])} operation(s) for {doc['interview_id']}")
+            print(f"valid v1.2 corrections file: {len(doc['operations'])} operation(s) for {doc['interview_id']}")
             return 0
         if ns.action == "import":
-            if not ns.file or not ns.by:
-                print("import needs a corrections file and --by")
-                return 1
             state = pipeline.import_corrections(ctx, ns.interview, Path(ns.file), ns.by)
+        elif ns.action == "migrate":
+            print(json.dumps(pipeline.migrate_legacy_corrections(ctx, ns.interview, ns.by) or {"status": "no transcript.corrections.json"}))
+            state = pipeline.curation_status(ctx, ns.interview)
+        elif ns.action == "restore":
+            state = pipeline.restore_revision(ctx, ns.interview, ns.file, ns.by)
+        elif ns.action == "resolve":
+            state = pipeline.resolve_states(ctx, ns.interview, ns.file, ns.by)
+        elif ns.action == "rebase":
+            state = pipeline.rebase_by_hand(ctx, ns.interview, ns.by, ns.drop_conflicts)
+        elif ns.action == "sync":
+            if not ns.other:
+                print("sync needs --with FOLDER")
+                return 1
+            print(json.dumps(pipeline.sync_curation(ctx, ns.interview, Path(ns.other)), ensure_ascii=False, indent=1))
+            state = pipeline.curation_status(ctx, ns.interview)
+        elif ns.action == "history":
+            st = pipeline.curation_store(ctx, ns.interview).scan()
+            for head in st.heads:
+                print(f"chain ending in {head}:")
+                for rid in st.chain(head):
+                    r = st.revisions[rid]
+                    print(f"  {rid}  {r['kind']:<9} {r['by']:<6} {r['saved_at']}  {len(r['operations'])} op(s)  base {r['base']['digest'][:12]}")
+            for d in st.damaged:
+                print(f"damaged: {d['file']}: {d['reason']}")
+            return 0
         elif ns.action == "apply":
             pipeline.transcript_stage(ctx, ns.interview)
             pipeline.render_stage(ctx, ns.interview)
@@ -229,7 +272,7 @@ def main(argv: Sequence[str] | None = None, *, roots: Roots | None = None) -> in
         else:
             state = pipeline.curation_status(ctx, ns.interview)
         print(json.dumps(state, ensure_ascii=False, indent=1))
-        return 1 if state.get("conflicts") else 0
+        return 1 if state.get("conflicts") or state.get("divergent") or state.get("problems") or state.get("legacy") else 0
     if ns.command == "render":
         for interview in ctx.interviews(ns.interview):
             pipeline.transcript_stage(ctx, interview.id)

@@ -254,6 +254,17 @@ p.txt {
 .w[data-k]:hover { background: #EDF2F6; }
 .w.rc { text-decoration: underline dotted #CBD3DA; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .w.nt { text-decoration: underline dotted var(--muted2); text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.w.an { font-family: var(--ui); font-size: .84em; color: var(--ink2); background: #F1EEF8; border: 1px solid #D5CEE6; padding: 0 .3em; text-decoration: none; }
+.w.uc { color: #7A4B00; }
+.w.nm::after { content: "\2022"; font-size: .6em; color: var(--muted); vertical-align: super; margin-left: .05em; }
+.turn.rh { opacity: .85; }
+body.reading:not(.editing) .turn.rh { display: none; }
+.seg { display: inline-flex; }
+.seg .btn { border-radius: 0; margin-left: -1px; }
+.seg .btn:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+.seg .btn:last-child { border-radius: 0 6px 6px 0; }
+.seg .btn[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.hid { font-size: .8rem; color: var(--ink2); }
 .w.hit { background: #CDE6F6; box-shadow: 0 0 0 2px #CDE6F6; }
 .w.hit-cur { background: #8CC6EA; box-shadow: 0 0 0 2px #8CC6EA; outline: 2px solid var(--accent); outline-offset: 1px; }
 .w.cur, .w.cur:hover { background: var(--word-cur); box-shadow: 0 0 0 2px var(--word-cur); }
@@ -294,6 +305,7 @@ body.editing .w.ar { text-decoration: underline dashed #CBA24C; text-underline-o
 body.editing .w.ed { text-decoration: underline solid #5AA469; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 body.editing .w.ms { box-shadow: inset 0 -.2em 0 rgba(155, 107, 208, .35); }
 body.editing .w.mw { background: #EAF6E6; font-style: italic; }
+body.editing .w.an, body.editing .w.an.mw { background: #F1EEF8; font-style: normal; }
 body.editing .w.nt { cursor: pointer; }
 .w.sel, .w.sel:hover { background: #BBD7F0; box-shadow: 0 0 0 2px #BBD7F0; }
 .w.sel.cur { background: var(--word-cur); box-shadow: 0 0 0 2px var(--word-cur), 0 0 0 4px #BBD7F0; }
@@ -428,7 +440,8 @@ footer p { margin: .15rem 0; }
   </header>
   <main class="panel">
     <p class="lead">Abra la carpeta de una entrevista, o una carpeta con varias entrevistas. El reproductor busca en ella las transcripciones y sus grabaciones.</p>
-    <p><button type="button" class="btn primary big" id="open-dir">Abrir entrevista</button></p>
+    <p><button type="button" class="btn primary big" id="open-dir">Abrir entrevista</button>
+      <button type="button" class="btn" id="open-dir-ro" title="Abre la carpeta solo para leer: no se puede guardar en ella." hidden>Abrir solo para lectura</button></p>
     <input type="file" id="pick-dir" webkitdirectory multiple hidden>
     <p class="msg" id="start-msg" role="alert" hidden></p>
     <details class="manual" id="manual">
@@ -470,6 +483,8 @@ footer p { margin: .15rem 0; }
     <div class="bar" role="toolbar" aria-label="Controles de reproducción">
       <button type="button" class="btn small" id="back-sel" title="Cerrar esta entrevista y volver a la selección">&larr; Volver a la selección</button>
       <button type="button" class="btn small" id="mode" aria-pressed="false" title="Activar o desactivar la edición de hablantes y texto">Modo edición</button>
+      <span class="seg" role="group" aria-label="Vista de la transcripción"><button type="button" class="btn small" id="v-full" aria-pressed="true" title="Todos los turnos">Completa</button><button type="button" class="btn small" id="v-read" aria-pressed="false" title="Oculta solo los turnos que son claramente señales de escucha («mhm», «sí»…). Es un filtro de lectura: no cambia la transcripción.">Lectura</button></span>
+      <span class="hid" id="hid-count" role="status" hidden></span>
       <button type="button" class="btn primary" id="play"><span class="glyph" id="play-glyph" aria-hidden="true">&#9654;</span><span id="play-text">Reproducir</span></button>
       <button type="button" class="btn" id="back" title="Retroceder 10 segundos">&minus;10 s</button>
       <button type="button" class="btn" id="fwd" title="Avanzar 10 segundos">+10 s</button>
@@ -499,9 +514,9 @@ footer p { margin: .15rem 0; }
     <div class="edbar" id="edbar" role="toolbar" aria-label="Edición" hidden>
       <button type="button" class="btn small" id="undo" title="Deshacer (Ctrl+Z)" disabled>&#8630; Deshacer</button>
       <button type="button" class="btn small" id="redo" title="Rehacer (Ctrl+Y o Ctrl+Mayús+Z)" disabled>&#8631; Rehacer</button>
-      <button type="button" class="btn small" id="save-dl" title="Descarga transcript.corrections.json (Ctrl+S)">Descargar correcciones</button>
-      <button type="button" class="btn small" id="save-as" title="Guardar el archivo de correcciones donde se elija" hidden>Guardar en…</button>
-      <button type="button" class="btn small" id="open-corr" title="Cargar un archivo de correcciones (sustituye las correcciones actuales)">Abrir correcciones</button>
+      <button type="button" class="btn small primary" id="save-dl" title="Guardar una revisión (Ctrl+S)">Guardar</button>
+      <button type="button" class="btn small" id="t-versions" title="Versiones guardadas, restaurar, versiones en competencia">Versiones</button>
+      <button type="button" class="btn small" id="open-corr" title="Cargar un archivo de correcciones antiguo (transcript.corrections.json); sustituye las correcciones actuales">Abrir correcciones</button>
       <input type="file" id="pick-corr" accept=".json,application/json" hidden>
       <button type="button" class="btn small" id="export-cur" title="Descarga una copia de la transcripción con las correcciones aplicadas">Exportar transcripción curada</button>
       <span class="gap"></span>
@@ -522,6 +537,7 @@ footer p { margin: .15rem 0; }
       <button type="button" class="tab" role="tab" data-tab="review" id="tab-review">Revisión</button>
       <button type="button" class="tab" role="tab" data-tab="speakers" id="tab-speakers">Hablantes</button>
       <button type="button" class="tab" role="tab" data-tab="file" id="tab-file">Archivo</button>
+      <button type="button" class="tab" role="tab" data-tab="versions" id="tab-versions">Versiones</button>
       <button type="button" class="tab" role="tab" data-tab="help" id="tab-help">Ayuda</button>
       <button type="button" class="tab x" id="drawer-close" aria-label="Cerrar el panel">&#10005;</button>
     </div>
@@ -538,6 +554,7 @@ footer p { margin: .15rem 0; }
             <option value="asr_repaired">Huecos de transcripción reparados</option>
             <option value="asr_open">Huecos de transcripción abiertos</option>
             <option value="audio">Audio</option>
+            <option value="norm_skipped">Normalización pendiente (mhm)</option>
             <option value="unk">Palabras sin hablante (UNK)</option>
             <option value="recon">Hablante reconstruido</option>
             <option value="autorepair">Reparadas automáticamente</option>
@@ -557,11 +574,17 @@ footer p { margin: .15rem 0; }
       <p><button type="button" class="btn small" id="sp-add">Añadir hablante…</button></p>
     </section>
     <section class="pane" id="pane-file" role="tabpanel" hidden>
-      <h3>Archivo de correcciones</h3>
+      <h3>Estado de la curación</h3>
       <p id="file-info"></p>
-      <p class="note">Las correcciones no se guardan solas: «Descargar correcciones» crea un archivo que usted guarda junto a la entrevista. Hasta entonces solo están en la memoria de esta página.</p>
+      <p class="note" id="file-note"></p>
       <h3>Operaciones en conflicto</h3>
       <div id="file-conf"></div>
+    </section>
+    <section class="pane" id="pane-versions" role="tabpanel" hidden>
+      <h3>Versiones guardadas</h3>
+      <p class="note" id="ver-info"></p>
+      <ul class="items" id="ver-list"></ul>
+      <div id="ver-extra"></div>
     </section>
     <section class="pane help" id="pane-help" role="tabpanel" hidden>
       <h3>Cómo editar</h3>
@@ -569,7 +592,8 @@ footer p { margin: .15rem 0; }
         <li><b>Hablante de un turno:</b> clic en su nombre (a la izquierda) y elegir hablante.</li>
         <li><b>Palabras:</b> clic = seleccionar una palabra (y saltar a ella en el audio). <kbd>Mayús</kbd>+clic o arrastrar = rango, también entre turnos. <kbd>Mayús</kbd>+<kbd>&larr;</kbd>/<kbd>&rarr;</kbd> amplía o reduce el rango. <kbd>Esc</kbd> quita la selección.</li>
         <li><b>Asignar hablante:</b> con palabras seleccionadas, pulse <kbd>1</kbd>&ndash;<kbd>9</kbd> (orden de la barra inferior) o <kbd>0</kbd> (sin asignar, UNK), o use los botones.</li>
-        <li><b>Texto:</b> <kbd>E</kbd> corrige o divide la palabra (un espacio la divide); <kbd>M</kbd> une palabras vecinas; <kbd>Supr</kbd> elimina; <kbd>I</kbd> inserta palabras después; <kbd>Mayús</kbd>+<kbd>I</kbd> antes.</li>
+        <li><b>Corregir:</b> <kbd>E</kbd> abre un cuadro con las palabras seleccionadas (de un mismo hablante). Escriba el texto correcto; los espacios separan palabras. Si hay las mismas palabras, cada una conserva su marca temporal; si varias pasan a una, abarca de la primera a la última; en los demás casos las palabras nuevas no tienen tiempo propio y quedan asociadas al intervalo de las sustituidas. <kbd>M</kbd> abre el mismo cuadro con las palabras unidas.</li>
+        <li><b>Otras acciones de texto:</b> <kbd>Supr</kbd> elimina; <kbd>I</kbd> inserta palabras después (<kbd>Mayús</kbd>+<kbd>I</kbd> antes); <kbd>A</kbd> inserta una anotación como [pausa] o [risas] (no es una palabra: no cuenta ni se resalta); <kbd>D</kbd> marca o desmarca una palabra como dudosa, que se muestra como [¿palabra?].</li>
         <li><b>Turnos:</b> <kbd>T</kbd> divide el turno antes de la palabra, <kbd>Mayús</kbd>+<kbd>T</kbd> después, <kbd>P</kbd> abre un párrafo. Unir turnos: menú del nombre del hablante.</li>
         <li><b>Deshacer:</b> <kbd>Ctrl</kbd>+<kbd>Z</kbd>; rehacer: <kbd>Ctrl</kbd>+<kbd>Y</kbd> o <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>Z</kbd>. <kbd>Ctrl</kbd>+<kbd>S</kbd> descarga las correcciones.</li>
         <li><b>Audio:</b> <kbd>Espacio</kbd> reproduce o pausa; <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> &minus;5 s/+5 s (sin <kbd>Mayús</kbd>).</li>
@@ -577,8 +601,11 @@ footer p { margin: .15rem 0; }
       <h3>Palabras añadidas y sin tiempo</h3>
       <p>Las palabras insertadas por una persona no tienen marca temporal propia: se ven en cursiva y con fondo verde, nunca se resaltan durante la reproducción. Un intervalo opcional indica solo dónde se dijeron aproximadamente.</p>
       <h3>Guardar</h3>
-      <p>Las correcciones son un archivo aparte (<code>transcript.corrections.json</code>); la transcripción automática no se modifica. «Exportar transcripción curada» crea una copia de lectura con las correcciones aplicadas; no sustituye al archivo de correcciones.</p>
-      <p>Nada se guarda en el navegador: si cierra la página sin descargar, se pierden los cambios.</p>
+      <p>Cada <b>Guardar</b> (<kbd>Ctrl</kbd>+<kbd>S</kbd>) crea una <b>revisión</b> nueva en la carpeta <code>curation/revisions/</code> de la entrevista; las revisiones no se sobrescriben ni se borran. Con «Abrir entrevista» en Edge o Chrome el navegador pide una vez permiso de lectura y escritura sobre la carpeta; el editor guarda además un borrador unos segundos después del último cambio y lo recupera al volver a abrir.</p>
+      <p>Si la carpeta se abrió sin permiso de escritura (por ejemplo en Firefox), Guardar descarga el archivo de la revisión: guárdelo en <code>curation/revisions/</code> o impórtelo con <code>curate import</code>. Hasta que se guarde en la carpeta, los cambios no están a salvo.</p>
+      <p>La transcripción automática no se modifica. «Exportar transcripción curada» crea una copia de lectura con las correcciones aplicadas. En «Versiones» se ven las revisiones, se restaura una anterior (como revisión nueva) y se elige entre versiones en competencia.</p>
+      <h3>Vista de lectura</h3>
+      <p>«Lectura» solo oculta los turnos que son claramente señales de escucha («mhm», «sí»…); no crea otra transcripción y es reversible. Al editar se muestra siempre la vista completa. En el menú de un turno se puede marcar un turno como señal de escucha o como contenido.</p>
     </section>
   </aside>
   <div class="dock" id="dock" role="toolbar" aria-label="Palabras seleccionadas" hidden>
@@ -587,15 +614,18 @@ footer p { margin: .15rem 0; }
       <span class="lab">Hablante:</span>
       <span id="dock-spk" class="row"></span>
       <span class="sepv"></span>
-      <button type="button" class="btn small" id="a-tb" title="Dividir el turno antes de la primera palabra (T)">Dividir antes</button>
-      <button type="button" class="btn small" id="a-ta" title="Dividir el turno después de la última palabra (Mayús+T)">Dividir después</button>
-      <button type="button" class="btn small" id="a-pa" title="Abrir un párrafo antes de la primera palabra (P)">Párrafo</button>
-      <span class="sepv"></span>
-      <button type="button" class="btn small" id="a-edit" title="Corregir o dividir la palabra (E)">Corregir</button>
-      <button type="button" class="btn small" id="a-merge" title="Unir palabras vecinas (M)">Unir palabras</button>
+      <span class="lab">Texto:</span>
+      <button type="button" class="btn small" id="a-edit" title="Corregir las palabras seleccionadas (E)">Corregir</button>
+      <button type="button" class="btn small" id="a-insa" title="Insertar palabras después (I)">Insertar</button>
+      <button type="button" class="btn small" id="a-annot" aria-haspopup="menu" title="Insertar una anotación como [pausa] (A)">Anotar &#9662;</button>
       <button type="button" class="btn small" id="a-del" title="Eliminar las palabras (Supr)">Eliminar</button>
-      <button type="button" class="btn small" id="a-insb" title="Insertar palabras antes (Mayús+I)">Insertar antes</button>
-      <button type="button" class="btn small" id="a-insa" title="Insertar palabras después (I)">Insertar después</button>
+      <button type="button" class="btn small" id="a-doubt" title="Marcar o desmarcar como dudosa (D)">Dudosa</button>
+      <span class="sepv"></span>
+      <span class="lab">Estructura:</span>
+      <button type="button" class="btn small" id="a-tb" title="Dividir el turno antes de la primera palabra (T)">Dividir turno</button>
+      <button type="button" class="btn small" id="a-jn" title="Unir el turno de la primera palabra con el anterior">Unir turnos</button>
+      <button type="button" class="btn small" id="a-pa" title="Abrir un párrafo antes de la primera palabra (P)">Párrafo</button>
+      <button type="button" class="btn small" id="a-more" aria-haspopup="menu" title="Más acciones">Más &#9662;</button>
       <button type="button" class="btn small" id="a-clear" title="Quitar la selección (Esc)">&#10005;</button>
     </div>
   </div>
@@ -642,6 +672,10 @@ footer p { margin: .15rem 0; }
   var NAME_CORRECTIONS = 'transcript.corrections.json';
   var NAME_AUTO_PLAYER = 'transcript.auto.player.json';
   var NAME_CURATED = 'transcript.curated.player.json';
+  var DIR_CURATION = 'curation', DIR_REVISIONS = 'revisions', DIR_BASES = 'bases', DIR_RECEIVED = 'received', NAME_DRAFT = 'draft.json';
+  var REV_SCHEMA = 'mares-curation-revision/v1', DRAFT_SCHEMA = 'mares-curation-draft/v1';
+  var REV_KINDS = ['edit', 'migration', 'import', 'rebase', 'restore', 'resolve'];
+  var AUTOSAVE_MS = 2000;
   var AUDIO_TYPES = {
     mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', oga: 'audio/ogg',
     opus: 'audio/ogg; codecs="opus"', wav: 'audio/wav', flac: 'audio/flac', webm: 'audio/webm'
@@ -691,13 +725,19 @@ footer p { margin: .15rem 0; }
      Everything in this block is pure: no DOM, no state.
      ================================================================ */
   var CORR_SCHEMA = 'mares-transcript-corrections/v1';
-  var OPS = ['set_speaker', 'break', 'join', 'text', 'delete', 'insert', 'split_word', 'merge_words',
+  var OPS = ['set_speaker', 'break', 'join', 'text', 'delete', 'insert', 'split_word', 'merge_words', 'replace', 'mark',
              'speaker_label', 'speaker_confirm', 'speaker_add', 'review', 'interview_review'];
+  var MARKS = ['uncertain', 'reception', 'content'];
+  var ANNOTATIONS = ['[inaudible]', '[pausa]', '[risas]', '[llanto]', '[tos]', '[suspiro]', '[ruido]'];
+  var RECEPTION = ['mhm', 'ajá', 'aja', 'sí', 'si', 'ya', 'vale', 'claro', 'ok', 'okey', 'ah', 'aha'];
+  var RECEPTION_MAX = 3;
   var BREAK_KINDS = ['paragraph', 'turn'];
   var REVIEW_STATES = ['checked', 'accepted', 'open'];
   var INTERVIEW_REVIEW = ['unreviewed', 'in_review', 'reviewed'];
   var F_RECON = 1, F_MANUAL_SPEAKER = 2, F_EDITED = 4, F_MANUAL_WORD = 8, F_ASR_REPAIR = 16;
-  var ID_RE = /^[A-Za-z0-9_.:@-]{1,64}$/;
+  var F_UNCERTAIN = 32, F_ANNOT = 64, F_NORM = 128, F_RECEPTION = 256, F_CONTENT = 512;
+  var MARK_FLAG = { uncertain: F_UNCERTAIN, reception: F_RECEPTION, content: F_CONTENT };
+  var FLAG_LIMIT = 1024;  var ID_RE = /^[A-Za-z0-9_.:@-]{1,64}$/;
   var NEW_ID_RE = /^m[0-9A-Za-z_.-]{1,40}$/;
   var LABEL_RE = /^[A-Za-z0-9_ÁÉÍÓÚÑáéíóúñ .-]{1,32}$/;
   var DIGEST_RE = /^[0-9a-f]{64}$/;
@@ -715,6 +755,29 @@ footer p { margin: .15rem 0; }
     if (typeof v !== 'string' || v.length > 2 * MAX_TEXT) return false;
     var n = cpLen(v);
     return n > 0 && n <= MAX_TEXT && v === pyStrip(v) && !/[\n\r\t]/.test(v);
+  }
+  /* an annotation token: text in square brackets, 1 to 40 characters inside (curation.ANNOTATION) */
+  function annotationOk(s) {
+    if (typeof s !== 'string' || s.length < 3 || s.length > 2 * 40 + 2 || s.charAt(0) !== '[' || s.charAt(s.length - 1) !== ']') return false;
+    var inner = s.slice(1, -1), n = cpLen(inner);
+    return n >= 1 && n <= 40 && !/[\[\]\n\r\t]/.test(inner);
+  }
+  function tokenOk(t) {
+    var kind = own(t, 'kind') ? t.kind : 'word';
+    if (kind === 'annotation') return annotationOk(t.text);
+    return kind === 'word' && textOk(t.text) && !annotationOk(t.text);
+  }
+  /* how a replacement keeps times: each (word for word), one (several -> one) or span (new tokens without own times) */
+  function replaceCase(words, news) {
+    for (var i = 0; i < news.length; i++) if (news[i].kind === 'annotation') return 'span';
+    if (news.length === words.length) return 'each';
+    return news.length === 1 ? 'one' : 'span';
+  }
+  /* what a reader sees of a word: an uncertain word as [¿word?] (punctuation after it stays outside) */
+  function displayText(text, flags) {
+    if (!(flags & F_UNCERTAIN) || (flags & F_ANNOT)) return text;
+    var core = text.replace(/[,.;:!?…]+$/, '');
+    return core ? '[¿' + core + '?]' + text.slice(core.length) : text;
   }
   function sameList(a, b) {
     if (!Array.isArray(b) || a.length !== b.length) return false;
@@ -761,13 +824,33 @@ footer p { margin: .15rem 0; }
         var nw = op.new;
         need(op.after === null || isId(op.after), where + ': after');
         var okNew = Array.isArray(nw) && nw.length > 0 && nw.length <= 200 && nw.every(function (w) {
-          return isObj(w) && typeof w.id === 'string' && NEW_ID_RE.test(w.id) && textOk(w.text);
+          return isObj(w) && typeof w.id === 'string' && NEW_ID_RE.test(w.id) && tokenOk(w);
         });
         need(okNew, where + ': las palabras nuevas necesitan id m… y texto');
         if (okNew) need(new Set(nw.map(function (w) { return w.id; })).size === nw.length, where + ': ids repetidos entre las palabras nuevas');
         var sp = op.span;
         need(sp === undefined || sp === null || (Array.isArray(sp) && sp.length === 2 && typeof sp[0] === 'number' && typeof sp[1] === 'number' &&
           isFinite(sp[0]) && isFinite(sp[1]) && sp[0] >= 0 && sp[0] <= sp[1]), where + ': span debe ser [inicio, fin] o null');
+      }
+      if (kind === 'replace') {
+        var rw = op.words, rp = op.prev, rn = op.new;
+        var rok = Array.isArray(rw) && rw.length > 0 && rw.length <= 200 && rw.every(isId) && new Set(rw).size === rw.length &&
+          Array.isArray(rp) && rp.length === rw.length && rp.every(function (x) { return typeof x === 'string'; }) &&
+          Array.isArray(rn) && rn.length > 0 && rn.length <= 200 &&
+          rn.every(function (x) { return isObj(x) && typeof x.id === 'string' && tokenOk(x); }) && new Set(rn.map(function (x) { return x.id; })).size === rn.length;
+        need(rok, where + ': replace necesita words, prev (sus textos) y palabras nuevas con id y texto');
+        if (rok) {
+          var rc = replaceCase(rw, rn);
+          if (rc === 'each') need(sameList(rn.map(function (x) { return x.id; }), rw), where + ': un reemplazo palabra por palabra conserva los identificadores');
+          else if (rc === 'one') need(rn[0].id === rw[0], where + ': el reemplazo por una palabra conserva el identificador de la primera');
+          else need(rn.every(function (x) { return NEW_ID_RE.test(x.id); }), where + ': las palabras nuevas necesitan id m…');
+        }
+      }
+      if (kind === 'mark') {
+        var mw = op.words, mp = op.prev;
+        need(Array.isArray(mw) && mw.length > 0 && mw.every(isId) && new Set(mw).size === mw.length && Array.isArray(mp) &&
+          mp.length === mw.length && mp.every(function (x) { return typeof x === 'boolean'; }), where + ': mark necesita words y prev (su estado actual)');
+        need(MARKS.indexOf(op.mark) >= 0 && typeof op.value === 'boolean', where + ': mark debe ser uncertain, reception o content con value true/false');
       }
       if (kind === 'speaker_label' || kind === 'speaker_add') {
         need(isId(op.speaker), where + ': speaker');
@@ -791,6 +874,7 @@ footer p { margin: .15rem 0; }
       var w = m.words[i];
       var c = { id: w.id, text: w.text, start: w.start, end: w.end, timed: w.timed, speaker: w.speaker, flags: w.flags };
       if (w.span) c.span = w.span.slice();
+      if (w.replaces) c.replaces = w.replaces.slice();
       words[i] = c;
     }
     var speakers = dict(), breaks = dict(), review = dict();
@@ -810,7 +894,9 @@ footer p { margin: .15rem 0; }
     d.turns.forEach(function (t) {
       t.w.forEach(function (w, i) {
         if (i === 0 && t.c) breaks[w[4]] = 'auto';
-        words.push({ id: w[4], text: w[0], start: w[1], end: w[2], timed: w[1] !== null, speaker: t.k, flags: w[3] });
+        var mw = { id: w[4], text: w[0], start: w[1], end: w[2], timed: w[1] !== null, speaker: t.k, flags: w[3] };
+        if (w.length > 5 && w[5]) mw.span = [w[5][0], w[5][1]];
+        words.push(mw);
       });
     });
     return { speakers: speakers, words: words, breaks: breaks, joins: [], review: dict(), interview_review: null };
@@ -903,7 +989,7 @@ footer p { margin: .15rem 0; }
       var speaker = own(op, 'speaker') ? op.speaker : (neighbour ? neighbour.speaker : null);
       if (speaker !== null && !has(m.speakers, speaker)) return 'unknown speaker';
       var fresh = op.new.map(function (nw) {
-        var c = { id: nw.id, text: nw.text, start: null, end: null, timed: false, speaker: speaker, flags: F_MANUAL_WORD };
+        var c = { id: nw.id, text: nw.text, start: null, end: null, timed: false, speaker: speaker, flags: F_MANUAL_WORD | (nw.kind === 'annotation' ? F_ANNOT : 0) };
         if (Array.isArray(op.span) && op.span.length) c.span = op.span.slice();
         return c;
       });
@@ -937,8 +1023,71 @@ footer p { margin: .15rem 0; }
       var merged = { id: first.id, text: op.text, start: timed ? first.start : null, end: timed ? last.end : null, timed: timed,
                      speaker: first.speaker, flags: first.flags | F_EDITED };
       if (first.span) merged.span = first.span.slice();
+      if (first.replaces) merged.replaces = first.replaces.slice();
       for (i = 1; i < ws.length; i++) delete m.breaks[ws[i].id];
       words.splice(pos[0], ws.length, merged);
+      return null;
+    }
+    if (kind === 'replace') {
+      ws = wordsOf(op.words);
+      if (ws === null) return 'word not found';
+      var rpos = op.words.map(function (id) { return index.get(id); });
+      for (i = 0; i < rpos.length; i++) if (rpos[i] !== rpos[0] + i) return 'words to replace are not neighbours';
+      if (!sameList(ws.map(function (x) { return x.text; }), op.prev)) return 'text of a word changed since the correction was made';
+      for (i = 1; i < ws.length; i++) if (ws[i].speaker !== ws[0].speaker) return 'words to replace belong to different speakers';
+      var rcase = replaceCase(op.words, op.new);
+      if (rcase === 'each') {
+        for (i = 0; i < ws.length; i++) {
+          if (ws[i].text !== op.new[i].text) { ws[i].text = op.new[i].text; ws[i].flags |= F_EDITED; }
+        }
+        return null;
+      }
+      var rfirst = ws[0], rlast = ws[ws.length - 1];
+      if (rcase === 'one') {
+        var rtimed = rfirst.timed && rlast.timed;
+        var one = { id: rfirst.id, text: op.new[0].text, start: rtimed ? rfirst.start : null, end: rtimed ? rlast.end : null, timed: rtimed,
+                    speaker: rfirst.speaker, flags: rfirst.flags | F_EDITED };
+        if (rfirst.span) one.span = rfirst.span.slice();
+        if (rfirst.replaces) one.replaces = rfirst.replaces.slice();
+        if (!rtimed) {
+          var sp1 = spanOf(ws);
+          if (sp1) one.span = sp1; else delete one.span;
+        }
+        for (i = 1; i < ws.length; i++) {
+          delete m.breaks[ws[i].id];
+          k = m.joins.indexOf(ws[i].id);
+          if (k >= 0) m.joins.splice(k, 1);
+        }
+        words.splice(rpos[0], ws.length, one);
+        return null;
+      }
+      for (i = 0; i < op.new.length; i++) if (index.has(op.new[i].id) && op.words.indexOf(op.new[i].id) < 0) return 'new token id already exists';
+      var sp2 = spanOf(ws);
+      var tokens = op.new.map(function (t) {
+        var c = { id: t.id, text: t.text, start: null, end: null, timed: false, speaker: rfirst.speaker,
+                  flags: (rfirst.flags & F_MANUAL_SPEAKER) | F_EDITED | F_MANUAL_WORD | (t.kind === 'annotation' ? F_ANNOT : 0) };
+        if (sp2) c.span = sp2.slice();
+        c.replaces = op.words.slice();
+        return c;
+      });
+      var kindBefore = m.breaks[rfirst.id];
+      delete m.breaks[rfirst.id];
+      for (i = 1; i < ws.length; i++) delete m.breaks[ws[i].id];
+      for (i = 0; i < ws.length; i++) {
+        k = m.joins.indexOf(ws[i].id);
+        if (k >= 0) m.joins.splice(k, 1);
+      }
+      if (kindBefore !== undefined) m.breaks[tokens[0].id] = kindBefore;
+      Array.prototype.splice.apply(words, [rpos[0], ws.length].concat(tokens));
+      return null;
+    }
+    if (kind === 'mark') {
+      ws = wordsOf(op.words);
+      if (ws === null) return 'word not found';
+      var bit = MARK_FLAG[op.mark];
+      if (!sameList(ws.map(function (x) { return (x.flags & bit) !== 0; }), op.prev)) return 'mark of a word changed since the correction was made';
+      var other = op.mark === 'reception' ? F_CONTENT : (op.mark === 'content' ? F_RECEPTION : 0);
+      for (i = 0; i < ws.length; i++) ws[i].flags = op.value ? ((ws[i].flags | bit) & ~other) : (ws[i].flags & ~bit);
       return null;
     }
     if (kind === 'speaker_add') {
@@ -961,6 +1110,17 @@ footer p { margin: .15rem 0; }
     return 'unknown op';
   }
 
+  /* the time interval of the words a replacement takes away (own times or their spans) */
+  function spanOf(ws) {
+    var a = [], b = [];
+    ws.forEach(function (w) {
+      var s0 = w.timed ? w.start : (w.span ? w.span[0] : null), e0 = w.timed ? w.end : (w.span ? w.span[1] : null);
+      if (s0 !== null && s0 !== undefined) a.push(s0);
+      if (e0 !== null && e0 !== undefined) b.push(e0);
+    });
+    return a.length && b.length ? [Math.min.apply(null, a), Math.max.apply(null, b)] : null;
+  }
+
   /* apply a whole corrections file to a model; the model is not changed */
   function applyCorrections(model, corr, baseDigest) {
     var problems = validateCorrections(corr);
@@ -974,9 +1134,38 @@ footer p { margin: .15rem 0; }
     return { model: m, result: { base_matches: corr.base.digest === baseDigest, applied: applied, conflicts: conflicts } };
   }
 
+  /* ---- reading view (Lectura): which turns are clearly reception signals (curation.reading_hidden) ---- */
+  var TRIM_CHARS = '¿¡,.;:!?…"\'“”«»()';
+  function bareText(text) {
+    var s = pyStrip(text), a = 0, b = s.length;
+    while (a < b && TRIM_CHARS.indexOf(s.charAt(a)) >= 0) a++;
+    while (b > a && TRIM_CHARS.indexOf(s.charAt(b - 1)) >= 0) b--;
+    return s.slice(a, b).toLowerCase();
+  }
+  /* turns: [{ k (speaker key or null), w: [[text, start, end, flags, ...]] }]; returns one boolean per turn */
+  function readingHidden(turns) {
+    var out = new Array(turns.length);
+    for (var k = 0; k < turns.length; k++) {
+      var t = turns[k], spoken = t.w.filter(function (w) { return !(w[3] & F_ANNOT); });
+      if (!spoken.length || t.w.some(function (w) { return (w[3] & F_CONTENT) !== 0; })) { out[k] = false; continue; }
+      if (spoken.every(function (w) { return (w[3] & F_RECEPTION) !== 0; })) { out[k] = true; continue; }
+      var before = k > 0 ? turns[k - 1] : null, after = k + 1 < turns.length ? turns[k + 1] : null;
+      out[k] = t.k !== null && spoken.length <= RECEPTION_MAX &&
+        spoken.every(function (w) { return RECEPTION.indexOf(bareText(w[0])) >= 0 && w[0].indexOf('?') < 0; }) &&
+        before !== null && after !== null && before.k === after.k && before.k !== null && before.k !== t.k &&
+        before.w[before.w.length - 1][0].indexOf('?') < 0;
+    }
+    return out;
+  }
+  function modelHidden(m) {
+    return readingHidden(deriveTurns(m).map(function (t) {
+      return { k: t.speaker, w: t.words.map(function (w) { return [w.text, w.start, w.end, w.flags]; }) };
+    }));
+  }
+
   function labelsOfLines(m) {
     var text = new Map();
-    m.words.forEach(function (w) { text.set(w.id, w.text); });
+    m.words.forEach(function (w) { text.set(w.id, displayText(w.text, w.flags)); });
     return deriveTurns(m).map(function (t) {
       return [t.speaker !== null ? m.speakers[t.speaker].label : 'UNK', t.words.map(function (w) { return text.get(w.id); }).join(' ')];
     });
@@ -987,7 +1176,9 @@ footer p { margin: .15rem 0; }
     return {
       words: m.words.map(function (w) { return [w.id, w.text, w.start, w.end, w.timed, w.speaker, w.flags, w.span || null]; }),
       turns: deriveTurns(m).map(function (t) { return [t.speaker, t.words.map(function (w) { return w.id; }), t.continues]; }),
-      lines: labelsOfLines(m), speakers: m.speakers, review: m.review, interview_review: m.interview_review
+      lines: labelsOfLines(m), speakers: m.speakers, review: m.review, interview_review: m.interview_review,
+      hidden: modelHidden(m),
+      replaces: m.words.reduce(function (acc, w) { if (w.replaces && w.replaces.length) acc[w.id] = w.replaces; return acc; }, {})
     };
   }
 
@@ -1035,9 +1226,11 @@ footer p { margin: .15rem 0; }
   var MSG_V1 = 'Este archivo usa un formato anterior (v1), sin identificadores de palabra: se puede leer, pero no editar. ' +
     'Genere de nuevo «transcript.player.json» para poder editar.';
   var MSG_CANON = 'Esta transcripción se abrió desde «transcript.json». Para editar se necesita «transcript.player.json» (versión 2).';
-  var MSG_CURATED = 'Esta transcripción ya incluye correcciones humanas. Para seguir editando se necesita la transcripción automática original: ' +
-    'el archivo «' + NAME_AUTO_PLAYER + '», que escribe «render» y debe estar en la misma carpeta. ' +
-    'Si falta, ejecute «render» de nuevo; también puede abrir la transcripción automática original y cargar sus correcciones.';
+  var MSG_CURATED = 'Esta transcripción ya incluye correcciones humanas. Para seguir editando se necesita la transcripción automática original ' +
+    '(en «' + DIR_CURATION + '/' + DIR_BASES + '/» o, en carpetas antiguas, «' + NAME_AUTO_PLAYER + '»), que escribe «render» junto a la entrevista. ' +
+    'Si falta, ejecute «render» de nuevo.';
+  var MSG_BASE_MISSING = 'No se encuentra la transcripción automática sobre la que se hicieron las correcciones: la transcripción automática cambió. ' +
+    'Ejecute «render» para que la curación se traslade a la nueva versión; el editor no la traslada por su cuenta.';
   var MSG_AUTO_MISMATCH = 'Esta transcripción ya incluye correcciones humanas, pero «' + NAME_AUTO_PLAYER + '» no es su base: ';
 
   function normalizePlayerV1(o) {
@@ -1097,13 +1290,18 @@ footer p { margin: .15rem 0; }
       var words = new Array(t.w.length);
       for (var j = 0; j < t.w.length; j++) {
         var w = t.w[j];
-        if (!Array.isArray(w) || w.length !== 5 || !isStr(w[0], LIMITS.text)) bad('palabra');
+        if (!Array.isArray(w) || w.length < 5 || w.length > 6 || !isStr(w[0], LIMITS.text)) bad('palabra');
         var a = w[1], b = w[2];
         if (!((a === null && b === null) || (isNum(a) && isNum(b)))) bad('tiempos de una palabra');
-        if (!(Number.isInteger(w[3]) && w[3] >= 0 && w[3] < 32)) bad('marcas de una palabra');
+        if (!(Number.isInteger(w[3]) && w[3] >= 0 && w[3] < FLAG_LIMIT)) bad('marcas de una palabra');
         if (!isId(w[4]) || ids.has(w[4])) bad('identificador de palabra');
+        var wspan = null;
+        if (w.length === 6 && w[5] !== null) {
+          if (!Array.isArray(w[5]) || w[5].length !== 2 || !isNum(w[5][0]) || !isNum(w[5][1]) || w[5][0] > w[5][1]) bad('intervalo de una palabra');
+          wspan = [w[5][0], w[5][1]];
+        }
         ids.add(w[4]);
-        words[j] = [w[0], a, b, w[3], w[4], null];
+        words[j] = [w[0], a, b, w[3], w[4], wspan];
       }
       turns[i] = { s: se[0], e: se[1], sp: t.sp, k: key, kind: key === null ? 'unk' : speakers[key].kind, c: t.c === true, o: t.o === true, u: t.u === true, w: words };
     }
@@ -1121,9 +1319,9 @@ footer p { margin: .15rem 0; }
     var idOk = ID_RE.test(o.id);
     var editable = !curated && idOk;
     return {
-      curated: curated, base: o.base,
+      v2: true, curated: curated, base: o.base, idOk: idOk, revision: typeof o.revision === 'string' && o.revision.length <= 80 ? o.revision : null,
       id: o.id, title: o.title, duration: o.duration, review: o.status.review, statusText: o.statusText, footer: o.footer,
-      turns: turns, getTxt: function () { return txt; }, editable: editable,
+      turns: turns, getTxt: function () { return txt; }, editable: editable, reviewPoints: o.review !== undefined ? review : null,
       whyNot: curated ? MSG_CURATED : (idOk ? '' : 'El identificador de la entrevista no es válido para un archivo de correcciones.'),
       edit: !editable ? null : { base: o.base, speakers: speakers, turns: turns, review: review, txt: txt, audio: isStr(o.audio, 300) ? o.audio : '', status: o.status }
     };
@@ -1191,8 +1389,10 @@ footer p { margin: .15rem 0; }
   /* the word marks of curation.model_from_transcript */
   function canonicalFlags(w) {
     var origin = typeof w.origin === 'string' ? w.origin : 'asr';
-    return (w.attribution === 'reconstructed' ? F_RECON : 0) | (origin !== 'asr' && origin !== 'manual' ? F_ASR_REPAIR : 0) |
-      (w.attribution === 'manual' ? F_MANUAL_SPEAKER : 0) | (origin === 'manual' ? F_MANUAL_WORD : 0);
+    return (w.attribution === 'reconstructed' || w.attribution_auto === 'reconstructed' ? F_RECON : 0) | (w.edited ? F_EDITED : 0) |
+      (origin !== 'asr' && origin !== 'manual' ? F_ASR_REPAIR : 0) | (w.attribution === 'manual' || w.rule === 'manual' ? F_MANUAL_SPEAKER : 0) |
+      (origin === 'manual' ? F_MANUAL_WORD : 0) | (w.uncertain ? F_UNCERTAIN : 0) | (w.kind === 'annotation' ? F_ANNOT : 0) | (w.norm ? F_NORM : 0) |
+      (w.reading === 'reception' ? F_RECEPTION : 0) | (w.reading === 'content' ? F_CONTENT : 0);
   }
 
   function normalizeCanonical(o) {
@@ -1233,7 +1433,8 @@ footer p { margin: .15rem 0; }
         var w = byId.get(t.word_ids[j]);
         if (!w) bad('turno ' + (i + 1) + ' cita una palabra inexistente');
         var timed = w.timed === true && isNum(w.start) && isNum(w.end);
-        words[j] = [w.text, timed ? r3(w.start) : null, timed ? r3(w.end) : null, canonicalFlags(w), null, null];
+        var cspan = !timed && Array.isArray(w.span) && w.span.length === 2 && isNum(w.span[0]) && isNum(w.span[1]) ? [r3(w.span[0]), r3(w.span[1])] : null;
+        words[j] = [w.text, timed ? r3(w.start) : null, timed ? r3(w.end) : null, canonicalFlags(w), null, cspan];
       }
       turns[i] = { s: r3(s), e: r3(e), sp: label, k: null, kind: speakerKind(label, interviewee), c: t.continues === true, o: t.overlap === true,
                    u: t.uncertain === true, w: words };
@@ -1306,22 +1507,415 @@ footer p { margin: .15rem 0; }
   }
 
   /* ================================================================
+     Curation store (ADR-0038, mares.transcription.revisions): the revisions of one interview live in
+     <interview>/curation/ . Everything here follows the Python module; shared fixtures check the hashes.
+     ================================================================ */
+  var REV_ID_RE = /^(\d{4})_([A-Za-z0-9]{1,12})_([0-9a-f]{8})$/;
+  var BASE_FILE_RE = /^([0-9a-f]{64})\.player\.json$/;
+  var utf8 = new TextEncoder();
+
+  /* canonical JSON: sorted keys, no spaces, UTF-8; numbers as JSON.stringify writes them (2.0 -> 2, like Python's canonical()) */
+  function canonical(v) {
+    if (v === null || typeof v !== 'object') return JSON.stringify(v);
+    if (Array.isArray(v)) return '[' + v.map(canonical).join(',') + ']';
+    return '{' + Object.keys(v).filter(function (k) { return v[k] !== undefined; }).sort().map(function (k) { return JSON.stringify(k) + ':' + canonical(v[k]); }).join(',') + '}';
+  }
+
+  /* SHA-256 without crypto.subtle (a page without a secure context has none); bytes: Uint8Array */
+  function sha256Js(bytes) {
+    var maxWord = Math.pow(2, 32), i, hash = [], k = [], primes = 0, composite = {};
+    for (var cand = 2; primes < 64; cand++) {
+      if (!composite[cand]) {
+        for (i = 0; i < 313; i += cand) composite[i] = cand;
+        hash[primes] = (Math.pow(cand, 0.5) * maxWord) | 0;
+        k[primes++] = (Math.pow(cand, 1 / 3) * maxWord) | 0;
+      }
+    }
+    var len = bytes.length, total = (((len + 8) >> 6) + 1) * 64;
+    var buf = new Uint8Array(total);
+    buf.set(bytes);
+    buf[len] = 0x80;
+    var dv = new DataView(buf.buffer);
+    dv.setUint32(total - 8, Math.floor(len * 8 / maxWord));
+    dv.setUint32(total - 4, (len * 8) >>> 0);
+    var H = hash.slice(0, 8), w = new Array(64);
+    function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+    for (var off = 0; off < total; off += 64) {
+      for (i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4);
+      for (i = 16; i < 64; i++) {
+        var w15 = w[i - 15], w2 = w[i - 2];
+        w[i] = (w[i - 16] + (rotr(w15, 7) ^ rotr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rotr(w2, 17) ^ rotr(w2, 19) ^ (w2 >>> 10))) | 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (i = 0; i < 64; i++) {
+        var t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + k[i] + w[i]) | 0;
+        var t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    return H.map(function (x) { return ('00000000' + (x >>> 0).toString(16)).slice(-8); }).join('');
+  }
+  function hexOf(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+  function sha256Bytes(bytes) {
+    var u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === 'function') {
+      return window.crypto.subtle.digest('SHA-256', u8).then(hexOf);
+    }
+    return Promise.resolve(sha256Js(u8));
+  }
+  function sha256Text(text) { return sha256Bytes(utf8.encode(text)); }
+
+  function initialsOf(by) { return (String(by || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 12)) || 'X'; }
+  function payloadHash(doc) {
+    var copy = {};
+    Object.keys(doc).forEach(function (k) { if (k !== 'revision' && k !== 'integrity') copy[k] = doc[k]; });
+    return sha256Text(canonical(copy));
+  }
+
+  /* problems of a revision (or draft) document; [] when it is valid and intact (revisions.check) */
+  function checkDoc(doc, interviewId, draft) {
+    if (!isObj(doc)) return Promise.resolve(['no es un objeto JSON']);
+    var schema = draft ? DRAFT_SCHEMA : REV_SCHEMA;
+    if (doc.schema !== schema) return Promise.resolve(['el esquema no es ' + schema]);
+    return payloadHash(doc).then(function (sha) {
+      var problems = [], integ = doc.integrity;
+      if (!isObj(integ) || integ.payload_sha256 !== sha) problems.push('la comprobación de integridad falló (modificado o incompleto)');
+      if (interviewId !== null && doc.interview_id !== interviewId) problems.push('pertenece a otra entrevista');
+      if (!isObj(doc.base) || typeof doc.base.digest !== 'string' || !DIGEST_RE.test(doc.base.digest)) problems.push('falta base.digest');
+      if (!draft) {
+        var m = REV_ID_RE.exec(typeof doc.revision === 'string' ? doc.revision : '');
+        if (!m || parseInt(m[1], 10) !== doc.seq || m[2] !== initialsOf(typeof doc.by === 'string' ? doc.by : '') ||
+            (isObj(integ) && m[3] !== String(integ.payload_sha256 || '').slice(0, 8))) problems.push('el identificador de la revisión no corresponde a su contenido');
+        if (REV_KINDS.indexOf(doc.kind) < 0) problems.push('tipo desconocido');
+        var par = doc.parent;
+        if (par !== null && !(isObj(par) && REV_ID_RE.test(String(par.revision || '')) && DIGEST_RE.test(String(par.sha256 || '')))) problems.push('parent debe ser null o {revision, sha256}');
+      }
+      if (typeof doc.by !== 'string' || !doc.by) problems.push('falta by');
+      var vp = validateCorrections({ schema: CORR_SCHEMA, interview_id: doc.interview_id, base: doc.base, operations: doc.operations });
+      if (vp.length) problems.push('operaciones: ' + vp.slice(0, 3).join('; '));
+      return problems;
+    });
+  }
+
+  /* a revision document as Python's make_revision builds it (id and hash included) */
+  function makeRevisionDoc(o) {
+    var doc = {
+      schema: REV_SCHEMA, interview_id: o.interview_id, seq: o.seq,
+      parent: o.parent ? { revision: o.parent.revision, sha256: o.parent.integrity.payload_sha256 } : null,
+      base: { digest: o.base_digest }, by: o.by, saved_at: o.saved_at, kind: o.kind, operations: o.operations
+    };
+    if (o.source) doc.source = o.source;
+    if (o.resolves && o.resolves.length) doc.resolves = o.resolves.slice().sort();
+    if (o.note) doc.note = o.note;
+    return payloadHash(doc).then(function (sha) {
+      var out = { revision: ('0000' + o.seq).slice(-4) + '_' + initialsOf(o.by) + '_' + sha.slice(0, 8) };
+      Object.keys(doc).forEach(function (k) { out[k] = doc[k]; });
+      out.integrity = { payload_sha256: sha };
+      return out;
+    });
+  }
+  function docText(doc) { return JSON.stringify(doc, null, 1) + '\n'; }
+
+  /* the bytes of a file, read as a stream (no whole-buffer API: the page never turns bytes into anything but text and digests) */
+  async function bytesOf(file) {
+    var rd = file.stream().getReader(), parts = [], n = 0, r, o = 0;
+    for (;;) {
+      r = await rd.read();
+      if (r.done) break;
+      parts.push(r.value);
+      n += r.value.length;
+    }
+    var out = new Uint8Array(n);
+    parts.forEach(function (p) { out.set(p, o); o += p.length; });
+    return out;
+  }
+  function readUtf8(file) {
+    return bytesOf(file).then(function (buf) { return new TextDecoder('utf-8', { fatal: true }).decode(buf); });
+  }
+
+  /* heads: valid revisions nobody names as parent and no `resolve` revision lists */
+  function computeHeads(st) {
+    var named = new Set(), resolved = new Set();
+    st.problems = [];
+    st.revisions.forEach(function (doc, rid) {
+      var parent = doc.parent;
+      if (parent) {
+        named.add(parent.revision);
+        var pdoc = st.revisions.get(parent.revision);
+        if (!pdoc) st.problems.push(rid + ': falta la revisión anterior ' + parent.revision);
+        else if (pdoc.integrity.payload_sha256 !== parent.sha256) st.problems.push(rid + ': la revisión anterior ' + parent.revision + ' tiene otro contenido');
+      }
+      (Array.isArray(doc.resolves) ? doc.resolves : []).forEach(function (r) { resolved.add(r); });
+    });
+    st.heads = Array.from(st.revisions.keys()).filter(function (r) { return !named.has(r) && !resolved.has(r); }).sort();
+  }
+
+  /* `cur`: { revs: [{name, file}], bases: Map(digest -> File), draft: File|null } -> state */
+  async function scanStore(cur, interviewId) {
+    var st = { revisions: new Map(), damaged: [], problems: [], heads: [], draft: null, draftProblem: null };
+    var files = cur.revs.slice().sort(function (a, b) { return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0); });
+    for (var i = 0; i < files.length; i++) {
+      var name = files[i].name, doc = null;
+      if (files[i].file.size > LIMITS.bytes) { st.damaged.push({ file: name, reason: 'demasiado grande' }); continue; }
+      try { doc = JSON.parse(await readUtf8(files[i].file)); } catch (err) { st.damaged.push({ file: name, reason: 'ilegible' }); continue; }
+      var problems = await checkDoc(doc, interviewId, false);
+      if (!problems.length && name.replace(/\.json$/, '') !== doc.revision) problems.push('el nombre del archivo no coincide con la revisión');
+      if (problems.length) { st.damaged.push({ file: name, reason: problems.join('; ') }); continue; }
+      st.revisions.set(doc.revision, doc);
+    }
+    computeHeads(st);
+    if (cur.draft) {
+      try {
+        var d = JSON.parse(await readUtf8(cur.draft)), dp = await checkDoc(d, interviewId, true);
+        if (dp.length) st.draftProblem = dp.join('; '); else st.draft = d;
+      } catch (err) { st.draftProblem = 'ilegible'; }
+    }
+    return st;
+  }
+  function chainOf(st, rid) {
+    var out = [];
+    while (rid && st.revisions.has(rid) && out.indexOf(rid) < 0) {
+      out.push(rid);
+      var p = st.revisions.get(rid).parent;
+      rid = p ? p.revision : null;
+    }
+    return out;
+  }
+
+  /* ---------- reading the folder through a directory handle (File System Access API) ---------- */
+  function isNotFound(err) { return !!err && (err.name === 'NotFoundError' || err.name === 'TypeMismatchError'); }
+  async function dirOpt(dh, name) {
+    try { return await dh.getDirectoryHandle(name); } catch (err) { if (isNotFound(err)) return null; throw err; }
+  }
+  async function fileOpt(dh, name) {
+    try { return await dh.getFileHandle(name); } catch (err) { if (isNotFound(err)) return null; throw err; }
+  }
+  async function curationFromHandle(dh) {
+    var cur = { revs: [], bases: new Map(), draft: null, corr: null };
+    var cdir = await dirOpt(dh, DIR_CURATION), entry;
+    if (cdir) {
+      var rdir = await dirOpt(cdir, DIR_REVISIONS);
+      if (rdir) {
+        for await (entry of rdir.entries()) {
+          if (entry[1].kind === 'file' && /\.json$/.test(entry[0])) cur.revs.push({ name: entry[0], file: await entry[1].getFile() });
+        }
+      }
+      var bdir = await dirOpt(cdir, DIR_BASES);
+      if (bdir) {
+        for await (entry of bdir.entries()) {
+          var bm = BASE_FILE_RE.exec(entry[0]);
+          if (entry[1].kind === 'file' && bm) cur.bases.set(bm[1], await entry[1].getFile());
+        }
+      }
+      var dfh = await fileOpt(cdir, NAME_DRAFT);
+      if (dfh) cur.draft = await dfh.getFile();
+    }
+    var cfh = await fileOpt(dh, NAME_CORRECTIONS);
+    if (cfh) cur.corr = await cfh.getFile();
+    return cur;
+  }
+
+  /* all files of a picked folder that matter (relative to the folder's parent, like webkitRelativePath) */
+  async function walkHandle(root) {
+    var items = [], handles = new Map(), count = 0;
+    async function walk(dh, rel, depth) {
+      handles.set(rel, dh);
+      var inCuration = rel.split('/').indexOf(DIR_CURATION) >= 0;
+      for await (var entry of dh.entries()) {
+        var name = entry[0], h = entry[1];
+        if (++count > 300000) throw userError('La carpeta contiene demasiados archivos.');
+        if (h.kind === 'directory') { if (depth < 12) await walk(h, rel + '/' + name, depth + 1); continue; }
+        var wanted = inCuration ? /\.json$/.test(name) :
+          (name === NAME_PLAYER_JSON || name === NAME_CANON_JSON || name === NAME_AUTO_PLAYER || name === NAME_CORRECTIONS || own(AUDIO_TYPES, extOf(name)));
+        if (wanted) items.push({ rel: rel + '/' + name, file: await h.getFile() });
+      }
+    }
+    await walk(root, root.name, 0);
+    return { items: items, handles: handles };
+  }
+
+  /* ---------- writing: nothing is overwritten, every write is read back ---------- */
+  function errText(err) {
+    var n = err && err.name, m = err && err.message ? String(err.message) : '';
+    if (err && err.user) return m;
+    if (n === 'NotAllowedError' || n === 'SecurityError') return 'sin permiso de escritura en la carpeta';
+    if (n === 'QuotaExceededError') return 'no hay espacio suficiente';
+    return short(m || n || 'error del navegador');
+  }
+  async function writePermission(dh, ask) {
+    if (!dh) return false;
+    if (typeof dh.queryPermission !== 'function') return true;
+    var st = await dh.queryPermission({ mode: 'readwrite' });
+    if (st === 'granted') return true;
+    if (ask && typeof dh.requestPermission === 'function') return (await dh.requestPermission({ mode: 'readwrite' })) === 'granted';
+    return false;
+  }
+  async function dirCreate(dh, names) {
+    for (var i = 0; i < names.length; i++) dh = await dh.getDirectoryHandle(names[i], { create: true });
+    return dh;
+  }
+  /* write `data` (string or Blob) into dh/name; createOnly: an existing file is an error. Returns the text read back. */
+  async function writeVerified(dh, name, data, createOnly) {
+    var existed = (await fileOpt(dh, name)) !== null;
+    if (existed && createOnly) throw userError('«' + name + '» ya existe; no se sobrescribe nada.');
+    var fh = await dh.getFileHandle(name, { create: true }), w = null;
+    try {
+      w = await fh.createWritable();
+      await w.write(data);
+      await w.close();
+    } catch (err) {
+      try { if (w && typeof w.abort === 'function') await w.abort(); } catch (e2) { /* the write already failed */ }
+      if (!existed) {      /* a file this call created and left empty is removed again; nothing else is ever deleted */
+        try { if ((await fh.getFile()).size === 0) await dh.removeEntry(name); } catch (e3) { /* keep it */ }
+      }
+      throw err;
+    }
+    var back = await fh.getFile();
+    return typeof data === 'string' ? back.text().then(function (t) {
+      if (t !== data) throw userError('«' + name + '» no se lee igual que se escribió.');
+      return t;
+    }) : bytesOf(back).then(function (buf) { return sha256Bytes(buf); });
+  }
+  function stampOf(ms) { return new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, ''); }
+
+  /* What opening an interview needs from the store: the head, the base it is bound to, a draft to resume,
+     a v1.2 corrections file to take over. JavaScript never rebases: a head whose base is gone stays read-only. */
+  function dateTimeEs(iso) {
+    var m = /^([0-9]{4}-[0-9]{2}-[0-9]{2})T([0-9]{2}:[0-9]{2}:[0-9]{2})/.exec(String(iso || ''));
+    return m ? m[1] + ' ' + m[2] : String(iso || '?');
+  }
+  async function prepareEditing(model, pkg, rawText) {
+    if (!model.v2 || !model.idOk) return model;
+    var id = model.id, dh = pkg.dirHandle || null, notes = [], warn = false, drawer = null;
+    var cur = pkg.cur || { revs: [], bases: new Map(), draft: null, corr: pkg.corr || null };
+    if (dh) {
+      try { cur = await curationFromHandle(dh); } catch (err) { notes.push('No se pudo leer la carpeta curation/ (' + errText(err) + ').'); warn = true; }
+      try { if (typeof dh.queryPermission === 'function' && (await dh.queryPermission({ mode: 'readwrite' })) === 'denied') { dh = null; notes.push('No hay permiso de escritura en la carpeta: «Guardar» descarga el archivo de la revisión.'); warn = true; } } catch (e) { /* ignore */ }
+    }
+    cur.auto = pkg.auto || null;
+    var st = await scanStore(cur, id);
+
+    /* a v1.2 corrections file next to the interview */
+    var legacy = null;
+    if (cur.corr) {
+      try {
+        if (cur.corr.size > LIMITS.corrections) fail('«' + short(cur.corr.name) + '» es demasiado grande.');
+        var lbytes = await bytesOf(cur.corr), lsha = await sha256Bytes(lbytes), migrated = false;
+        st.revisions.forEach(function (r) { if (r.source && r.source.sha256 === lsha) migrated = true; });
+        if (!migrated) {
+          var ldoc;
+          try { ldoc = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(lbytes)); } catch (e) { fail('«' + short(cur.corr.name) + '» no es un JSON válido.'); }
+          var lp = validateCorrections(ldoc);
+          if (lp.length) fail('«' + short(cur.corr.name) + '» no es un archivo de correcciones válido: ' + lp.slice(0, 3).join('; ') + '.');
+          if (ldoc.interview_id !== id) fail('«' + short(cur.corr.name) + '» es de otra entrevista.');
+          if (st.revisions.size) {
+            notes.push('Hay un «' + NAME_CORRECTIONS + '» de v1.2 que no está entre las revisiones y no se cargó para no pisar el trabajo más reciente; impórtelo con «curate import».');
+            warn = true;
+          } else {
+            legacy = { name: cur.corr.name, file: cur.corr, sha: lsha, doc: ldoc, size: lbytes.byteLength, modified: cur.corr.lastModified };
+          }
+        }
+      } catch (err) { notes.push(errText(err)); warn = true; }
+    }
+
+    var head = st.heads.length === 1 ? st.revisions.get(st.heads[0]) : null, divergent = st.heads.length > 1;
+    var D, ops = [], parentDoc = null, savedOps = null;
+    if (head) { D = head.base.digest; ops = head.operations; parentDoc = head; savedOps = head.operations; }
+    else if (divergent) { D = st.revisions.get(st.heads[0]).base.digest; }
+    else if (legacy) { D = legacy.doc.base.digest; ops = legacy.doc.operations; }
+    else D = model.base;
+
+    /* the automatic base the revisions are bound to */
+    var baseEdit = null, baseText = null, baseStored = false;
+    function accept(m, text) { if (m && m.edit && m.base === D && m.id === id) { baseEdit = m.edit; baseText = text; return true; } return false; }
+    if (cur.bases.has(D)) {
+      try { var bt = await readText(cur.bases.get(D)); baseStored = accept(normalizePlayerV2(JSON.parse(bt)), bt); } catch (e) { /* damaged base: try the next source */ }
+    }
+    if (!baseEdit && !model.curated) accept(model, rawText);
+    if (!baseEdit && pkg.auto) {
+      try { var at = await readText(pkg.auto); accept(normalize(parseJson(at)), at); } catch (e) { /* not usable */ }
+    }
+    if (!baseEdit) {
+      model.editable = false;
+      model.edit = null;
+      model.whyNot = (head || divergent || legacy) ? MSG_BASE_MISSING : (model.curated ? MSG_CURATED : model.whyNot);
+      return model;
+    }
+    /* the places to check are not part of the base: the current player data has the latest list */
+    if (model.reviewPoints) baseEdit = Object.assign({}, baseEdit, { review: model.reviewPoints });
+
+    /* an autosaved draft */
+    var draft = st.draft, resume = false, otherDraft = null, draftSig = null, preserve = false;
+    if (draft) {
+      var par = draft.parent;
+      var parentOk = head ? !!par && par.revision === head.revision && par.sha256 === head.integrity.payload_sha256 : (!divergent && par === null);
+      if (draft.base.digest === D && parentOk) {
+        draftSig = opsSig(draft.operations);
+        if (canonical(draft.operations) !== canonical(ops)) { resume = true; ops = draft.operations; }
+      } else { otherDraft = draft; preserve = true; }
+    } else if (st.draftProblem) {
+      preserve = true;
+      notes.push('El borrador de la carpeta está dañado (' + short(st.draftProblem) + '): no se usa ni se borra.');
+      warn = true;
+    }
+
+    if (model.curated && !head && !divergent && !legacy && !draft) {
+      notes.push('Esta transcripción tiene correcciones humanas, pero no hay revisiones ni «' + NAME_CORRECTIONS + '» en la carpeta: se edita la transcripción automática desde cero.');
+      warn = true;
+    }
+    if (legacy) notes.push('Correcciones de v1.2 encontradas en «' + NAME_CORRECTIONS + '»: se cargaron como estado de trabajo; el primer «Guardar» las copia sin cambios a curation/received/ y crea la revisión de migración.');
+    if (resume) notes.unshift('Borrador recuperado (guardado el ' + dateTimeEs(draft.saved_at) + '): ' + plural(ops.length, 'operación', 'operaciones') + ' aún sin guardar en una revisión.');
+    if (otherDraft) { notes.push('Hay un borrador sobre otra versión («' + short(otherDraft.parent ? otherDraft.parent.revision : 'sin versión') + '»): no se cargó. Véalo en «Versiones».'); warn = true; drawer = 'versions'; }
+    var ro = null;
+    if (divergent) {
+      ro = 'hay ' + st.heads.length + ' versiones en competencia; elija una en «Versiones»';
+      notes.push('Hay ' + st.heads.length + ' versiones en competencia (' + st.heads.join(', ') + '). La entrevista queda en solo lectura hasta que elija una en «Versiones» («Continuar con esta versión»).');
+      warn = true; drawer = 'versions';
+    }
+    if (st.damaged.length) { notes.push(plural(st.damaged.length, 'archivo de revisión dañado', 'archivos de revisión dañados') + ' (no se usan ni se borran; véalos en «Versiones»).'); warn = true; drawer = drawer || 'versions'; }
+    if (st.problems.length) { notes.push('La cadena de revisiones tiene problemas: ' + st.problems.slice(0, 2).join('; ') + '. No se podrá guardar en la carpeta hasta resolverlos.'); warn = true; drawer = drawer || 'versions'; }
+    if (!dh) notes.push('Carpeta abierta sin permiso de escritura: «Guardar» descarga el archivo de la revisión para ponerlo en «curation/revisions/» o importarlo con «curate import».');
+
+    model.editable = true;
+    model.edit = baseEdit;
+    model.whyNot = '';
+    model.prep = {
+      pkg: pkg, writable: !!dh, state: st, parentDoc: parentDoc, savedOps: savedOps, ops: ops, ro: ro, legacy: legacy, draft: draft, resume: resume,
+      otherDraft: otherDraft, draftSig: draftSig, preserve: preserve, draftFile: cur.draft, baseText: baseText, baseStored: baseStored,
+      notes: notes, warn: warn, drawer: drawer, digest: D, loadedHeads: st.heads.slice()
+    };
+    return model;
+  }
+
+  /* ================================================================
      Folder detection
      ================================================================ */
   function canPlay(ext) {
     return own(AUDIO_TYPES, ext) && audio.canPlayType(AUDIO_TYPES[ext]) !== '';
   }
 
-  function discover(files) {
+  /* items: [{ rel, file }] (relative path with the picked folder's name first); handles: Map(dir path -> directory handle) or null */
+  function discover(items, handles) {
     var dirs = new Map();
     function entry(dir) {
       var d = dirs.get(dir);
-      if (!d) { d = { dir: dir, player: null, canon: null, auto: null, corr: null, audios: [] }; dirs.set(dir, d); }
+      if (!d) { d = { dir: dir, player: null, canon: null, auto: null, corr: null, audios: [], revs: [], bases: new Map(), draft: null }; dirs.set(dir, d); }
       return d;
     }
-    for (var i = 0; i < files.length; i++) {
-      var f = files[i];
-      var rel = f.webkitRelativePath || f.name;
+    for (var i = 0; i < items.length; i++) {
+      var f = items[i].file;
+      var rel = items[i].rel;
+      var parts = rel.split('/');
+      var ci = parts.lastIndexOf(DIR_CURATION);
+      if (ci >= 0 && ci < parts.length - 1) {          /* the curation store of an interview: never an interview itself */
+        var cd = entry(parts.slice(0, ci).join('/')), sub = parts.slice(ci + 1);
+        if (sub.length === 2 && sub[0] === DIR_REVISIONS && /\.json$/.test(sub[1])) cd.revs.push({ name: sub[1], file: f });
+        else if (sub.length === 2 && sub[0] === DIR_BASES && BASE_FILE_RE.test(sub[1])) cd.bases.set(BASE_FILE_RE.exec(sub[1])[1], f);
+        else if (sub.length === 1 && sub[0] === NAME_DRAFT) cd.draft = f;
+        continue;
+      }
       var cut = rel.lastIndexOf('/');
       var name = cut >= 0 ? rel.slice(cut + 1) : rel;
       var dir = cut >= 0 ? rel.slice(0, cut) : '';
@@ -1342,7 +1936,8 @@ footer p { margin: .15rem 0; }
         if (d.audios.some(function (a) { return a.name === NAME_PREFERRED_AUDIO; })) orphan = true;
         return;
       }
-      var pkg = { dir: d.dir, transcript: transcript, transcriptName: d.player ? NAME_PLAYER_JSON : NAME_CANON_JSON, audio: null, auto: d.auto, corr: d.corr, state: 'ok', problem: '' };
+      var pkg = { dir: d.dir, transcript: transcript, transcriptName: d.player ? NAME_PLAYER_JSON : NAME_CANON_JSON, audio: null, auto: d.auto, corr: d.corr, cur: { revs: d.revs, bases: d.bases, draft: d.draft, corr: d.corr },
+        dirHandle: handles && handles.has(d.dir) ? handles.get(d.dir) : null, state: 'ok', problem: '' };
       var pref = d.audios.filter(function (a) { return a.name === NAME_PREFERRED_AUDIO; })[0];
       if (pref) pkg.audio = pref.file;
       else {
@@ -1386,8 +1981,26 @@ footer p { margin: .15rem 0; }
     return err && err.user ? err.message : 'No se pudo abrir la entrevista (error inesperado del navegador).';
   }
 
-  $('open-dir').addEventListener('click', function () { dirInput.click(); });
-  $('list-other').addEventListener('click', function () { dirInput.click(); });
+  var canPick = typeof window.showDirectoryPicker === 'function';
+  $('open-dir-ro').hidden = !canPick;
+  /* Edge/Chrome: the File System Access API asks once for read and write access; otherwise (or when it is refused) the read-only input */
+  function pickFolder() {
+    if (!canPick) { dirInput.click(); return; }
+    setMsg(startMsg, '');
+    window.showDirectoryPicker({ mode: 'readwrite' }).then(function (root) {
+      return walkHandle(root);
+    }).then(function (r) {
+      receiveFolder(r.items, r.handles);
+    }).catch(function (err) {
+      if (err && err.name === 'AbortError') return;
+      setMsg(startMsg, (err && err.user ? err.message : 'No se concedió el acceso de lectura y escritura a la carpeta (' + errText(err) + ').') +
+        ' Puede abrirla solo para lectura con «Abrir solo para lectura»; entonces «Guardar» descarga un archivo.');
+      show('start');
+    });
+  }
+  $('open-dir').addEventListener('click', pickFolder);
+  $('open-dir-ro').addEventListener('click', function () { dirInput.click(); });
+  $('list-other').addEventListener('click', pickFolder);
   $('list-home').addEventListener('click', function () { listToken++; setMsg(startMsg, ''); show('start'); focusStart(); });
   function focusStart() { $('open-dir').focus(); }
 
@@ -1395,7 +2008,12 @@ footer p { margin: .15rem 0; }
     var files = Array.prototype.slice.call(dirInput.files || []);
     dirInput.value = '';
     if (!files.length) return;
-    var found = discover(files);
+    receiveFolder(files.map(function (f) { return { rel: f.webkitRelativePath || f.name, file: f }; }), null);
+  });
+
+  function receiveFolder(items, handles) {
+    if (!items.length) { setMsg(startMsg, MSG_NO_PACKAGE); show('start'); return; }
+    var found = discover(items, handles);
     pkgs = found.packages;
     setMsg(startMsg, ''); setMsg(listMsg, '');
     if (!pkgs.length) {
@@ -1409,7 +2027,7 @@ footer p { margin: .15rem 0; }
       return;
     }
     renderList();
-  });
+  }
 
   function renderList() {
     var token = ++listToken;
@@ -1476,38 +2094,12 @@ footer p { margin: .15rem 0; }
     if (pkg) openPackage(pkg, 'list');
   });
 
-  /* A curated transcript can be edited further when its folder also holds the automatic one it was made from
-     (written by `render`): that file is the edit base, and the stored corrections are preloaded as the operations. */
-  function withAutoBase(model, pkg) {
-    if (!model.curated || !pkg.auto) return model;            /* read-only, with the message that names the missing file */
-    var refuse = function (why) { model.whyNot = MSG_AUTO_MISMATCH + why; return model; };
-    return readText(pkg.auto).then(function (text) {
-      var auto;
-      try { auto = normalize(parseJson(text)); } catch (err) { return refuse('no es una transcripción válida.'); }
-      if (!auto.edit || auto.curated) return refuse('no es la transcripción automática (versión 2).');
-      if (auto.id !== model.id) return refuse('es de otra entrevista.');
-      if (auto.base !== model.base) return refuse('se hizo sobre otra versión de la transcripción automática.');
-      model.editable = true;
-      model.whyNot = '';
-      model.edit = auto.edit;
-      model.autoBase = true;
-      if (!pkg.corr) return model;
-      return readCorrections(pkg.corr, model.id).then(function (doc) {
-        model.pre = { doc: doc, name: pkg.corr.name };
-        return model;
-      }, function (err) {
-        model.preError = err && err.user ? err.message : 'No se pudo leer el archivo de correcciones.';
-        return model;
-      });
-    });
-  }
-
   function openPackage(pkg, from) {
     if (busy) return;
     busy = true;
     origin = from;
     readText(pkg.transcript).then(function (text) {
-      return withAutoBase(normalize(parseJson(text)), pkg);
+      return prepareEditing(normalize(parseJson(text)), pkg, text);
     }).then(function (model) {
       begin(model, pkg.audio, '');
     }).catch(function (err) {
@@ -1595,7 +2187,7 @@ footer p { margin: .15rem 0; }
 
   function makeTurnRec(turn) {
     var el = document.createElement('div');
-    el.className = 'turn k-' + turn.kind + (turn.c ? ' cont' : '');
+    el.className = 'turn k-' + turn.kind + (turn.c ? ' cont' : '') + (turn.h ? ' rh' : '');
     var gut = document.createElement('div');
     gut.className = 'gut';
     var who = document.createElement('span');
@@ -1618,6 +2210,9 @@ footer p { margin: .15rem 0; }
     }
     meta.appendChild(ts);
     if (turn.o) meta.appendChild(flag('⇄', 'solapamiento'));
+    var spokenW = turn.w.filter(function (x) { return !(x[3] & F_ANNOT); });
+    if (spokenW.length && spokenW.every(function (x) { return (x[3] & F_RECEPTION) !== 0; })) meta.appendChild(flag('R', 'señal de escucha (marcada por una persona): se oculta en la vista de lectura'));
+    else if (spokenW.some(function (x) { return (x[3] & F_CONTENT) !== 0; })) meta.appendChild(flag('C', 'contenido (marcado por una persona): se muestra siempre en la vista de lectura'));
     if (turn.u) meta.appendChild(flag('?', 'atribución incierta'));
     gut.appendChild(meta);
     el.appendChild(gut);
@@ -1627,11 +2222,14 @@ footer p { margin: .15rem 0; }
     for (var j = 0; j < turn.w.length; j++) {
       var w = turn.w[j];
       var node = WORD_PROTO.cloneNode(false);
-      node.textContent = w[0];
+      var f = w[3];
+      node.textContent = displayText(w[0], f);
       var timed = typeof w[1] === 'number' && typeof w[2] === 'number';
       var tips = [];
+      if (f & F_ANNOT) { node.classList.add('an'); tips.push('anotación: no es una palabra'); }
       if (!timed) { node.classList.add('nt'); tips.push('sin marca temporal'); }
-      var f = w[3];
+      if (f & F_UNCERTAIN) { node.classList.add('uc'); tips.push('palabra dudosa'); }
+      if (f & F_NORM) { node.classList.add('nm'); tips.push('Normalizado según la convención MARES (mhm)'); }
       if (f & F_RECON) { node.classList.add('rc'); tips.push('hablante reconstruido por contexto'); }
       if (f & F_MANUAL_SPEAKER) { node.classList.add('ms'); tips.push('hablante asignado por una persona'); }
       if (f & F_EDITED) { node.classList.add('ed'); tips.push('texto corregido por una persona'); }
@@ -1671,7 +2269,7 @@ footer p { margin: .15rem 0; }
   }
   function sameTurn(a, b) {
     if (a === b) return true;
-    if (a.s !== b.s || a.e !== b.e || a.sp !== b.sp || a.k !== b.k || a.kind !== b.kind || a.c !== b.c || a.o !== b.o || a.u !== b.u) return false;
+    if (a.s !== b.s || a.e !== b.e || a.sp !== b.sp || a.k !== b.k || a.kind !== b.kind || a.c !== b.c || a.o !== b.o || a.u !== b.u || a.h !== b.h) return false;
     if (a.w.length !== b.w.length) return false;
     for (var i = 0; i < a.w.length; i++) if (!sameWord(a.w[i], b.w[i])) return false;
     return true;
@@ -1729,15 +2327,46 @@ footer p { margin: .15rem 0; }
     }
     prepared = false;
     turnTok = [];
+    updateReadingUi();
   }
+
+  /* ---------- reading view (Lectura): a display filter over the same turns ---------- */
+  var reading = false;
+  function markHidden(turns) {
+    var h = readingHidden(turns);
+    for (var i = 0; i < turns.length; i++) turns[i].h = h[i];
+    return turns;
+  }
+  function updateReadingUi() {
+    var n = 0;
+    for (var i = 0; i < TR.length; i++) if (TR[i].turn.h) n++;
+    var hc = $('hid-count');
+    hc.hidden = !(reading && M);
+    hc.textContent = n === 1 ? '1 turno oculto (señal de escucha)' : n + ' turnos ocultos (señales de escucha)';
+  }
+  function setReading(on) {
+    if (on && editing) return;
+    reading = on;
+    document.body.classList.toggle('reading', on);
+    $('v-full').setAttribute('aria-pressed', on ? 'false' : 'true');
+    $('v-read').setAttribute('aria-pressed', on ? 'true' : 'false');
+    prepared = false;
+    turnTok = [];
+    updateReadingUi();
+    if (qEl.value.trim()) runSearch(qEl.value, true);
+  }
+  $('v-full').addEventListener('click', function () { setReading(false); });
+  $('v-read').addEventListener('click', function () { if (M) setReading(true); });
 
   function begin(model, audioFile, warn) {
     closeSession();
     M = model;
     audioName = audioFile.name;
     checked = false;
-    syncDom(model.turns);
     editorOpen();
+    /* what is shown is the curation state the editor loaded (head, resumed draft or v1.2 file); else the file's own turns */
+    M.turns = markHidden(ED && ED.ops.length ? viewTurns(ED.cur) : model.turns);
+    syncDom(M.turns);
     $('title').textContent = model.title;
     document.title = model.title;
     showStatus();
@@ -1994,6 +2623,7 @@ footer p { margin: .15rem 0; }
     prepared = true;
     for (var i = 0; i < turnInfo.length; i++) {
       var n = [], idx = [];
+      if (reading && !editing && TR[i].turn.h) { turnTok.push({ n: n, i: idx }); continue; }
       for (var g = turnInfo[i][0]; g < turnInfo[i][1]; g++) {
         var s = norm(allEls[g].textContent);
         if (s) { n.push(s); idx.push(g); }
@@ -2129,7 +2759,7 @@ footer p { margin: .15rem 0; }
     speaker_confirm: 'confirmar hablante', speaker_add: 'añadir hablante', review: 'marca de revisión', interview_review: 'estado de la entrevista'
   };
   var REVIEW_KIND_ES = {
-    asr_repaired: 'Hueco de transcripción reparado', asr_open: 'Hueco de transcripción abierto',
+    asr_repaired: 'Hueco de transcripción reparado', asr_open: 'Hueco de transcripción abierto', norm_skipped: 'Normalización pendiente (mhm)',
     audio_repair: 'Reparación de audio', audio_open: 'Problema de audio abierto'
   };
   var RUN_TITLE = { unk: 'Palabras sin hablante (UNK)', recon: 'Hablante reconstruido', autorepair: 'Reparación automática de hueco', manual: 'Edición manual' };
@@ -2137,7 +2767,7 @@ footer p { margin: .15rem 0; }
   function reasonEs(r) { return own(REASON_ES, r) ? REASON_ES[r] : String(r); }
   function nowIso() { return new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'); }
   function hhmm() { var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
-  function opsSig(ops) { return ops.map(function (o) { return o.id; }).join(','); }
+  function opsSig(ops) { return canonical(ops); }       /* content, not just ids: a draft of another version can reuse ids */
   function editorDirty() { return !!ED && opsSig(ED.ops) !== ED.savedSig; }
 
   function setEdMsg(text, isErr) {
@@ -2156,6 +2786,7 @@ footer p { margin: .15rem 0; }
     modeBtn.classList.remove('on');
     modeBtn.classList.toggle('na', !M.editable);
     modeBtn.setAttribute('aria-pressed', 'false');
+    $('v-read').disabled = false;
     setEdMsg('');
     if (M.editable) {
       var e = M.edit, base = modelFromPlayer(e);
@@ -2165,26 +2796,36 @@ footer p { margin: .15rem 0; }
         origTurns.set(t.w[0][4], { n: t.w.length, last: t.w[t.w.length - 1][4], s: t.s, e: t.e });
         t.w.forEach(function (w) { if (t.o) ovIds.add(w[4]); if (t.u) uIds.add(w[4]); });
       });
+      markHidden(e.turns);
       ED = {
         base: base, baseDigest: e.base, cur: cloneModel(base), ops: [], states: [[]], pos: 0, cps: [base], reasons: new Map(),
-        savedSig: '', savedNote: '', initials: '', idCounter: 0, origTurns: origTurns, ovIds: ovIds, uIds: uIds, origView: e.turns, pending: null,
-        interviewee: M.id.toUpperCase(), review: e.review, txt: e.txt, audioName: e.audio, status: e.status, loaded: null, rvItems: []
+        savedSig: opsSig([]), savedNote: '', initials: '', idCounter: 0, origTurns: origTurns, ovIds: ovIds, uIds: uIds, origView: e.turns, pending: null,
+        interviewee: M.id.toUpperCase(), review: e.review, txt: e.txt, audioName: e.audio, status: e.status, loaded: null, rvItems: [],
+        pkg: null, writable: false, state: null, parentDoc: null, loadedHeads: [], legacy: null, otherDraft: null, ro: null, baseText: '',
+        draftSig: null, draftAt: '', preserve: false, saveError: '', saving: false, io: Promise.resolve(), timer: 0, showDraft: false
       };
-      if (M.autoBase) {
-        /* curated folder: the view stays the curated file until the first switch to edit mode, which shows `pending` */
-        if (M.pre) {
-          var r = takeCorrections(M.pre.doc, M.pre.name, true);
-          ED.pending = { msg: r.msg, warn: r.warn };
-        } else {
-          ED.pending = { msg: M.preError || 'No se encontró «' + NAME_CORRECTIONS + '» junto a la transcripción: se edita desde la transcripción automática ' +
-            'sin las correcciones anteriores, que no se aplican. Cárguelas con «Abrir correcciones» si las tiene en otro sitio.', warn: true };
-        }
-      }
+      if (M.prep) applyPrep(M.prep);
     }
     updateDirty();
     updateUndoUi();
   }
+  /* the state the store gave this interview: head ops, resumed draft or v1.2 file, notes to show once */
+  function applyPrep(prep) {
+    ED.pkg = prep.pkg; ED.writable = prep.writable; ED.state = prep.state; ED.parentDoc = prep.parentDoc; ED.loadedHeads = prep.loadedHeads;
+    ED.legacy = prep.legacy; ED.otherDraft = prep.otherDraft; ED.ro = prep.ro; ED.baseText = prep.baseText || '';
+    ED.draftSig = prep.draftSig; ED.preserve = prep.preserve;
+    if (prep.ops.length) loadOps(prep.ops, true);
+    ED.savedSig = opsSig(prep.savedOps || []);
+    var notes = prep.notes.slice(), warn = prep.warn, drawer = prep.drawer;
+    var conflicts = ED.ops.filter(function (o) { return ED.reasons.get(o); });
+    if (conflicts.length) {
+      notes.push(plural(conflicts.length, 'operación está', 'operaciones están') + ' en conflicto con la transcripción automática y no se aplican (panel «Archivo»).');
+      warn = true; drawer = drawer || 'file';
+    }
+    if (notes.length) ED.pending = { msg: notes.join(' '), warn: warn, drawer: drawer };
+  }
   function editorClose() {
+    if (ED) window.clearTimeout(ED.timer);
     closeMenu();
     closeModal();
     ED = null; editing = false; selA = null; selB = null; selEls = [];
@@ -2197,14 +2838,15 @@ footer p { margin: .15rem 0; }
   function setMode(on) {
     if (!M) return;
     if (on && !ED) { edErr(M.whyNot || 'Esta transcripción no se puede editar.'); return; }
+    if (on) setReading(false);    /* editing always uses the complete view */
     editing = on;
+    $('v-read').disabled = on;
     document.body.classList.toggle('editing', on);
     modeBtn.classList.toggle('on', on);
     modeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
     edbar.hidden = !on;
     for (var i = 0; i < TR.length; i++) markWho(TR[i].who, on);
     if (on) {
-      $('save-as').hidden = typeof window.showSaveFilePicker !== 'function';
       updateUndoUi();
       applySel();
       if (ED.pending) {
@@ -2212,7 +2854,7 @@ footer p { margin: .15rem 0; }
         ED.pending = null;
         afterChange();
         setEdMsg(p.msg, p.warn);
-        if (p.warn) openDrawer('file');
+        if (p.drawer) openDrawer(p.drawer);
       }
     } else {
       closeMenu();
@@ -2220,6 +2862,7 @@ footer p { margin: .15rem 0; }
       closeDrawer();
       setEdMsg('');
     }
+    updateDirty();
     syncStickyHeight();
   }
   modeBtn.addEventListener('click', function () { setMode(!editing); });
@@ -2268,13 +2911,23 @@ footer p { margin: .15rem 0; }
     redoBtn.disabled = !ED || ED.pos >= ED.states.length - 1;
   }
 
+  /* the save-state chip (always visible while editing): what is safe where */
+  function chipInfo() {
+    if (ED.ro) return { text: 'Solo lectura: ' + ED.ro, kind: 'ro' };
+    if (ED.saving) return { text: 'Guardando…', kind: 'dirty' };
+    if (ED.saveError) return { text: ED.saveError, kind: 'err' };
+    if (editorDirty()) {
+      if (ED.draftSig === opsSig(ED.ops) && ED.draftAt) return { text: 'Guardado automático ' + ED.draftAt, kind: 'dirty' };
+      return { text: 'Cambios sin guardar', kind: 'dirty' };
+    }
+    return { text: ED.savedNote || 'Sin cambios', kind: '' };
+  }
   function updateDirty() {
     if (!ED) { dirtyEl.hidden = true; return; }
-    var d = editorDirty();
-    var text = d ? 'Cambios sin guardar' : ED.savedNote;
-    dirtyEl.textContent = text;
-    dirtyEl.hidden = !text;
-    dirtyEl.classList.toggle('dirty', d);
+    var c = chipInfo();
+    dirtyEl.textContent = c.text;
+    dirtyEl.classList.toggle('dirty', c.kind === 'dirty' || c.kind === 'err');
+    dirtyEl.hidden = !(editing || c.kind === 'dirty' || c.kind === 'err');
   }
 
   /* the view of the current model: turns as the renderer needs them */
@@ -2325,7 +2978,7 @@ footer p { margin: .15rem 0; }
       if (t.o) marks.push('solapamiento');
       if (t.u) marks.push('atribución incierta');
       if (marks.length) label += ' [' + marks.join(', ') + ']';
-      out.push('[' + span(t.s, t.e) + '] ' + label + ':', t.w.map(function (w) { return w[0]; }).join(' '), '');
+      out.push('[' + span(t.s, t.e) + '] ' + label + ':', t.w.map(function (w) { return displayText(w[0], w[3]); }).join(' '), '');
     });
     return out.join('\n').replace(/\n+$/, '') + '\n';
   }
@@ -2338,11 +2991,11 @@ footer p { margin: .15rem 0; }
       speakers[k] = { kind: speakerKind(label, ED.interviewee), name: label, confirmed: m.speakers[k].status === 'confirmed' };
     });
     if (vt.some(function (t) { return t.k === null; })) speakers.UNK = { kind: 'unk', name: 'UNK', confirmed: false };
-    return {
+    var out = {
       schema: SCHEMA_PLAYER_V2, id: M.id, title: M.title, duration: M.duration, status: c.status, statusText: c.statusText, footer: c.footer,
       base: ED.baseDigest, speakers: speakers,
       turns: vt.map(function (t) {
-        return { s: t.s, e: t.e, sp: t.sp, k: t.k, c: t.c, o: t.o, u: t.u, w: t.w.map(function (w) { return [w[0], w[1], w[2], w[3], w[4]]; }) };
+        return { s: t.s, e: t.e, sp: t.sp, k: t.k, c: t.c, o: t.o, u: t.u, w: t.w.map(function (w) { return w[5] ? [w[0], w[1], w[2], w[3], w[4], w[5]] : [w[0], w[1], w[2], w[3], w[4]]; }) };
       }),
       review: ED.review.map(function (r) {
         var o = { id: r.id, kind: r.kind };
@@ -2352,11 +3005,17 @@ footer p { margin: .15rem 0; }
       }),
       txt: curatedTxt(), audio: ED.audioName
     };
+    if (ED.parentDoc && !editorDirty()) {     /* the saved revision this view shows */
+      var withRev = {};
+      Object.keys(out).forEach(function (k) { withRev[k] = out[k]; if (k === 'base') withRev.revision = ED.parentDoc.revision; });
+      out = withRev;
+    }
+    return out;
   }
 
   /* what changed: refresh the transcript, status, search, selection and panels */
   function afterChange(message) {
-    M.turns = ED.ops.length ? viewTurns(ED.cur) : ED.origView;
+    M.turns = markHidden(ED.ops.length ? viewTurns(ED.cur) : ED.origView);
     syncDom(M.turns);
     if (qEl.value.trim()) runSearch(qEl.value, true);
     var save = holdUntil;
@@ -2369,6 +3028,7 @@ footer p { margin: .15rem 0; }
     updateUndoUi();
     renderDrawer();
     if (message) edInfo(message);
+    scheduleAutosave();
   }
 
   /* ---------- creating operations ---------- */
@@ -2390,6 +3050,7 @@ footer p { margin: .15rem 0; }
   /* specs: operations without id/by/at; all of them or none are applied as one undo step */
   function commit(specs, message) {
     if (!ED) return;
+    if (ED.ro) { edErr('Solo lectura: ' + ED.ro + '.'); return; }
     withInitials(function () {
       var ops = specs.map(finishOp);
       var problems = validateCorrections({ schema: CORR_SCHEMA, interview_id: M.id, base: { digest: ED.baseDigest }, operations: ops });
@@ -2406,6 +3067,7 @@ footer p { margin: .15rem 0; }
         return;
       }
       pushState(next);
+      ED.saveError = '';
       afterChange(message);
     });
   }
@@ -2419,7 +3081,7 @@ footer p { margin: .15rem 0; }
     var max = 0;
     function see(id) { var mt = /^m(\d+)$/.exec(id); if (mt && +mt[1] > max) max = +mt[1]; }
     ED.cur.words.forEach(function (w) { see(w.id); });
-    ED.ops.forEach(function (o) { if (o.op === 'insert') o.new.forEach(function (w) { see(w.id); }); });
+    ED.ops.forEach(function (o) { if (o.op === 'insert' || o.op === 'replace') o.new.forEach(function (w) { see(w.id); }); });
     var ids = [];
     for (var i = 1; i <= n; i++) ids.push('m' + ('0000' + (max + i)).slice(-4));
     return ids;
@@ -2565,12 +3227,14 @@ footer p { margin: .15rem 0; }
     openModal({
       title: title,
       build: function (body) {
-        note(body, 'Hay correcciones sin guardar en esta página. Si continúa sin descargarlas, se perderán.');
-        note(body, 'Descargar crea el archivo «' + NAME_CORRECTIONS + '», que debe guardar junto a la entrevista.');
+        note(body, 'Hay cambios que aún no están guardados en una revisión. Si continúa sin guardarlos, se perderán de esta página' +
+          (ED && ED.writable ? ' (el borrador automático de la carpeta se conserva).' : '.'));
+        note(body, ED && ED.writable ? '«Guardar» crea una revisión nueva en la carpeta de la entrevista.' :
+          '«Guardar» descarga el archivo de la revisión, que debe poner en «curation/revisions/» o importar con «curate import».');
       },
       buttons: [
         { text: 'Volver' },
-        { text: 'Descargar correcciones', primary: true, run: function () { saveDownload(); } },
+        { text: 'Guardar', primary: true, run: function () { saveAction(); } },
         { text: okText, run: function () { ok(); } }
       ]
     });
@@ -2600,7 +3264,9 @@ footer p { margin: .15rem 0; }
     var show = editing && ED && recs.length > 0;
     dock.hidden = !show;
     if (!show) return;
-    dockInfo.textContent = plural(recs.length, 'palabra seleccionada', 'palabras seleccionadas') + ': «' + excerpt(recs) + '»';
+    var spoken = recs.filter(function (r) { return !(r.f & F_ANNOT); }).length, an = recs.length - spoken;
+    dockInfo.textContent = plural(spoken, 'palabra seleccionada', 'palabras seleccionadas') + (an ? ' y ' + plural(an, 'anotación', 'anotaciones') : '') +
+      ': «' + excerpt(recs) + '»';
     var keys = speakerKeys(), chosen = new Set();
     recs.forEach(function (r) { chosen.add(r.tr.turn.k === null ? '' : r.tr.turn.k); });
     var sig = keys.map(function (k) { return k + '\u0001' + ED.cur.speakers[k].label; }).join('\u0002') + '|' + Array.from(chosen).join(',');
@@ -2624,11 +3290,7 @@ footer p { margin: .15rem 0; }
       mk('0 UNK', '', 'unk').title = 'Sin asignar (0)';
       mk('+ Nuevo…', '', 'new').title = 'Añadir un hablante nuevo y asignarle las palabras';
     }
-    var first = recs[0], last = recs[recs.length - 1], same = true;
-    recs.forEach(function (r) { if (r.tr.turn.k !== first.tr.turn.k) same = false; });
-    $('a-edit').disabled = recs.length !== 1;
-    $('a-merge').disabled = recs.length < 2 || !same;
-    $('a-ta').disabled = !flat[last.i + 1];
+    $('a-jn').disabled = recs[0].tr.ti === 0;
   }
   dockSpk.addEventListener('click', function (ev) {
     var b = ev.target.closest ? ev.target.closest('button') : null;
@@ -2638,13 +3300,14 @@ footer p { margin: .15rem 0; }
     else assign(recs, b.dataset.act === 'unk' ? null : b.dataset.k);
   });
   $('a-tb').addEventListener('click', function () { var r = selRecs(); splitBefore(r[0], 'turn'); });
-  $('a-ta').addEventListener('click', function () { var r = selRecs(); splitBefore(r.length ? flat[r[r.length - 1].i + 1] : null, 'turn'); });
+  $('a-jn').addEventListener('click', function () { var r = selRecs(); if (r.length) joinSelected(r[0]); });
   $('a-pa').addEventListener('click', function () { var r = selRecs(); splitBefore(r[0], 'paragraph'); });
-  $('a-edit').addEventListener('click', function () { var r = selRecs(); if (r.length === 1) editWord(r[0]); });
-  $('a-merge').addEventListener('click', function () { mergeWords(selRecs()); });
+  $('a-edit').addEventListener('click', function () { correctWords(selRecs(), false); });
   $('a-del').addEventListener('click', function () { var r = selRecs(); if (r.length) deleteWords(r); });
-  $('a-insb').addEventListener('click', function () { var r = selRecs(); if (r.length) insertWords(r[0].i > 0 ? flat[r[0].i - 1] : null); });
   $('a-insa').addEventListener('click', function () { var r = selRecs(); if (r.length) insertWords(r[r.length - 1]); });
+  $('a-doubt').addEventListener('click', function () { toggleDoubt(selRecs()); });
+  $('a-annot').addEventListener('click', function () { openAnnotMenu($('a-annot')); });
+  $('a-more').addEventListener('click', function () { openMoreMenu($('a-more')); });
   $('a-clear').addEventListener('click', clearSel);
 
   function editorClick(ev, node) {
@@ -2722,12 +3385,20 @@ footer p { margin: .15rem 0; }
     closeMenu();
     menuEl.textContent = '';
     var cur = rec.turn.k;
-    menuCap('Hablante de este turno (' + plural(rec.words.length, 'palabra', 'palabras') + ')');
+    menuCap('Hablante de este turno (' + plural(rec.words.filter(function (w) { return !(w.f & F_ANNOT); }).length, 'palabra', 'palabras') + ')');
     speakerKeys().forEach(function (k, i) {
       menuItem(ED.cur.speakers[k].label, function () { assign(rec.words, k); }, { mark: cur === k ? '✓' : '' });
     });
     menuItem('UNK (sin asignar)', function () { assign(rec.words, null); }, { mark: cur === null ? '✓' : '' });
     menuItem('Nuevo hablante…', function () { assignNew(rec.words); });
+    menuSep();
+    menuCap('Vista de lectura');
+    var spoken = rec.words.filter(function (w) { return !(w.f & F_ANNOT); });
+    var allRec = spoken.length > 0 && spoken.every(function (w) { return (w.f & F_RECEPTION) !== 0; });
+    var anyCont = spoken.some(function (w) { return (w.f & F_CONTENT) !== 0; });
+    menuItem('Señal de escucha (se oculta en Lectura)', function () { markTurn(rec, 'reception', true); }, { mark: allRec ? '✓' : '' });
+    menuItem('Contenido (siempre visible)', function () { markTurn(rec, 'content', true); }, { mark: anyCont ? '✓' : '' });
+    if (spoken.some(function (w) { return (w.f & (F_RECEPTION | F_CONTENT)) !== 0; })) menuItem('Quitar la marca de lectura', function () { markTurn(rec, null, false); });
     if (rec.ti > 0) {
       var prev = TR[rec.ti - 1];
       menuSep();
@@ -2744,62 +3415,138 @@ footer p { margin: .15rem 0; }
   }, true);
 
   /* ---------- word dialogs ---------- */
-  function editWord(rec) {
+  /* Corregir: one dialog for a run of words of one speaker -> a `replace` operation */
+  function correctWords(recs, joined) {
+    if (!recs.length) return;
+    var k0 = recs[0].tr.turn.k;
+    if (!recs.every(function (r) { return r.tr.turn.k === k0; })) {
+      edErr('La selección tiene palabras de hablantes distintos. «Corregir» sustituye palabras de una sola persona y no cambia el hablante por su cuenta: ' +
+        'asigne primero el hablante (teclas 1–9) o corrija cada parte por separado.');
+      return;
+    }
+    var ids = recs.map(function (r) { return r.id; }), prev = recs.map(function (r) { return r.t; });
     var input, hint;
+    var area = spanOf(recs.map(function (r) { return { timed: r.timed, start: r.s, end: r.e, span: r.span }; }));
+    function tokens(raw) {
+      var v = pyStrip(raw);
+      if (!v) return [];
+      return v.split(/\s+/).map(function (t) { return annotationOk(t) ? { text: t, kind: 'annotation' } : { text: t }; });
+    }
     function refresh() {
-      var parts = pyStrip(input.value).split(/\s+/).filter(function (x) { return x.length; });
-      hint.textContent = parts.length > 1 ? 'Se dividirá en ' + parts.length + ' palabras; las partes no tienen marca temporal propia.' : '';
+      var toks = tokens(input.value), msg = '';
+      if (toks.length) {
+        var c = replaceCase(ids, toks);
+        if (c === 'each') msg = toks.length === 1 ? 'La palabra conserva su marca temporal.' : 'Cada palabra conserva su identificador y su marca temporal.';
+        else if (c === 'one') msg = recs.every(function (r) { return r.timed; }) ? 'Las ' + recs.length + ' palabras pasan a una sola, que abarca desde el inicio de la primera hasta el final de la última.' :
+          'Las palabras pasan a una sola; como alguna no tiene marca temporal, la nueva tampoco la tiene.';
+        else msg = 'Las ' + toks.length + ' palabras nuevas no tendrán marca temporal propia' + (area ? ': se asocian al intervalo ' + fmt(area[0]) + '–' + fmt(area[1]) + ' de las palabras sustituidas' : '') +
+          ' y no se resaltan al reproducir.';
+      }
+      hint.textContent = msg;
     }
     openModal({
-      title: 'Corregir o dividir la palabra',
+      title: recs.length === 1 ? 'Corregir la palabra' : 'Corregir ' + recs.length + ' palabras',
       build: function (body) {
-        input = field(body, 'Texto de la palabra (un espacio la divide en dos palabras)', textInput('ed-text', rec.t, MAX_TEXT));
+        input = field(body, 'Texto correcto (los espacios separan palabras; [pausa] o [risas] entre corchetes es una anotación)', textInput('ed-text', joined ? prev.join('') : prev.join(' '), 4000));
         hint = note(body, '');
+        note(body, 'Palabras sustituidas: «' + short(prev.join(' ')) + '». Solo se cambia el texto: el hablante y los turnos se conservan.');
         input.addEventListener('input', refresh);
+        refresh();
         return input;
       },
       buttons: [
         { text: 'Cancelar' },
         { text: 'Aplicar', primary: true, run: function () {
-          var v = pyStrip(input.value);
-          if (!v) { modalError('El texto no puede quedar vacío. Para quitar la palabra use «Eliminar».'); return false; }
-          var parts = v.split(/\s+/);
-          if (parts.length === 1) {
-            if (v === rec.t) return true;
-            if (!textOk(v)) { modalError('Use una sola línea de hasta ' + MAX_TEXT + ' caracteres.'); return false; }
-            commit([{ op: 'text', word: rec.id, prev: rec.t, text: v }], 'Palabra corregida.');
-            return true;
-          }
-          if (parts.length > 10 || !parts.every(textOk)) { modalError('Una palabra se puede dividir en 2 a 10 partes de una línea.'); return false; }
-          commit([{ op: 'split_word', word: rec.id, prev: rec.t, texts: parts }], 'Palabra dividida en ' + parts.length + ' partes.');
+          var toks = tokens(input.value);
+          if (!toks.length) { modalError('El texto no puede quedar vacío. Para quitar las palabras use «Eliminar».'); return false; }
+          if (toks.length > 200 || !toks.every(tokenOk)) { modalError('Cada palabra debe ser una línea de hasta ' + MAX_TEXT + ' caracteres (máximo 200 palabras).'); return false; }
+          if (sameList(toks.map(function (t) { return t.text; }), prev) && !toks.some(function (t) { return t.kind === 'annotation'; })) return true;
+          var c = replaceCase(ids, toks), newIds = c === 'span' ? nextWordIds(toks.length) : null;
+          toks.forEach(function (t, i) { t.id = c === 'each' ? ids[i] : (c === 'one' ? ids[0] : newIds[i]); });
+          commit([{ op: 'replace', words: ids, prev: prev, new: toks.map(function (t) { var o = { id: t.id, text: t.text }; if (t.kind) o.kind = t.kind; return o; }) }],
+            c === 'span' ? 'Texto corregido: ' + plural(toks.length, 'palabra nueva', 'palabras nuevas') + ' sin marca temporal propia.' : 'Texto corregido.');
           return true;
         } }
       ]
     });
   }
-  function mergeWords(recs) {
-    if (recs.length < 2) return;
-    var input;
-    var same = recs.every(function (r) { return r.tr.turn.k === recs[0].tr.turn.k; });
-    if (!same) { edErr('Las palabras que se unen deben tener el mismo hablante.'); return; }
-    openModal({
-      title: 'Unir ' + recs.length + ' palabras',
-      build: function (body) {
-        input = field(body, 'Texto de la palabra resultante', textInput('mg-text', recs.map(function (r) { return r.t; }).join(''), MAX_TEXT));
-        note(body, 'Con marca temporal en la primera y la última palabra, la unión abarca ese intervalo; si no, queda sin marca temporal propia.');
-        return input;
-      },
-      buttons: [
-        { text: 'Cancelar' },
-        { text: 'Unir', primary: true, run: function () {
-          var v = input.value;
-          if (!textOk(v)) { modalError('Use una sola línea de hasta ' + MAX_TEXT + ' caracteres, sin espacios al principio ni al final.'); return false; }
-          commit([{ op: 'merge_words', words: recs.map(function (r) { return r.id; }), prev: recs.map(function (r) { return r.t; }), text: v }], 'Palabras unidas.');
-          return true;
-        } }
-      ]
-    });
+  /* an annotation token after the selection (or instead of it) */
+  function annotate(recs, text, replaceSel) {
+    if (!recs.length) return;
+    if (replaceSel) {
+      correctWordsWith(recs, [{ text: text, kind: 'annotation' }]);
+      return;
+    }
+    var last = recs[recs.length - 1], prevT = null, nextT = null, i;
+    for (i = last.i; i >= 0; i--) if (flat[i].timed) { prevT = flat[i]; break; }
+    for (i = last.i + 1; i < flat.length; i++) if (flat[i].timed) { nextT = flat[i]; break; }
+    var spec = { op: 'insert', after: last.id, new: [{ id: nextWordIds(1)[0], text: text, kind: 'annotation' }] };
+    if (prevT && nextT && prevT.e <= nextT.s) spec.span = [prevT.e, nextT.s];
+    commit([spec], 'Anotación ' + text + ' insertada.');
   }
+  function correctWordsWith(recs, toks) {
+    var k0 = recs[0].tr.turn.k;
+    if (!recs.every(function (r) { return r.tr.turn.k === k0; })) { edErr('La selección tiene palabras de hablantes distintos: no se reemplaza nada. Asigne primero el mismo hablante.'); return; }
+    var ids = recs.map(function (r) { return r.id; }), newIds = nextWordIds(toks.length);
+    commit([{ op: 'replace', words: ids, prev: recs.map(function (r) { return r.t; }), new: toks.map(function (t, i) { return { id: newIds[i], text: t.text, kind: t.kind }; }) }],
+      'Palabras reemplazadas por ' + toks[0].text + '.');
+  }
+  function openAnnotMenu(anchor) {
+    var recs = selRecs();
+    if (!recs.length || !ED) return;
+    closeMenu();
+    menuEl.textContent = '';
+    menuCap('Anotación después de la selección');
+    ANNOTATIONS.forEach(function (a) { menuItem(a, function () { annotate(selRecs(), a, false); }); });
+    menuItem('otra…', function () {
+      promptText('Otra anotación', 'Texto entre corchetes (hasta 40 caracteres), por ejemplo [música]:', '[]', 42,
+        function (v) { return annotationOk(v) ? '' : 'Use el formato [texto], con 1 a 40 caracteres dentro de los corchetes.'; },
+        function (v) { annotate(selRecs(), v, false); });
+    });
+    menuSep();
+    menuItem('Reemplazar la selección por [inaudible]', function () { annotate(selRecs(), '[inaudible]', true); });
+    placeMenu(anchor);
+  }
+  function openMoreMenu(anchor) {
+    var recs = selRecs();
+    if (!recs.length || !ED) return;
+    closeMenu();
+    menuEl.textContent = '';
+    menuItem('Insertar palabras antes (Mayús+I)', function () { var r = selRecs(); if (r.length) insertWords(r[0].i > 0 ? flat[r[0].i - 1] : null); });
+    menuItem('Dividir el turno después de la selección (Mayús+T)', function () { var r = selRecs(); splitBefore(r.length ? flat[r[r.length - 1].i + 1] : null, 'turn'); });
+    menuItem('Quitar la selección (Esc)', clearSel);
+    placeMenu(anchor);
+  }
+  /* uncertain words are shown as [¿palabra?]; the mark is toggled for the spoken words of the selection */
+  function toggleDoubt(recs) {
+    var spoken = recs.filter(function (r) { return !(r.f & F_ANNOT); });
+    if (!spoken.length) { edInfo('Seleccione palabras (no anotaciones) para marcarlas como dudosas.'); return; }
+    var all = spoken.every(function (r) { return (r.f & F_UNCERTAIN) !== 0; });
+    commit([{ op: 'mark', words: spoken.map(function (r) { return r.id; }), prev: spoken.map(function (r) { return (r.f & F_UNCERTAIN) !== 0; }), mark: 'uncertain', value: !all }],
+      all ? 'Marca de duda quitada.' : plural(spoken.length, 'palabra marcada', 'palabras marcadas') + ' como dudosa.');
+  }
+  /* reading marks of a whole turn: reception signal / content; null removes them */
+  function markTurn(rec, mark, value) {
+    var spoken = rec.words.filter(function (w) { return !(w.f & F_ANNOT); });
+    if (!spoken.length) return;
+    var ids = spoken.map(function (w) { return w.id; }), specs = [];
+    if (mark) {
+      specs.push({ op: 'mark', words: ids, prev: spoken.map(function (w) { return (w.f & MARK_FLAG[mark]) !== 0; }), mark: mark, value: value });
+    } else {
+      ['reception', 'content'].forEach(function (mk) {
+        var has = spoken.filter(function (w) { return (w.f & MARK_FLAG[mk]) !== 0; });
+        if (has.length) specs.push({ op: 'mark', words: has.map(function (w) { return w.id; }), prev: has.map(function () { return true; }), mark: mk, value: false });
+      });
+    }
+    if (specs.length) commit(specs, mark === 'reception' ? 'Turno marcado como señal de escucha.' : mark === 'content' ? 'Turno marcado como contenido.' : 'Marca de lectura quitada.');
+  }
+  function joinSelected(rec) {
+    var ti = rec.tr.ti;
+    if (ti <= 0) { edInfo('Ese es el primer turno.'); return; }
+    if (TR[ti - 1].turn.k === rec.tr.turn.k) joinTurn(ti, 'prev');
+    else openTurnMenu(rec.tr.who);
+  }
+
   /* insert words after `anchor` (a word record) or at the very beginning (null) */
   function insertWords(anchor) {
     var input, useSpan, s0, s1;
@@ -2850,7 +3597,7 @@ footer p { margin: .15rem 0; }
           if (parts.length > 200 || !parts.every(textOk)) { modalError('Cada palabra debe ser una línea de hasta ' + MAX_TEXT + ' caracteres (máximo 200 palabras).'); return false; }
           var spec = { op: 'insert', after: anchor ? anchor.id : null };
           var ids = nextWordIds(parts.length);
-          spec.new = parts.map(function (t, k) { return { id: ids[k], text: t }; });
+          spec.new = parts.map(function (t, k) { var o = { id: ids[k], text: t }; if (annotationOk(t)) o.kind = 'annotation'; return o; });
           if (useSpan.checked) {
             var a = num(s0.value), b = num(s1.value);
             if (!(isFinite(a) && isFinite(b) && a >= 0 && a <= b)) { modalError('El intervalo debe ser dos tiempos en segundos, el inicio no mayor que el fin.'); return false; }
@@ -2873,7 +3620,7 @@ footer p { margin: .15rem 0; }
       if (inField && (k === 'z' || k === 'y')) return false;      /* the field keeps its own undo */
       if (k === 'z') { ev.preventDefault(); if (ev.shiftKey) redo(); else undo(); return true; }
       if (k === 'y') { ev.preventDefault(); redo(); return true; }
-      if (k === 's') { ev.preventDefault(); saveDownload(); return true; }
+      if (k === 's') { ev.preventDefault(); saveAction(); return true; }
       return false;
     }
     if (inField || ev.altKey || ev.ctrlKey || ev.metaKey) return false;
@@ -2906,8 +3653,10 @@ footer p { margin: .15rem 0; }
       return true;
     }
     if (key === 'Delete' || key === 'Backspace') { ev.preventDefault(); deleteWords(recs); return true; }
-    if (lower === 'e' || key === 'F2') { ev.preventDefault(); if (recs.length === 1) editWord(recs[0]); else edInfo('Para corregir el texto seleccione una sola palabra.'); return true; }
-    if (lower === 'm') { ev.preventDefault(); mergeWords(recs); return true; }
+    if (lower === 'e' || key === 'F2') { ev.preventDefault(); correctWords(recs, false); return true; }
+    if (lower === 'm') { ev.preventDefault(); correctWords(recs, true); return true; }
+    if (lower === 'a') { ev.preventDefault(); openAnnotMenu(recs[recs.length - 1].el); return true; }
+    if (lower === 'd') { ev.preventDefault(); toggleDoubt(recs); return true; }
     if (lower === 'i') {
       ev.preventDefault();
       if (ev.shiftKey) insertWords(recs[0].i > 0 ? flat[recs[0].i - 1] : null); else insertWords(recs[recs.length - 1]);
@@ -2918,53 +3667,275 @@ footer p { margin: .15rem 0; }
     return false;
   }
 
-  /* ---------- saving and loading ---------- */
-  function correctionsText() {
-    var doc = { schema: CORR_SCHEMA, interview_id: M.id, base: { digest: ED.baseDigest }, editor: ED.initials, saved_at: nowIso(), operations: ED.ops };
-    return JSON.stringify(doc, null, 1) + '\n';
-  }
-  function saveDownload() {
+  /* ---------- saving: a revision in curation/revisions/ (Edge/Chrome, folder opened with write access) or a downloaded revision file ---------- */
+  function noop() {}
+  function hmsNow() { var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+  function enqueue(fn) { var p = ED.io.then(fn); ED.io = p.then(noop, noop); return p; }
+  function revNo(doc) { return doc.revision.slice(0, 4); }
+  function sortedCopy(a) { return a.slice().sort(); }
+
+  function saveAction() {
     if (!ED) return;
-    if (!ED.ops.length && !editorDirty()) { edInfo('Todavía no hay correcciones que guardar.'); return; }
-    withInitials(function () {
-      downloadText(NAME_CORRECTIONS, correctionsText(), 'application/json');
-      ED.savedSig = opsSig(ED.ops);
-      ED.savedNote = 'Descarga iniciada a las ' + hhmm();
+    if (ED.ro) { edErr('Solo lectura: ' + ED.ro + '.'); return; }
+    if (!editorDirty() && !ED.legacy) { edInfo('Todavía no hay cambios que guardar.'); return; }
+    withInitials(function () { if (ED.writable) saveToStore(); else saveDownload(); });
+  }
+
+  /* the checks every write into the folder starts with: permission, a fresh scan, the chain without problems */
+  async function openStore(ask) {
+    var dh = ED.pkg.dirHandle;
+    if (!(await writePermission(dh, ask))) {
+      var pe = userError('El navegador no concedió permiso de escritura en la carpeta de la entrevista.');
+      pe.permission = true;
+      throw pe;
+    }
+    var cur = await curationFromHandle(dh), st = await scanStore(cur, M.id);
+    if (st.problems.length) throw userError('La cadena de revisiones tiene problemas (' + st.problems.slice(0, 2).join('; ') + '): no se guardó nada.');
+    return { dh: dh, cur: cur, st: st };
+  }
+  async function keepBase(cdir, cur) {
+    if (cur.bases.has(ED.baseDigest)) return;
+    if (!ED.baseText) throw userError('No se dispone de la transcripción automática para guardarla junto a la revisión.');
+    var bdir = await dirCreate(cdir, [DIR_BASES]);
+    await writeVerified(bdir, ED.baseDigest + '.player.json', ED.baseText, true);
+  }
+  async function writeRevision(rdir, doc) {
+    var text = docText(doc), back = await writeVerified(rdir, doc.revision + '.json', text, true);
+    var problems = await checkDoc(JSON.parse(back), M.id, false);
+    if (problems.length) throw userError('La revisión escrita no se verifica: ' + problems[0]);
+  }
+  async function writeDraft(cdir, parent, ops, by) {
+    var d = { schema: DRAFT_SCHEMA, interview_id: M.id, parent: parent ? { revision: parent.revision, sha256: parent.integrity.payload_sha256 } : null,
+              base: { digest: ED.baseDigest }, by: by, saved_at: nowIso(), operations: ops };
+    d.integrity = { payload_sha256: await payloadHash(d) };
+    var back = await writeVerified(cdir, NAME_DRAFT, docText(d), false);
+    var problems = await checkDoc(JSON.parse(back), M.id, true);
+    if (problems.length) throw userError('El borrador escrito no se verifica: ' + problems[0]);
+    return d;
+  }
+  /* before an autosave replaces a draft that belongs to another version (or is damaged), keep a copy of it */
+  async function preserveDraft(cdir) {
+    var fh = await fileOpt(cdir, NAME_DRAFT);
+    if (!fh) return;
+    var f = await fh.getFile(), buf = await bytesOf(f), sha = await sha256Bytes(buf);
+    var rdir = await dirCreate(cdir, [DIR_RECEIVED]), name = stampOf(f.lastModified) + '_' + sha.slice(0, 12) + '_' + NAME_DRAFT;
+    if (!(await fileOpt(rdir, name))) {
+      await writeVerified(rdir, name, f, true);
+      await writeVerified(rdir, name + '.sha256', sha + '  ' + name + '\n', true);
+    }
+  }
+
+  function saveToStore() {
+    var token = ED, ops = ED.ops.slice(), sig = opsSig(ops), by = ED.initials, legacy = ED.legacy;
+    var legacyOnly = !!legacy && sig === opsSig(legacy.doc.operations);
+    var conflicts = ops.filter(function (o) { return ED.reasons.get(o); });
+    if (conflicts.length && !legacyOnly) {
+      edErr(plural(conflicts.length, 'operación está', 'operaciones están') + ' en conflicto con la transcripción automática: quítelas en el panel «Archivo» antes de guardar.');
+      openDrawer('file');
+      return;
+    }
+    window.clearTimeout(ED.timer);
+    ED.saving = true;
+    ED.saveError = '';
+    updateDirty();
+    enqueue(async function () {
+      var store = await openStore(true), st = store.st;
+      var cdir = await dirCreate(store.dh, [DIR_CURATION]), rdir = await dirCreate(cdir, [DIR_REVISIONS]);
+      var parent = ED.parentDoc ? (st.revisions.get(ED.parentDoc.revision) || ED.parentDoc) : null;
+      var headsBefore = sortedCopy(st.heads);
+      var branched = !sameList(headsBefore, sortedCopy(ED.loadedHeads)) || (parent ? headsBefore.indexOf(parent.revision) < 0 : headsBefore.length > 0);
+      await keepBase(cdir, store.cur);
+      var made = [];
+      if (legacy) {       /* the v1.2 file is kept unchanged in received/ and taken over as the first revision */
+        var recv = await dirCreate(cdir, [DIR_RECEIVED]), rname = stampOf(legacy.modified) + '_' + legacy.sha.slice(0, 12) + '_' + legacy.name;
+        if (await fileOpt(recv, rname)) {
+          if ((await sha256Bytes(await bytesOf(await (await recv.getFileHandle(rname)).getFile()))) !== legacy.sha) throw userError('«' + rname + '» existe con otro contenido.');
+        } else {
+          if ((await writeVerified(recv, rname, legacy.file, true)) !== legacy.sha) throw userError('La copia de «' + legacy.name + '» no coincide con el original.');
+          await writeVerified(recv, rname + '.sha256', legacy.sha + '  ' + rname + '\n', true);
+        }
+        var ldoc = legacy.doc, editors = Array.from(new Set(ldoc.operations.map(function (o) { return o.by; }))).sort();
+        var person = (typeof ldoc.editor === 'string' && ldoc.editor) ? ldoc.editor : (editors.length === 1 ? editors[0] : by);
+        var source = { file: legacy.name, sha256: legacy.sha, schema: ldoc.schema, received: rname, saved_at: ldoc.saved_at === undefined ? null : ldoc.saved_at,
+                       editor: ldoc.editor === undefined ? null : ldoc.editor, imported: ldoc.imported === undefined ? null : ldoc.imported, migrated_by: by, migrated_at: nowIso() };
+        var mdoc = await makeRevisionDoc({ interview_id: M.id, seq: 1, parent: null, base_digest: ldoc.base.digest, by: person,
+                                           saved_at: (typeof ldoc.saved_at === 'string' && ldoc.saved_at) || nowIso(), kind: 'migration', operations: ldoc.operations, source: source });
+        await writeRevision(rdir, mdoc);
+        made.push(mdoc);
+        parent = mdoc;
+      }
+      var head = parent;
+      if (!legacyOnly) {
+        var doc = await makeRevisionDoc({ interview_id: M.id, seq: parent ? parent.seq + 1 : 1, parent: parent, base_digest: ED.baseDigest, by: by, saved_at: nowIso(),
+                                          kind: 'edit', operations: ops });
+        await writeRevision(rdir, doc);
+        made.push(doc);
+        head = doc;
+      }
+      made.forEach(function (d) { st.revisions.set(d.revision, d); });
+      computeHeads(st);
+      var draftError = '';
+      try {
+        if (ED.preserve) { await preserveDraft(cdir); ED.preserve = false; }
+        await writeDraft(cdir, head, ops, by);
+      } catch (err) { draftError = errText(err); }
+      return { head: head, st: st, branched: branched, draftError: draftError, count: made.length };
+    }).then(function (r) {
+      if (ED !== token) return;
+      ED.saving = false;
+      ED.parentDoc = r.head; ED.loadedHeads = r.st.heads.slice(); ED.state = r.st; ED.legacy = null; ED.otherDraft = null;
+      ED.savedSig = sig; ED.savedNote = 'Revisión ' + revNo(r.head) + ' guardada'; ED.saveError = '';
+      if (!r.draftError) { ED.draftSig = sig; ED.draftAt = ''; }
       updateDirty();
-      edInfo('Se inició la descarga de «' + NAME_CORRECTIONS + '». Compruebe que el archivo está guardado junto a la entrevista: hasta entonces las correcciones solo están en esta página y en la carpeta de descargas.');
+      renderDrawer();
+      var msg = 'Revisión ' + revNo(r.head) + ' guardada en «' + DIR_CURATION + '/' + DIR_REVISIONS + '/»' + (legacy ? ' (junto con la migración de «' + NAME_CORRECTIONS + '»)' : '') + '.';
+      if (r.branched) {
+        msg += ' Atención: la carpeta tenía cambios más recientes que los de esta página; la revisión se guardó como una versión aparte. Ahora hay dos versiones en competencia: elija una en «Versiones».';
+      }
+      if (r.draftError) msg += ' No se pudo actualizar el borrador (' + r.draftError + ').';
+      setEdMsg(msg, r.branched || !!r.draftError);
+      if (r.branched) openDrawer('versions');
+    }).catch(function (err) {
+      if (ED !== token) return;
+      ED.saving = false;
+      if (err && (err.permission || err.name === 'NotAllowedError' || err.name === 'SecurityError')) {   /* write access lost: the download path */
+        ED.writable = false;
+        ED.permLost = true;
+        ED.saveError = '';
+        saveDownload();
+        return;
+      }
+      ED.saveError = 'Error al guardar';
+      updateDirty();
+      edErr('No se guardó la revisión: ' + errText(err) + '. Los cambios siguen en esta página; no se borró ni se cambió ninguna revisión anterior.');
     });
   }
-  function saveAs() {
-    if (!ED || typeof window.showSaveFilePicker !== 'function') return;
+
+  /* restore / resolve: a new revision made from an existing one (never an overwrite) */
+  function storeCommit(kind, ops, o) {
+    var token = ED, by = ED.initials;
+    window.clearTimeout(ED.timer);
+    ED.saving = true;
+    ED.saveError = '';
+    updateDirty();
+    enqueue(async function () {
+      var store = await openStore(true), st = store.st, heads = sortedCopy(st.heads), parent;
+      if (kind === 'resolve') {
+        parent = st.revisions.get(o.chosen);
+        if (!parent || heads.length < 2 || heads.indexOf(o.chosen) < 0) throw userError('La situación cambió: «' + o.chosen + '» ya no es una de las versiones en competencia. Vuelva a abrir la entrevista.');
+      } else {
+        if (heads.length !== 1 || !sameList(heads, sortedCopy(ED.loadedHeads))) throw userError('La curación cambió desde que se abrió esta entrevista: no se escribió nada. Vuelva a abrirla.');
+        parent = st.revisions.get(heads[0]);
+      }
+      var cdir = await dirCreate(store.dh, [DIR_CURATION]), rdir = await dirCreate(cdir, [DIR_REVISIONS]);
+      await keepBase(cdir, store.cur);
+      var doc = await makeRevisionDoc({ interview_id: M.id, seq: parent.seq + 1, parent: parent, base_digest: o.base, by: by, saved_at: nowIso(), kind: kind, operations: ops,
+                                        source: o.source, resolves: kind === 'resolve' ? heads.filter(function (h) { return h !== o.chosen; }) : null });
+      await writeRevision(rdir, doc);
+      st.revisions.set(doc.revision, doc);
+      computeHeads(st);
+      var draftError = '';
+      try {
+        if (ED.preserve) { await preserveDraft(cdir); ED.preserve = false; }
+        await writeDraft(cdir, doc, ops, by);
+      } catch (err) { draftError = errText(err); }
+      return { doc: doc, st: st, draftError: draftError };
+    }).then(function (r) {
+      if (ED !== token) return;
+      ED.saving = false;
+      var sig = opsSig(r.doc.operations);
+      ED.ro = null; ED.parentDoc = r.doc; ED.loadedHeads = r.st.heads.slice(); ED.state = r.st; ED.legacy = null; ED.otherDraft = null;
+      loadOps(r.doc.operations, true);
+      ED.savedSig = sig; ED.savedNote = 'Revisión ' + revNo(r.doc) + ' guardada';
+      if (!r.draftError) { ED.draftSig = sig; ED.draftAt = ''; }
+      afterChange((kind === 'restore' ? 'Versión restaurada como revisión ' : 'Versión elegida; revisión ') + revNo(r.doc) + ' guardada.' + (r.draftError ? ' No se pudo actualizar el borrador (' + r.draftError + ').' : ''));
+    }).catch(function (err) {
+      if (ED !== token) return;
+      ED.saving = false;
+      ED.saveError = 'Error al guardar';
+      updateDirty();
+      edErr('No se guardó la revisión: ' + errText(err) + '.');
+    });
+  }
+  function restoreRevision(rid) {
+    if (!ED || !ED.state) return;
+    var old = ED.state.revisions.get(rid);
+    if (!old || ED.ro || !ED.writable) return;
+    if (old.base.digest !== ED.baseDigest) { edErr('Esa revisión está sobre otra versión de la transcripción automática; no se puede restaurar aquí.'); return; }
+    var go = function () { withInitials(function () { storeCommit('restore', old.operations, { base: old.base.digest, source: { revision: rid } }); }); };
+    if (editorDirty()) confirmDiscard('Restaurar la revisión ' + revNo(old), 'Restaurar y descartar los cambios sin guardar', go); else go();
+  }
+  function resolveHeads(rid) {
+    if (!ED || !ED.state) return;
+    var chosen = ED.state.revisions.get(rid);
+    if (!chosen || !ED.writable) return;
+    var go = function () { withInitials(function () { storeCommit('resolve', chosen.operations, { base: chosen.base.digest, chosen: rid }); }); };
+    if (editorDirty()) confirmDiscard('Continuar con la revisión ' + revNo(chosen), 'Continuar y descartar los cambios sin guardar', go); else go();
+  }
+
+  /* autosave: about 2 s after the last change the working state goes to curation/draft.json; "saved" only once it was read back */
+  function scheduleAutosave() {
+    if (!ED || !ED.writable || ED.ro || !ED.initials || ED.saving) return;
+    var sig = opsSig(ED.ops);
+    if (sig === ED.draftSig || (!editorDirty() && ED.draftSig === null)) return;
+    window.clearTimeout(ED.timer);
+    ED.timer = window.setTimeout(runAutosave, AUTOSAVE_MS);
+  }
+  function runAutosave() {
     var token = ED;
-    withInitials(function () {
-      var text = correctionsText(), sig = opsSig(ED.ops);
-      window.showSaveFilePicker({ suggestedName: NAME_CORRECTIONS, types: [{ description: 'Correcciones de MARES', accept: { 'application/json': ['.json'] } }] })
-        .then(function (handle) {
-          return handle.createWritable().then(function (w) {
-            return w.write(text).then(function () { return w.close(); });
-          }).then(function () { return handle.name; });
-        })
-        .then(function (name) {
-          if (ED !== token) return;
-          ED.savedSig = sig;
-          ED.savedNote = 'Guardado en «' + short(name) + '» a las ' + hhmm();
-          updateDirty();
-          edInfo('Guardado en «' + short(name) + '».');
-        })
-        .catch(function (err) {
-          if (err && err.name === 'AbortError') return;
-          edErr('No se pudo guardar el archivo (' + short(err && err.message ? err.message : 'error del navegador') + '). Use «Descargar correcciones».');
-        });
+    if (!ED) return;
+    var ops = ED.ops, sig = opsSig(ops);
+    enqueue(async function () {
+      if (ED !== token || sig === ED.draftSig) return;
+      if (!(await writePermission(ED.pkg.dirHandle, false))) throw userError('sin permiso de escritura en la carpeta');
+      var cdir = await dirCreate(ED.pkg.dirHandle, [DIR_CURATION]);
+      if (ED.preserve) { await preserveDraft(cdir); ED.preserve = false; }
+      await writeDraft(cdir, ED.parentDoc, ops, ED.initials);
+      if (ED !== token) return;
+      ED.draftSig = sig;
+      ED.draftAt = hmsNow();
+      ED.saveError = '';
+      updateDirty();
+      if (opsSig(ED.ops) !== sig) scheduleAutosave();
+    }).catch(function (err) {
+      if (ED !== token) return;
+      ED.saveError = 'Error en el guardado automático';
+      updateDirty();
+      edErr('No se pudo escribir el borrador (' + errText(err) + '). Los cambios siguen en esta página: use «Guardar».');
     });
   }
-  $('save-dl').addEventListener('click', saveDownload);
-  $('save-as').addEventListener('click', saveAs);
+
+  /* without write access: the revision file is downloaded and must be put into curation/revisions/ */
+  function saveDownload() {
+    var token = ED, ops = ED.ops.slice(), parent = ED.parentDoc, legacy = ED.legacy;
+    var conflicts = ops.filter(function (o) { return ED.reasons.get(o); });
+    if (conflicts.length && !(legacy && opsSig(ops) === opsSig(legacy.doc.operations))) {
+      edErr(plural(conflicts.length, 'operación está', 'operaciones están') + ' en conflicto con la transcripción automática: quítelas en el panel «Archivo» antes de guardar.');
+      openDrawer('file');
+      return;
+    }
+    makeRevisionDoc({ interview_id: M.id, seq: parent ? parent.seq + 1 : 1, parent: parent, base_digest: ED.baseDigest, by: ED.initials, saved_at: nowIso(),
+                      kind: 'edit', operations: ops }).then(function (doc) {
+      if (ED !== token) return;
+      downloadText(doc.revision + '.json', docText(doc), 'application/json');
+      var where = pkgFolderName();
+      edInfo((ED.permLost ? 'Se perdió el permiso de escritura en la carpeta: no se guardó nada en ella. ' : '') + 'Se inició la descarga de «' + doc.revision + '.json». Guárdela en «' + (where ? where + '/' : '') + DIR_CURATION + '/' + DIR_REVISIONS + '/» o impórtela con «curate import»; ' +
+        'hasta entonces los cambios solo están en esta página y en la carpeta de descargas.' +
+        (legacy ? ' El archivo antiguo «' + NAME_CORRECTIONS + '» no se migra desde aquí: impórtelo también con «curate import».' : ''));
+      updateDirty();
+    });
+  }
+  function pkgFolderName() {
+    var pkg = ED && ED.pkg;
+    return pkg && pkg.dir ? pkg.dir.slice(pkg.dir.lastIndexOf('/') + 1) : '';
+  }
+  $('save-dl').addEventListener('click', saveAction);
+  $('t-versions').addEventListener('click', function () { openDrawer('versions'); });
   $('export-cur').addEventListener('click', function () {
     if (!ED) return;
     downloadText(NAME_CURATED, JSON.stringify(curatedPlayerData()), 'application/json');
-    var extra = editorDirty() ? ' Las correcciones siguen sin guardarse: descargue también el archivo de correcciones.' : '';
-    edInfo('Se inició la descarga de «' + NAME_CURATED + '»: una copia de lectura con las correcciones aplicadas; no sustituye al archivo de correcciones.' + extra);
+    var extra = editorDirty() ? ' Las correcciones siguen sin guardarse en una revisión: use también «Guardar».' : '';
+    edInfo('Se inició la descarga de «' + NAME_CURATED + '»: una copia de lectura con las correcciones aplicadas; no sustituye a las revisiones.' + extra);
   });
 
   $('open-corr').addEventListener('click', function () { if (ED) pickCorr.click(); });
@@ -2997,28 +3968,26 @@ footer p { margin: .15rem 0; }
       return doc;
     });
   }
-  /* make the stored corrections the operations; returns the message to show and whether it is a warning */
-  function takeCorrections(doc, name, start) {
-    var ops = doc.operations;
+  function loadOps(ops, start) {
     ops.forEach(function (o) {
       var mt = /^c(\d+)$/.exec(o.id);
       if (mt && +mt[1] > ED.idCounter) ED.idCounter = +mt[1];
     });
     setOps(ops);
-    if (start) { ED.states = [ops]; ED.pos = 0; } else pushState(ops);   /* `start`: the stored corrections are where undo ends */
-    ED.savedSig = opsSig(ops);
-    ED.savedNote = 'Cargadas de «' + short(name) + '»';
+    if (start) { ED.states = [ops]; ED.pos = 0; } else pushState(ops);   /* `start`: these operations are where undo ends */
+  }
+  /* an old corrections file opened by hand becomes the working state (unsaved until Guardar) */
+  function installCorrections(doc, name) {
+    var ops = doc.operations;
+    loadOps(ops, false);
     var conflicts = ops.filter(function (o) { return ED.reasons.get(o); });
     ED.loaded = { name: name, editor: typeof doc.editor === 'string' ? doc.editor : '', baseMatches: doc.base.digest === ED.baseDigest, count: ops.length, saved: typeof doc.saved_at === 'string' ? doc.saved_at : '' };
-    var msg = 'Correcciones cargadas: ' + (ops.length - conflicts.length) + ' aplicadas, ' + conflicts.length + ' en conflicto (no aplicadas).';
-    if (!ED.loaded.baseMatches) msg += ' Atención: el archivo se hizo sobre otra versión de la transcripción automática; cada operación solo se aplica donde las palabras siguen igual.';
-    return { msg: msg, warn: conflicts.length > 0 || !ED.loaded.baseMatches };
-  }
-  function installCorrections(doc, name) {
-    var r = takeCorrections(doc, name);
     afterChange();
-    setEdMsg(r.msg, r.warn);
-    if (r.warn) openDrawer('file');
+    var msg = 'Correcciones cargadas: ' + (ops.length - conflicts.length) + ' aplicadas, ' + conflicts.length + ' en conflicto (no aplicadas). Siguen sin guardarse en una revisión.';
+    if (!ED.loaded.baseMatches) msg += ' Atención: el archivo se hizo sobre otra versión de la transcripción automática; cada operación solo se aplica donde las palabras siguen igual.';
+    var warn = conflicts.length > 0 || !ED.loaded.baseMatches;
+    setEdMsg(msg, warn);
+    if (warn) openDrawer('file');
   }
   function dropOperation(id) {
     var op = null;
@@ -3043,7 +4012,7 @@ footer p { margin: .15rem 0; }
   }
 
   /* ---------- side panel: review, speakers, file ---------- */
-  var panes = { review: $('pane-review'), speakers: $('pane-speakers'), file: $('pane-file'), help: $('pane-help') };
+  var panes = { review: $('pane-review'), speakers: $('pane-speakers'), file: $('pane-file'), versions: $('pane-versions'), help: $('pane-help') };
   var lastTab = 'review';
   function openDrawer(tab) {
     if (!ED || !editing) return;
@@ -3077,6 +4046,7 @@ footer p { margin: .15rem 0; }
     if (drawerTab === 'review') renderReview();
     else if (drawerTab === 'speakers') renderSpeakers();
     else if (drawerTab === 'file') renderFile();
+    else if (drawerTab === 'versions') renderVersions();
   }
 
   function runs(words, pred, cat, out) {
@@ -3101,7 +4071,7 @@ footer p { margin: .15rem 0; }
     var items = [], m = ED.cur;
     ED.review.forEach(function (r) {
       var cat = r.kind === 'asr_repaired' ? 'asr_repaired' : r.kind === 'asr_open' ? 'asr_open' :
-        (r.kind === 'audio_repair' || r.kind === 'audio_open') ? 'audio' : 'other';
+        (r.kind === 'audio_repair' || r.kind === 'audio_open') ? 'audio' : (r.kind === 'norm_skipped' ? 'norm_skipped' : 'other');
       items.push({ cat: cat, word: null, text: [], n: 0, time: [r.s, r.e], target: r.id, title: own(REVIEW_KIND_ES, r.kind) ? REVIEW_KIND_ES[r.kind] : r.kind });
     });
     var runItems = [];
@@ -3232,6 +4202,7 @@ footer p { margin: .15rem 0; }
   function renderSpeakers() {
     var host = $('sp-list'), counts = new Map(), unk = 0;
     ED.cur.words.forEach(function (w) {
+      if (w.flags & F_ANNOT) return;        /* annotations are not words */
       if (w.speaker === null) unk++; else counts.set(w.speaker, (counts.get(w.speaker) || 0) + 1);
     });
     host.textContent = '';
@@ -3287,6 +4258,108 @@ footer p { margin: .15rem 0; }
   });
   $('sp-add').addEventListener('click', function () { if (ED) assignNew(null); });
 
+  var KIND_ES = { edit: 'edición', migration: 'migración de v1.2', import: 'importación', rebase: 'traslado a nueva base', restore: 'restauración', resolve: 'resolución' };
+  var verShown = 40;
+  function renderVersions() {
+    var st = ED.state, info = $('ver-info'), list = $('ver-list'), extra = $('ver-extra');
+    list.textContent = '';
+    extra.textContent = '';
+    if (!st) {
+      info.textContent = 'Esta transcripción se abrió sin su carpeta de curación (selección manual): no hay versiones guardadas que mostrar. «Guardar» descarga un archivo de revisión.';
+      return;
+    }
+    var heads = st.heads, divergent = heads.length > 1, cur = ED.parentDoc ? ED.parentDoc.revision : null;
+    info.textContent = st.revisions.size + (st.revisions.size === 1 ? ' revisión válida' : ' revisiones válidas') + ' en la carpeta' +
+      (divergent ? '; hay ' + heads.length + ' versiones en competencia: elija con cuál continuar (las demás se conservan).' : '.') +
+      (ED.writable ? '' : ' Sin permiso de escritura: aquí solo se pueden leer.');
+    var all = Array.from(st.revisions.values()).sort(function (a, b) { return b.seq - a.seq || (a.revision < b.revision ? 1 : -1); });
+    all.slice(0, verShown).forEach(function (r) {
+      var li = document.createElement('li');
+      var t = document.createElement('span');
+      var tags = [];
+      if (r.revision === cur) tags.push('actual');
+      if (divergent && heads.indexOf(r.revision) >= 0) tags.push('versión en competencia');
+      t.textContent = revNo(r) + ' · ' + r.by + ' · ' + dateTimeEs(r.saved_at) + ' · ' + (own(KIND_ES, r.kind) ? KIND_ES[r.kind] : r.kind) + ' · ' + plural(r.operations.length, 'operación', 'operaciones') +
+        (tags.length ? ' · ' + tags.join(', ') : '');
+      t.title = r.revision;
+      li.appendChild(t);
+      var acts = document.createElement('span');
+      if (divergent && heads.indexOf(r.revision) >= 0) {
+        var c = document.createElement('button');
+        c.type = 'button'; c.className = 'btn small'; c.textContent = 'Continuar con esta versión'; c.dataset.resolve = r.revision; c.disabled = !ED.writable;
+        acts.appendChild(c);
+      } else if (!divergent && r.revision !== cur && ED.writable && !ED.ro && r.base.digest === ED.baseDigest) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn small'; b.textContent = 'Restaurar'; b.dataset.restore = r.revision;
+        acts.appendChild(b);
+      }
+      li.appendChild(acts);
+      list.appendChild(li);
+    });
+    if (all.length > verShown) {
+      var more = document.createElement('p');
+      more.className = 'note';
+      more.textContent = 'Se muestran las ' + verShown + ' más recientes de ' + all.length + '.';
+      extra.appendChild(more);
+    }
+    function block(title, lines) {
+      var h = document.createElement('h3');
+      h.textContent = title;
+      extra.appendChild(h);
+      lines.forEach(function (l) { var p = document.createElement('p'); p.className = 'note'; p.textContent = l; extra.appendChild(p); });
+    }
+    if (divergent && !ED.writable) block('Versiones en competencia', ['Esta carpeta se abrió sin permiso de escritura: para elegir una versión use «curate resolve» o vuelva a abrirla con «Abrir entrevista» en Edge o Chrome.']);
+    if (st.damaged.length) block('Archivos dañados (no se usan ni se borran)', st.damaged.map(function (d) { return d.file + ': ' + d.reason; }));
+    if (st.problems.length) block('Problemas en la cadena', st.problems);
+    if (ED.otherDraft) {
+      var d = ED.otherDraft;
+      block('Borrador sobre otra versión', ['Guardado por ' + d.by + ' el ' + dateTimeEs(d.saved_at) + ' sobre la revisión «' + (d.parent ? d.parent.revision : 'ninguna') + '», con ' +
+        plural(d.operations.length, 'operación', 'operaciones') + '. No se cargó. Si lo carga, «Guardar» crea una versión aparte (una rama).']);
+      var row = document.createElement('p');
+      var vb = document.createElement('button');
+      vb.type = 'button'; vb.className = 'btn small'; vb.textContent = 'Ver borrador'; vb.id = 'draft-view';
+      var lb = document.createElement('button');
+      lb.type = 'button'; lb.className = 'btn small'; lb.textContent = 'Cargar este borrador'; lb.id = 'draft-load'; lb.disabled = !!ED.ro;
+      row.appendChild(vb); row.appendChild(document.createTextNode(' ')); row.appendChild(lb);
+      extra.appendChild(row);
+      if (ED.showDraft) {
+        var ul = document.createElement('ul');
+        ul.className = 'items';
+        d.operations.slice(0, 30).forEach(function (o) {
+          var li = document.createElement('li');
+          var sp = document.createElement('span');
+          sp.textContent = o.id + ' · ' + (own(OP_ES, o.op) ? OP_ES[o.op] : o.op) + ' · ' + o.by;
+          li.appendChild(sp);
+          ul.appendChild(li);
+        });
+        extra.appendChild(ul);
+      }
+    }
+  }
+  $('pane-versions').addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('button') : null;
+    if (!b || !ED) return;
+    if (b.dataset.restore) restoreRevision(b.dataset.restore);
+    else if (b.dataset.resolve) resolveHeads(b.dataset.resolve);
+    else if (b.id === 'draft-view') { ED.showDraft = !ED.showDraft; renderVersions(); }
+    else if (b.id === 'draft-load') loadOtherDraft();
+  });
+  /* a draft of another version, loaded on purpose: saving it makes a branch from the revision it continued */
+  function loadOtherDraft() {
+    var d = ED.otherDraft;
+    if (!d || ED.ro) return;
+    var go = function () {
+      var par = d.parent && ED.state ? ED.state.revisions.get(d.parent.revision) : null;
+      ED.parentDoc = par || null;
+      ED.otherDraft = null;
+      loadOps(d.operations, true);
+      ED.savedSig = opsSig(par ? par.operations : []);
+      ED.draftSig = null;
+      afterChange('Borrador cargado: «Guardar» lo guarda como una versión aparte, a partir de la revisión «' + (par ? revNo(par) : 'ninguna') + '».');
+    };
+    if (editorDirty()) confirmDiscard('Cargar el borrador', 'Cargar y descartar los cambios sin guardar', go); else go();
+  }
+
   function renderFile() {
     var info = $('file-info'), host = $('file-conf'), conflicts = [];
     ED.ops.forEach(function (o) { if (ED.reasons.get(o)) conflicts.push(o); });
@@ -3295,8 +4368,12 @@ footer p { margin: .15rem 0; }
       parts.push('Archivo cargado: «' + short(ED.loaded.name) + '»' + (ED.loaded.editor ? ', de ' + short(ED.loaded.editor) : '') +
         (ED.loaded.baseMatches ? '; la transcripción automática es la misma.' : '; hecho sobre otra versión de la transcripción automática.'));
     }
-    parts.push(editorDirty() ? 'Hay cambios sin guardar.' : (ED.ops.length || ED.savedNote ? 'Sin cambios desde el último guardado o carga.' : 'Todavía no hay correcciones.'));
+    if (ED.parentDoc) parts.push('Versión actual: revisión ' + revNo(ED.parentDoc) + ' de ' + short(ED.parentDoc.by) + ' (' + dateTimeEs(ED.parentDoc.saved_at) + ').');
+    parts.push(editorDirty() ? 'Hay cambios sin guardar en una revisión.' : (ED.ops.length || ED.savedNote ? 'Sin cambios desde la última revisión guardada.' : 'Todavía no hay correcciones.'));
     info.textContent = parts.join(' ');
+    $('file-note').textContent = ED.writable ?
+      'La carpeta se abrió con permiso de escritura: «Guardar» crea una revisión en «' + DIR_CURATION + '/' + DIR_REVISIONS + '/» y el borrador se guarda solo unos segundos después del último cambio.' :
+      'La carpeta se abrió sin permiso de escritura: «Guardar» descarga el archivo de la revisión; póngalo en «' + DIR_CURATION + '/' + DIR_REVISIONS + '/» o impórtelo con «curate import».';
     host.textContent = '';
     if (!conflicts.length) {
       var p = document.createElement('p');
@@ -3338,7 +4415,13 @@ footer p { margin: .15rem 0; }
       return JSON.stringify(snap);
     },
     base: function (playerRaw) { return JSON.stringify(snapshotModel(modelFromPlayer(normalizePlayerV2(playerRaw).edit))); },
-    validate: function (doc) { return validateCorrections(doc); }
+    validate: function (doc) { return validateCorrections(doc); },
+    /* store contract (ADR-0038): hashes and checks the same as revisions.py */
+    canonical: function (v) { return canonical(v); },
+    sha256: function (text) { return sha256Text(text); },
+    sha256js: function (text) { return sha256Js(utf8.encode(text)); },
+    checkRevision: function (doc, interviewId, draft) { return checkDoc(doc, interviewId, !!draft); },
+    makeRevision: function (o) { return makeRevisionDoc(o); }
   });
 
   /* ---------- keyboard ---------- */

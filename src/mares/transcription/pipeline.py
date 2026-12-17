@@ -39,7 +39,7 @@ from mares.core.hashing import sha256_file
 from mares.core.ids import new_run_id
 from mares.core.roots import Roots
 
-from . import attribution, audio, completeness, consolidate, continuity, export, hpc, layout, master, qa, repair, series, structure
+from . import attribution, audio, completeness, consolidate, continuity, export, hpc, layout, master, normalize, qa, repair, revisions, series, structure
 from .state import Manifest, digest, utc_now, write_json_atomic, write_text_atomic
 from .transcript import validate
 
@@ -838,12 +838,16 @@ def transcript_stage(ctx: Context, iid: str, force: bool = False) -> None:
         write_json_atomic(speakers_file, speakers_doc)
     code = hashlib.sha256(b"".join(Path(mod.__file__).read_bytes() for mod in (attribution, continuity, structure))).hexdigest()[:16]
     params = {"structure": structure.STRUCTURE_PARAMS, "wsa": attribution.Params().id(), "continuity": continuity.PARAMS,
-              "schema": "mares-narrative-transcript/v2", "asr": chosen["asr"], "asr_file": "consolidated", "code": code}
+              "schema": "mares-narrative-transcript/v2", "asr": chosen["asr"], "asr_file": "consolidated", "code": code,
+              "normalize": {"version": normalize.VERSION, "rules": [normalize.RULE], "max_gap": normalize.MAX_GAP,
+                            "code": hashlib.sha256(Path(normalize.__file__).read_bytes()).hexdigest()[:16]}}
     inputs = {"asr": asr_h, "diarization": diar_h, "speakers": sha256_file(speakers_file), **({"evidence": evid_h} if evid_h else {})}
 
     def work(folder: Path) -> dict[str, Any]:
         keep_v1_reference(folder)
         keep_v11_reference(folder)
+        if (folder / "transcript.json").is_file():  # human work may be bound to it: keep it as a base first (ADR-0038)
+            keep_base_if_curated(ctx, iid, structure.read_json(folder / "transcript.json"))
         asr_doc = structure.read_json(folder / asr_rel)
         words = structure.asr_words(asr_doc)
         rules = continuity.reconstruct(words, diarization, persons, expected, structure.asr_segment_index(asr_doc))
@@ -868,10 +872,12 @@ def transcript_stage(ctx: Context, iid: str, force: bool = False) -> None:
                         "structure": structure.STRUCTURE_PARAMS, "speakers_file": {"file": "speakers.json", "sha256": inputs["speakers"]},
                         "selection": {k: chosen[k] for k in ("studio", "asr", "decided_by")}},
         )
+        norm = normalize.apply_to_transcript(doc)  # mares-normalize: confirmed spellings only, raw ASR untouched
         validate(doc)
         write_json_atomic(folder / "transcript.json", doc)
         metrics = continuity.structure_metrics(doc)
-        return {"words": len(words), "turns": len(turns), "rules": rules, "expected_speakers": expected,
+        return {"words": len(doc["words"]), "turns": len(doc["turns"]), "rules": rules, "expected_speakers": expected,
+                "normalization": norm["counts"],
                 "untimed_words": sum(1 for w in words if not w["timed"]), "metrics": metrics,
                 "unassigned_share": metrics["unresolved_share"]}
 
@@ -972,7 +978,7 @@ def write_universal_player(ctx: Context) -> Path:
     return target
 
 
-# -- human curation (ADR-0037) -------------------------------------------------------------------
+# -- human curation (ADR-0037, ADR-0038) ---------------------------------------------------------
 
 def _auto_model(ctx: Context, iid: str) -> tuple[dict[str, Any], dict[str, Any]]:
     from . import curation
@@ -984,62 +990,245 @@ def _auto_model(ctx: Context, iid: str) -> tuple[dict[str, Any], dict[str, Any]]
     return auto, curation.model_from_transcript(auto)
 
 
+def curation_store(ctx: Context, iid: str) -> "revisions.Store":
+    return revisions.Store(ctx.folder(iid), iid)
+
+
+def base_player_data(ctx: Context, iid: str, doc: dict[str, Any]) -> dict[str, Any]:
+    """Player data (v2) of an automatic transcript: the base the editor applies revisions to."""
+    from . import curation, player
+
+    return player.build_player_data(doc, txt=export.to_txt(doc), base=curation.digest(curation.model_from_transcript(doc)),
+                                    review=review_items(ctx, iid, doc))
+
+
+def keep_base(ctx: Context, iid: str, doc: dict[str, Any]) -> str:
+    """Keep an automatic transcript (canonical and as player data) in ``curation/bases/``; returns its digest."""
+    return curation_store(ctx, iid).write_base(transcript=doc, player_data=base_player_data(ctx, iid, doc))
+
+
+def keep_base_if_curated(ctx: Context, iid: str, doc: dict[str, Any]) -> None:
+    """Before a new automatic transcript replaces ``doc``: keep ``doc`` if human work is or may be bound to it."""
+    from . import curation
+
+    folder = ctx.folder(iid)
+    if (folder / revisions.DIR / revisions.REVISIONS).is_dir() or (folder / curation.FILE).is_file():
+        keep_base(ctx, iid, doc)
+
+
+def migrate_legacy_corrections(ctx: Context, iid: str, by: str) -> dict[str, Any] | None:
+    """Take a v1.2 ``transcript.corrections.json`` of the interview folder into the revisions (once)."""
+    from . import curation
+
+    legacy = ctx.folder(iid) / curation.FILE
+    if not legacy.is_file():
+        return None
+    auto, _model = _auto_model(ctx, iid)
+    return revisions.migrate_legacy(curation_store(ctx, iid), legacy, base_transcript=auto,
+                                    base_player=base_player_data(ctx, iid, auto), by=by, at=utc_now())
+
+
+def _legacy_unmigrated(store: "revisions.Store", state: "revisions.State") -> str | None:
+    from . import curation
+
+    legacy = store.folder / curation.FILE
+    if not legacy.is_file():
+        return None
+    sha = sha256_file(legacy)
+    known = {(r.get("source") or {}).get("sha256") for r in state.revisions.values()}
+    return None if sha in known else f"{curation.FILE} (sha256 {sha[:12]}) is not in the revisions yet"
+
+
+def carry_over(ctx: Context, iid: str, state: "revisions.State", auto: dict[str, Any]) -> "revisions.State":
+    """If the head revision is bound to an older automatic base, carry it over -- only when the new base is the
+    documented normalisation of the old one (proven); otherwise stop (ADR-0038 §2)."""
+    from . import curation
+
+    head = state.head
+    new_digest = curation.digest(curation.model_from_transcript(auto))
+    if head is None or head["base"]["digest"] == new_digest:
+        return state
+    store = curation_store(ctx, iid)
+    old_model = store.base_model(head["base"]["digest"])
+    if old_model is None:
+        raise RuntimeError(f"{iid}: the automatic base of revision {head['revision']} is not kept; see 'curate status'")
+    applied = (auto.get("provenance", {}).get("normalization") or {}).get("applied", [])
+    try:
+        ops, log = revisions.rebase(old_model, curation.model_from_transcript(auto), head["operations"], applied,
+                                    interview_id=iid, old_digest=head["base"]["digest"], new_digest=new_digest)
+    except revisions.RevisionError as e:
+        raise RuntimeError(f"{iid}: the automatic transcript changed and the curation cannot be carried over by itself "
+                           f"({e}); see 'curate status' and 'curate rebase'") from None
+    keep_base(ctx, iid, auto)
+    store.commit(by=revisions.SYSTEM, kind="rebase", operations=ops, base_digest=new_digest, saved_at=utc_now(),
+                 expected_head=head["revision"], source=log, note="carried over to the normalised automatic transcript")
+    return store.scan()
+
+
 def curation_status(ctx: Context, iid: str) -> dict[str, Any]:
-    """State of the corrections of one interview: binding, applicable and conflicting operations, reviews."""
+    """State of the human curation of one interview: head, history, competing states, damaged files, draft."""
     from . import curation
 
-    path = ctx.folder(iid) / curation.FILE
-    if not path.is_file():
-        return {"interview": iid, "corrections": None}
+    store = curation_store(ctx, iid)
+    state = store.scan()
     auto, model = _auto_model(ctx, iid)
-    doc = json.loads(path.read_text(encoding="utf-8"))
-    curation.validate(doc)
-    curated, result = curation.apply(model, doc)
-    return {"interview": iid, "corrections": curation.FILE, "operations": len(doc["operations"]), "base_matches": result["base_matches"],
-            "applied": len(result["applied"]), "conflicts": result["conflicts"], "reviews": curated["review"],
-            "interview_review": curated["interview_review"]}
+    current = curation.digest(model)
+    out: dict[str, Any] = {"interview": iid, "revisions": len(state.revisions), "heads": state.heads,
+                           "divergent": state.divergent, "damaged": state.damaged, "problems": state.problems,
+                           "legacy": _legacy_unmigrated(store, state), "automatic_base": current}
+    head = state.head
+    if head is not None:
+        hmodel = store.base_model(head["base"]["digest"])
+        result = None
+        if hmodel is not None:
+            curated, result = curation.apply(hmodel, revisions.as_corrections(head))
+            out["reviews"], out["interview_review"] = curated["review"], curated["interview_review"]
+        out.update({"head": head["revision"], "by": head["by"], "saved_at": head["saved_at"], "kind": head["kind"],
+                    "operations": len(head["operations"]), "base": head["base"]["digest"],
+                    "base_is_current": head["base"]["digest"] == current, "base_kept": hmodel is not None,
+                    "conflicts": result["conflicts"] if result else None,
+                    "history": state.chain(head["revision"])})
+    if state.draft is not None:
+        d = state.draft
+        out["draft"] = {"parent": (d.get("parent") or {}).get("revision") if isinstance(d.get("parent"), dict) else d.get("parent"),
+                        "by": d.get("by"), "saved_at": d.get("saved_at"), "operations": len(d["operations"]),
+                        "continues_head": ((d.get("parent") or {}).get("revision") if isinstance(d.get("parent"), dict) else d.get("parent"))
+                        == (head["revision"] if head else None),
+                        "differs_from_head": head is None or d["operations"] != head["operations"]}
+    elif state.draft_problem:
+        out["draft"] = {"problem": state.draft_problem}
+    return out
 
 
-def import_corrections(ctx: Context, iid: str, source: Path, by: str) -> dict[str, Any]:
-    """Take a corrections file (e.g. downloaded from the player) into the interview folder.
-
-    It is validated and must name this interview. A corrections file already there is set aside
-    (``superseded/``), never overwritten. Conflicts are reported; the curated exports are made
-    only when none remain (``render``).
-    """
-    from . import curation
-
-    doc = json.loads(Path(source).read_text(encoding="utf-8"))
-    curation.validate(doc)
-    if doc["interview_id"] != iid:
-        raise SystemExit(f"the corrections belong to {doc['interview_id']!r}, not to {iid!r}")
-    folder = ctx.folder(iid)
-    if (folder / curation.FILE).is_file():
-        ctx.manifest(iid).set_aside([curation.FILE])
-    doc.setdefault("imported", []).append({"by": by, "at": utc_now()})
-    write_json_atomic(folder / curation.FILE, doc)
-    return curation_status(ctx, iid)
-
-
-def append_operations(ctx: Context, iid: str, ops: list[dict[str, Any]], by: str) -> dict[str, Any]:
-    """Add operations to the interview's corrections (created on the current automatic transcript)."""
-    from . import curation
-
-    folder = ctx.folder(iid)
-    path = folder / curation.FILE
-    _auto, model = _auto_model(ctx, iid)
-    doc = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {
-        "schema": curation.SCHEMA, "interview_id": iid, "base": {"digest": curation.digest(model)}, "editor": by, "operations": []}
-    taken = {op["id"] for op in doc["operations"]}
-    n = len(doc["operations"])
+def _next_op_ids(existing: list[dict[str, Any]], ops: list[dict[str, Any]], by: str) -> list[dict[str, Any]]:
+    taken = {op["id"] for op in existing}
+    out, n = [], len(existing)
     for op in ops:
         n += 1
         while f"c{n:04d}" in taken:
             n += 1
-        doc["operations"].append({"id": f"c{n:04d}", "by": by, "at": utc_now(), **op})
-    curation.validate(doc)
-    write_json_atomic(path, doc)
+        taken.add(f"c{n:04d}")
+        out.append({"id": f"c{n:04d}", "by": by, "at": utc_now(), **op})
+    return out
+
+
+def append_operations(ctx: Context, iid: str, ops: list[dict[str, Any]], by: str) -> dict[str, Any]:
+    """Add operations as a new revision on top of the current head (the CLI's way of editing)."""
+    store = curation_store(ctx, iid)
+    state = store.scan()
+    if _legacy_unmigrated(store, state):
+        migrate_legacy_corrections(ctx, iid, by)
+        state = store.scan()
+    auto, _model = _auto_model(ctx, iid)
+    state = carry_over(ctx, iid, state, auto)
+    head = state.head
+    if state.divergent:
+        raise SystemExit(f"{iid}: competing curation states {', '.join(state.heads)}; resolve first (curate resolve)")
+    digest = head["base"]["digest"] if head else keep_base(ctx, iid, auto)
+    existing = list(head["operations"]) if head else []
+    store.commit(by=by, kind="edit", operations=existing + _next_op_ids(existing, ops, by), base_digest=digest,
+                 saved_at=utc_now(), expected_head=head["revision"] if head else None)
     return curation_status(ctx, iid)
+
+
+def import_corrections(ctx: Context, iid: str, source: Path, by: str) -> dict[str, Any]:
+    """Take a file from outside into the curation without overwriting anything.
+
+    * a revision (``mares-curation-revision/v1``, e.g. downloaded from the player in Firefox): checked and
+      added unchanged; if its previous revision is not the head, it is kept as a competing state;
+    * a v1.2 corrections file: kept in ``received/`` and migrated (a separate root if revisions exist).
+    """
+    from . import curation
+
+    doc = json.loads(Path(source).read_text(encoding="utf-8"))
+    store = curation_store(ctx, iid)
+    if isinstance(doc, dict) and doc.get("schema") == revisions.SCHEMA:
+        problems = revisions.check(doc, interview_id=iid)
+        if problems:
+            raise SystemExit(f"{Path(source).name}: " + "; ".join(problems))
+        if store.base_model(doc["base"]["digest"]) is None:
+            auto, model = _auto_model(ctx, iid)
+            if curation.digest(model) != doc["base"]["digest"]:
+                raise SystemExit(f"{Path(source).name}: its automatic base is not kept here; nothing was imported")
+            keep_base(ctx, iid, auto)
+        store.write_revision(doc)
+        return curation_status(ctx, iid)
+    curation.validate(doc)
+    if doc["interview_id"] != iid:
+        raise SystemExit(f"the corrections belong to {doc['interview_id']!r}, not to {iid!r}")
+    auto, _model = _auto_model(ctx, iid)
+    revisions.migrate_legacy(store, Path(source), base_transcript=auto, base_player=base_player_data(ctx, iid, auto), by=by, at=utc_now())
+    return curation_status(ctx, iid)
+
+
+def restore_revision(ctx: Context, iid: str, revision: str, by: str) -> dict[str, Any]:
+    """Make an earlier revision the current state again -- as a new revision; the later history stays."""
+    store = curation_store(ctx, iid)
+    state = store.scan()
+    if revision not in state.revisions:
+        raise SystemExit(f"{iid}: no revision {revision}")
+    if state.divergent:
+        raise SystemExit(f"{iid}: competing states {', '.join(state.heads)}; use 'curate resolve'")
+    old = state.revisions[revision]
+    store.commit(by=by, kind="restore", operations=old["operations"], base_digest=old["base"]["digest"], saved_at=utc_now(),
+                 expected_head=state.heads[0] if state.heads else None, source={"revision": revision})
+    return curation_status(ctx, iid)
+
+
+def resolve_states(ctx: Context, iid: str, chosen: str, by: str) -> dict[str, Any]:
+    """End competing states: continue with ``chosen``; the other heads stay kept and are listed as resolved."""
+    store = curation_store(ctx, iid)
+    state = store.scan()
+    if chosen not in state.heads or not state.divergent:
+        raise SystemExit(f"{iid}: {chosen} is not one of the competing states ({', '.join(state.heads) or 'none'})")
+    doc = state.revisions[chosen]
+    store.commit(by=by, kind="resolve", operations=doc["operations"], base_digest=doc["base"]["digest"], saved_at=utc_now(),
+                 parent=chosen, resolves=[h for h in state.heads if h != chosen])
+    return curation_status(ctx, iid)
+
+
+def rebase_by_hand(ctx: Context, iid: str, by: str, drop_conflicts: bool = False) -> dict[str, Any]:
+    """Carry the head over to a new automatic base that is *not* a proven transformation of the old one: every
+    operation is checked on the new base; one that does not fit is listed and only dropped with ``drop_conflicts``."""
+    from . import curation
+
+    store = curation_store(ctx, iid)
+    state = store.scan()
+    head = state.head
+    if head is None:
+        raise SystemExit(f"{iid}: no single current revision")
+    auto, model = _auto_model(ctx, iid)
+    digest = curation.digest(model)
+    if head["base"]["digest"] == digest:
+        raise SystemExit(f"{iid}: the curation is already bound to the current automatic transcript")
+    try:
+        carry_over(ctx, iid, state, auto)
+        return curation_status(ctx, iid)
+    except RuntimeError:
+        pass
+    _m, result = curation.apply(model, {"schema": curation.SCHEMA, "interview_id": iid, "base": {"digest": digest}, "operations": head["operations"]})
+    if result["conflicts"] and not drop_conflicts:
+        lines = "\n".join(f"  {c['id']} {c['op']}: {c['reason']}" for c in result["conflicts"])
+        raise SystemExit(f"{iid}: {len(result['conflicts'])} operation(s) do not fit the new automatic transcript:\n{lines}\n"
+                         "nothing was written; repeat with --drop-conflicts to leave them out (they stay in the earlier revision)")
+    keep = [op for op in head["operations"] if op["id"] in set(result["applied"])]
+    keep_base(ctx, iid, auto)
+    store.commit(by=by, kind="rebase", operations=keep, base_digest=digest, saved_at=utc_now(), expected_head=head["revision"],
+                 source={"from_base": head["base"]["digest"], "to_base": digest, "transform": "checked by hand",
+                         "dropped": result["conflicts"]})
+    return curation_status(ctx, iid)
+
+
+def sync_curation(ctx: Context, iid: str, other: Path) -> dict[str, Any]:
+    """Exchange revisions and bases with a working copy of the interview (e.g. a package being edited)."""
+    other = Path(other)
+    if not other.is_dir():
+        raise SystemExit(f"{other} is not a folder")
+    return revisions.sync(curation_store(ctx, iid), revisions.Store(other, iid))
+
+
+# what review_items() produces; part of the render input so that a new kind reaches existing player data
+REVIEW_ITEMS_VERSION = "2"
 
 
 def review_items(ctx: Context, iid: str, doc: dict[str, Any]) -> list[dict[str, Any]]:
@@ -1061,59 +1250,86 @@ def review_items(ctx: Context, iid: str, doc: dict[str, Any]) -> list[dict[str, 
         for f in json.loads(path.read_text(encoding="utf-8"))["findings"]:
             if not f.get("judgement") or f.get("judgement") == "unclear":
                 items.append({"id": f"audio:{f['id']}", "kind": "audio_open", "s": f["start"], "e": f["end"]})
+    # spellings the normalisation left as they are (e.g. the two halves with different speakers): a person decides
+    words = {w["id"]: w for w in doc.get("words", [])}
+    for sk in (doc.get("provenance", {}).get("normalization") or {}).get("skipped", []):
+        w = words.get(sk["id"])
+        if w is not None and w["timed"]:
+            items.append({"id": f"norm:{sk['id']}", "kind": "norm_skipped", "s": w["start"], "e": w["end"]})
     return sorted(items, key=lambda x: (x["s"], x["id"]))
 
 
+def _curation_fingerprint(folder: Path) -> str:
+    """Changes whenever a revision appears or the draft-independent state changes (render input)."""
+    from . import curation
+
+    names = sorted(p.name for p in (folder / revisions.DIR / revisions.REVISIONS).glob("*.json")) \
+        if (folder / revisions.DIR / revisions.REVISIONS).is_dir() else []
+    legacy = folder / curation.FILE
+    return hashlib.sha256(json.dumps([names, sha256_file(legacy) if legacy.is_file() else None]).encode()).hexdigest()[:16]
+
+
 def render_stage(ctx: Context, iid: str, force: bool = False, legacy_player: bool = False) -> None:
-    from . import curation, player
+    from . import curation, normalize, player
 
     m = ctx.manifest(iid)
     t_h = _out(m, "transcript", "transcript.json")
     if t_h is None:
         return
     folder = ctx.folder(iid)
-    corrections_path = folder / curation.FILE
     template = hashlib.sha256(player.load_template().encode("utf-8")).hexdigest()[:16] if legacy_player else None
-    code = hashlib.sha256(b"".join(Path(mod.__file__).read_bytes() for mod in (export, player, curation))).hexdigest()[:16]
+    code = hashlib.sha256(b"".join(Path(mod.__file__).read_bytes() for mod in (export, player, curation, revisions, normalize))).hexdigest()[:16]
     outputs = ["transcript.txt", "transcript.md", "transcript.player.json"] + (["player.html"] if legacy_player else [])
-    inputs = {"transcript": t_h}
-    if corrections_path.is_file():
-        inputs["corrections"] = sha256_file(corrections_path)
-        outputs += [curation.CURATED, curation.AUTO_PLAYER]
+    inputs = {"transcript": t_h, "curation": _curation_fingerprint(folder)}
+    if (folder / revisions.DIR / revisions.REVISIONS).is_dir() or (folder / curation.FILE).is_file():
+        outputs.append(curation.CURATED)
     review_sources = [p for p in (folder / "qa/asr_completeness.json", folder / repair.FILE, loss_review_path(ctx, iid)) if p.is_file()]
     inputs["review"] = hashlib.sha256(b"".join(p.read_bytes() for p in review_sources)).hexdigest()[:16]
+    inputs["review_items"] = REVIEW_ITEMS_VERSION
 
     def work(folder: Path) -> dict[str, Any]:
         auto = structure.read_json(folder / "transcript.json")
         base = curation.digest(curation.model_from_transcript(auto))
+        store = curation_store(ctx, iid)
+        state = store.scan()
+        if _legacy_unmigrated(store, state):
+            if state.revisions:
+                raise RuntimeError(f"{iid}: {curation.FILE} lies next to revisions and is not migrated; "
+                                   "take it in with 'curate import' (it becomes a competing state) -- nothing is guessed")
+            migrate_legacy_corrections(ctx, iid, revisions.SYSTEM)
+            state = store.scan()
+        if state.problems or state.divergent:
+            raise RuntimeError(f"{iid}: the curation needs a decision ({'; '.join(state.problems) or 'competing states ' + ', '.join(state.heads)}); "
+                               "see 'curate status'")
+        state = carry_over(ctx, iid, state, auto)
+        head = state.head
         doc, curated = auto, None
-        if corrections_path.is_file():
-            corrections = json.loads(corrections_path.read_text(encoding="utf-8"))
-            if corrections.get("interview_id") != iid:
-                raise RuntimeError(f"{curation.FILE} belongs to another interview")
-            model, result = curation.apply(curation.model_from_transcript(auto), corrections)
+        if head is not None:
+            keep_base(ctx, iid, auto)
+            model, result = curation.apply(curation.model_from_transcript(auto), revisions.as_corrections(head))
             if result["conflicts"]:
-                # never silently: the person resolves them (curate status / editor); nothing is exported half-applied
-                raise RuntimeError(f"{len(result['conflicts'])} correction(s) do not fit the current transcript "
-                                   f"(base {'unchanged' if result['base_matches'] else 'changed'}); see 'curate status'")
-            doc = curation.to_transcript(auto, model, corrections, result, inputs["corrections"])
+                raise RuntimeError(f"{iid}: {len(result['conflicts'])} correction(s) of {head['revision']} do not fit; see 'curate status'")
+            sha = head["integrity"]["payload_sha256"]
+            doc = curation.to_transcript(auto, model, revisions.as_corrections(head), result, sha)
+            doc["provenance"]["curation"].update({"file": f"{revisions.DIR}/{revisions.REVISIONS}/{head['revision']}.json",
+                                                  "schema": revisions.SCHEMA, "revision": head["revision"]})
             validate(doc)
             write_json_atomic(folder / curation.CURATED, doc)
-            curated = {"applied": len(result["applied"]), "base_matches": result["base_matches"]}
-        else:  # corrections withdrawn: the old curated files are kept aside, not deleted
-            aside = [n for n in (curation.CURATED, curation.AUTO_PLAYER) if (folder / n).is_file()]
+            curated = {"revision": head["revision"], "applied": len(result["applied"])}
+        else:
+            aside = [n for n in (curation.CURATED,) if (folder / n).is_file()]
             if aside:
                 ctx.manifest(iid).set_aside(aside)
+        if (folder / curation.AUTO_PLAYER).is_file():  # v1.2 file; the base now lies in curation/bases/
+            ctx.manifest(iid).set_aside([curation.AUTO_PLAYER])
         txt, md = export.to_txt(doc), export.to_markdown(doc)
         problems = export.consistency(doc, txt, md)
         if problems:
             raise RuntimeError("TXT/Markdown inconsistent: " + "; ".join(problems[:5]))
         write_text_atomic(folder / "transcript.txt", txt)
         write_text_atomic(folder / "transcript.md", md)
-        player.write_player_json(folder / "transcript.player.json", doc, txt, base=base, review=review_items(ctx, iid, doc))
-        if curated is not None:  # the editor continues on the automatic base, not on the curated view (ADR-0037)
-            player.write_player_json(folder / curation.AUTO_PLAYER, auto, export.to_txt(auto), base=base,
-                                     review=review_items(ctx, iid, auto))
+        player.write_player_json(folder / "transcript.player.json", doc, txt, base=base, review=review_items(ctx, iid, doc),
+                                 revision=head["revision"] if head else None)
         if legacy_player:
             player.write_player(folder / "player.html", doc, txt)
         elif (folder / "player.html").is_file():  # an embedded player of an older transcript: kept, not deleted
@@ -1123,46 +1339,74 @@ def render_stage(ctx: Context, iid: str, force: bool = False, legacy_player: boo
     _local(ctx, iid, "render", {"template": template, "code": code, "outputs": outputs}, inputs, outputs, work, force)
 
 
-# -- minimal package for passing on --------------------------------------------------------------
+# -- packages for working and passing on ----------------------------------------------------------
 
 PACKAGE_FILES = ("audio_playback.mp3", "transcript.player.json")
 
 
-def export_package(ctx: Context, interview_ids: list[str], target: Path) -> dict[str, Any]:
-    """Copy the current listening version and player data of the named interviews plus the universal
-    player into ``target`` -- nothing else (no raw data, reports or provenance).
+def export_package(ctx: Context, interview_ids: list[str], target: Path, *, curation_files: bool = True, update: bool = False) -> dict[str, Any]:
+    """Copy the listening version and player data of the named interviews plus the universal player into
+    ``target``; with ``curation_files`` also each interview's ``curation/`` revisions and the bases they use,
+    so the editor continues there (ADR-0038). No raw data, reports or provenance.
 
-    ``target`` must not exist yet or be empty; an existing file is never overwritten. Every copy is
-    verified by its hash. The playback and render stages must be current, so the package holds the
-    consistent current versions (curated transcript where corrections exist).
+    A new package needs a new or empty ``target``. ``update`` refreshes an existing package: derived files
+    that changed are replaced after the old ones are moved to ``superseded/<time>/`` in the package; revisions
+    and bases are only added. A package holding revisions the store does not know is refused -- run
+    ``curate sync`` first, so no human work is lost.
     """
     if not interview_ids:
         raise SystemExit("name the interviews to export (--interview ID ...)")
     target = Path(target)
-    if target.exists() and any(target.iterdir()):
-        raise SystemExit(f"{target} is not empty; choose a new or empty folder (nothing is overwritten)")
-    plan = []
+    if target.exists() and any(target.iterdir()) and not update:
+        raise SystemExit(f"{target} is not empty; choose a new or empty folder, or --update an existing package")
+    plan: list[tuple[Path, Path, str, bool]] = []  # source, relative target, sha, immutable
     for iid in interview_ids:
         m = ctx.manifest(iid)
         for stage, rel in (("playback", "audio_playback.mp3"), ("render", "transcript.player.json")):
             h = _out(m, stage, rel)
             if h is None or sha256_file(ctx.folder(iid) / rel) != h:
                 raise SystemExit(f"{iid}: {rel} is not current (run 'render' first)")
-            plan.append((ctx.folder(iid) / rel, Path(iid) / rel, h))
+            plan.append((ctx.folder(iid) / rel, Path(iid) / rel, h, False))
+        if curation_files:
+            store = curation_store(ctx, iid)
+            state = store.scan()
+            if update and (target / iid).is_dir():
+                theirs = revisions.Store(target / iid, iid).scan()
+                unknown = sorted(set(theirs.revisions) - set(state.revisions))
+                if unknown:
+                    raise SystemExit(f"{iid}: the package holds revisions the store does not know ({', '.join(unknown)}); "
+                                     f"run 'curate <series> {iid} sync --with <package>/{iid}' first")
+            digests = {r["base"]["digest"] for r in state.revisions.values()}
+            for rid in sorted(state.revisions):
+                path = store.root / revisions.REVISIONS / f"{rid}.json"
+                plan.append((path, Path(iid) / revisions.DIR / revisions.REVISIONS / path.name, sha256_file(path), True))
+            for d in sorted(digests):
+                path = store.root / revisions.BASES / f"{d}.player.json"
+                if path.is_file():
+                    plan.append((path, Path(iid) / revisions.DIR / revisions.BASES / path.name, sha256_file(path), True))
     player_path = write_universal_player(ctx)
-    plan.append((player_path, Path(UNIVERSAL_PLAYER), sha256_file(player_path)))
+    plan.append((player_path, Path(UNIVERSAL_PLAYER), sha256_file(player_path), False))
     target.mkdir(parents=True, exist_ok=True)
-    written = []
-    for src, rel, h in plan:
+    written, replaced, kept = [], [], []
+    stamp = utc_now().replace(":", "").replace("-", "")
+    for src, rel, h, immutable in plan:
         dst = target / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         if dst.exists():
-            raise SystemExit(f"{dst} exists; nothing is overwritten")
+            if sha256_file(dst) == h:
+                kept.append(rel.as_posix())
+                continue
+            if immutable or not update:
+                raise SystemExit(f"{dst} exists with other content; nothing is overwritten")
+            aside = target / "superseded" / stamp / rel
+            aside.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(dst), str(aside))
+            replaced.append(rel.as_posix())
         shutil.copyfile(src, dst)
         if sha256_file(dst) != h:
             raise RuntimeError(f"copy of {rel.as_posix()} does not match its source")
         written.append({"file": rel.as_posix(), "sha256": h})
-    return {"target": str(target), "files": written}
+    return {"target": str(target), "files": written, "replaced": replaced, "unchanged": kept}
 
 
 # -- driver --------------------------------------------------------------------------------------

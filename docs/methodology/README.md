@@ -17,5 +17,7 @@ Bisher festgehaltene Eckpunkte (aus dem Projektauftrag, noch ohne eigenes Dokume
 - Audiointerviews und narrative Episoden werden transkribiert und für die Forschung
   pseudonymisiert beziehungsweise anonymisiert.
 
-Erster Fall: [`pilot-case-001-2.md`](pilot-case-001-2.md); zweiter Fall: [`pilot-case-002.md`](pilot-case-002.md). Offen und hier zu dokumentieren, sobald entschieden: Namensgenerator und Attributkatalog des
-Netzwerk-Sheets, Auswahl und Definition der Kennzahlen, Transkriptionskonventionen.
+Erster Fall: [`pilot-case-001-2.md`](pilot-case-001-2.md); zweiter Fall: [`pilot-case-002.md`](pilot-case-002.md).
+Transkription narrativer Interviews: [`transkriptionskonventionen-v1.md`](transkriptionskonventionen-v1.md) (MARES –
+Transkriptionskonventionen v1.0). Anleitung für Korrigierende: [`anleitung-kuratierung.md`](anleitung-kuratierung.md). Offen und hier zu dokumentieren, sobald entschieden: Namensgenerator und
+Attributkatalog des Netzwerk-Sheets, Auswahl und Definition der Kennzahlen, Pseudonymisierungskonventionen.

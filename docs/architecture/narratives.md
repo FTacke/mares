@@ -1,6 +1,6 @@
 # Narrative Interviews – Audio, Transkription, Player (`mares.transcription`)
 
-**Status: implementiert (v1.2, 2026-12-10).** Entscheidungen und Begründungen:
+**Status: implementiert (v1.3, 2026-12-17).** Entscheidungen und Begründungen:
 [ADR-0032](../decisions/ADR-0032_2026-12-03_marc3a-freigabe-personenbezogene-daten.md) (MaRC3a),
 [ADR-0033](../decisions/ADR-0033_2026-12-03_narrative-interviews-transkription-v1.md) (Modul),
 [ADR-0034](../decisions/ADR-0034_2026-12-03_narrative-interviews-v1-1-reuse-speaker-continuity-player.md)
@@ -9,7 +9,10 @@
 [ADR-0036](../decisions/ADR-0036_2026-12-10_asr-vollstaendigkeit-reparatur-konsolidierung.md) (ASR-Vollständigkeit,
 Neudekodierung, konsolidierte ASR),
 [ADR-0037](../decisions/ADR-0037_2026-12-10_manuelle-kuratierung-korrekturschicht-player-editor.md) (Korrekturschicht,
-Editor).
+Editor),
+[ADR-0038](../decisions/ADR-0038_2026-12-17_kuratierung-revisionen-konventionen.md) (Revisionsablage, automatisches
+Speichern, Normalisierung, Annotationen, Lesefassung). Transkriptionskonventionen:
+[MARES – Transkriptionskonventionen v1.0](../methodology/transkriptionskonventionen-v1.md).
 Code: [`src/mares/transcription/`](../../src/mares/transcription/). Bedienung: §9.
 
 Das Modul macht aus Interviewaufnahmen in einem Intake-Ordner Studio-Hörfassungen, automatische Gesprächstranskripte mit
@@ -64,9 +67,9 @@ Ist `PRIMARY` konfiguriert, verweigert das Modul die Arbeit, bis der reguläre W
 | 8d | Sprachabsenkung | lokal | RE-USE gegen gemastertes Original, Belege aus der konsolidierten ASR → `qa/loss_reuse.json`, Befunde in `qa/loss_review.json` (§5) |
 | 9 | Transkript | lokal | konsolidierte ASR + Diarisierung + WSA1 + Speaker Continuity + `speakers.json` → `transcript.json` (§6) |
 | 10 | Hörfassung | lokal | gewählte Studiofassung, ggf. mit Reparaturen aus `repairs.json` (§5) → `audio_studio.flac`, `audio_playback.mp3` |
-| 11 | Kuratierung, Export | lokal | `transcript.json` + `transcript.corrections.json` (falls vorhanden) → `transcript.curated.json`, `transcript.txt`, `transcript.md`, `transcript.player.json` (§7, §8); `player.html` nur mit `render --legacy-player` |
+| 11 | Kuratierung, Export | lokal | `transcript.json` + Spitze von `curation/revisions/` (falls vorhanden) → `transcript.curated.json`, `transcript.txt`, `transcript.md`, `transcript.player.json` (§7, §8); `player.html` nur mit `render --legacy-player` |
 | 12 | Serienseiten | lokal | `asr_completeness_review.html`, `signal_loss_review.html`, `speaker_structure_review.html`, `review/speakers.html`, `processing_report.md`, `MARES_Player.html` |
-| – | Weitergabepaket | lokal, auf Anforderung | `export` → Player + je Interview `audio_playback.mp3`, `transcript.player.json` (§8) |
+| – | Arbeits- und Weitergabepaket | lokal, auf Anforderung | `export` → Player + je Interview `audio_playback.mp3`, `transcript.player.json`, `curation/` (ohne mit `--without-curation`) (§8) |
 
 **Zeitbasis.** Die dekodierte PCM des Originals, wie FFmpeg sie ausgibt: Sample 0 ist das erste dekodierte Sample;
 Encoder-Delay und Priming entfernt FFmpeg nach den Angaben des Containers. Jede Arbeitsfassung, Modelleingabe und
@@ -228,25 +231,50 @@ deterministisch daraus erzeugt. Felder und Regeln: Docstring von
   `reference/v1.1/`.
 - Status: `processing: automatic`, `review: unreviewed`, `speakers: provisional|confirmed`.
 
-**Kuratierung** (ADR-0037, Vertrag im Docstring von [`curation.py`](../../src/mares/transcription/curation.py)).
-Menschliche Korrekturen stehen nie im automatischen `transcript.json`, sondern in `transcript.corrections.json`
-(`mares-transcript-corrections/v1`):
+**Normalisierung** (`mares-normalize/v1`, ADR-0038 §4, [`normalize.py`](../../src/mares/transcription/normalize.py)).
+Die Transkriptstufe schreibt die ASR-Schreibungen des Hörersignals *mhm* („Uh-huh“, „mm-hmm“, auch auf zwei ASR-Wörter
+verteilt) als `mhm`.
 
-- Operationen mit Person, Zeit und erwartetem Vorzustand, gebunden an Interview und Basis-Digest.
-- `render` wendet sie an und schreibt `transcript.curated.json` (`processing: curated`). Alle Exporte stammen dann aus
-  der kuratierten Fassung.
-- Passt eine Operation nicht mehr zur Basis (etwa nach neuer Konsolidierung), ist sie ein Konflikt: Sie wird gemeldet und
-  nicht angewandt, `render` bricht ab. Nichts wird still verschoben oder verworfen.
-- Turns sind abgeleitet: Ein Sprecherwechsel beginnt immer einen Turn, eine gesetzte Grenze ebenso, sofern nicht
+- Das Wort behält die ID des ersten ASR-Wortes und die echten Zeiten. Es trägt `asr_text`, `norm` und `absorbed`.
+- `provenance.normalization` zählt Anwendungen und belassene Kandidaten mit Grund.
+- Belassene Stellen stehen in der Prüfliste des Editors (`norm_skipped`).
+- Die Roh-ASR bleibt unverändert.
+
+**Kuratierung** (ADR-0037, ADR-0038; Verträge in den Docstrings von [`curation.py`](../../src/mares/transcription/curation.py)
+und [`revisions.py`](../../src/mares/transcription/revisions.py)). Menschliche Arbeit steht nie im automatischen
+`transcript.json`, sondern in **Revisionen** unter `<Interview>/curation/`:
+
+```text
+curation/revisions/NNNN_<Kürzel>_<Hash>.json   unveränderlich; vollständiger Operationsstand, Vorgänger, Basis, Person, Zeit, Prüfsumme
+curation/bases/<Digest>.player.json            automatische Grundlage jeder Revision (+ .transcript.json in der zentralen Ablage)
+curation/draft.json                            Zwischensicherung des Editors
+curation/received/                             unverändert gesicherte Eingänge (z. B. v1.2-Korrekturdatei)
+```
+
+- **Gültig** ist die einzige Spitze der Revisionskette. Zwei Spitzen (konkurrierende Stände) stoppen Export und
+  Editor, bis eine Person wählt (`curate … resolve`). Beide bleiben erhalten.
+- **Beschädigte oder unvollständige Dateien** (Prüfsumme, abgebrochenes Schreiben) werden gemeldet, nie benutzt und nie
+  gelöscht.
+- **Frühere Stände** werden als neue Revision wiederhergestellt (`restore`). Die spätere Geschichte bleibt.
+- **Neue automatische Grundlage:** Eine Revision wird nur übertragen, wenn die neue Basis nachweislich die
+  Normalisierung der alten ist. Die Übertragung ist eine Revision `rebase` mit Protokoll und Nachweis. Sonst stoppt
+  `render`; `curate … rebase` prüft jede Operation ausdrücklich. Gleiche Wort-IDs allein genügen nie.
+- **v1.2-Korrekturdateien** (`transcript.corrections.json`) werden unverändert nach `received/` gesichert und als
+  Revision `migration` übernommen, mit Person, Zeiten und Prüfsumme der Quelle.
+- `render` wendet die Spitze an und schreibt `transcript.curated.json` (`processing: curated`, `provenance.curation`
+  mit Revision). Alle Exporte stammen dann aus der kuratierten Fassung.
+- **Operationen** (ADR-0037, erweitert durch ADR-0038):
+  - Sprecher, Grenzen, Text;
+  - `replace`: Corregir, auch mehrere Wörter. Wort für Wort bleiben Zeiten erhalten; mehrere Wörter zu einem ergeben
+    die äußeren Zeiten; sonst neue Wörter ohne eigene Zeit mit dem Zeitbereich als `span` und Verweis `replaces`;
+  - Löschen, Einfügen ohne Zeit;
+  - Annotationen (`kind: annotation`, z. B. `[inaudible]`, `[risas]`; keine Wörter, nicht gezählt);
+  - `mark`: unsicher `[¿…?]`, Lesekennzeichen Rezeptionssignal/Inhalt;
+  - Sprecherlabel und -bestätigung, Prüfvermerke.
+  Turns sind abgeleitet: Ein Sprecherwechsel beginnt immer einen Turn, eine gesetzte Grenze ebenso, sofern nicht
   aufgehoben.
-- Von Hand eingefügte Wörter haben keine Wortzeit (`timed: false`, höchstens grober `span`).
-- Gesetzte Grenzen `turn` und `paragraph` ergeben beide einen neuen Abschnitt (`continues`). Die Art hält die Absicht
-  der Person fest; Exporte unterscheiden sie bisher nicht.
-- Neben einem kuratierten `transcript.player.json` schreibt `render` die automatische Fassung
-  `transcript.auto.player.json`. Auf ihr setzt der Editor die gespeicherten Korrekturen fort. Sie gehört nicht ins
-  Weitergabepaket.
-- Kuratierte Wörter tragen zusätzlich `edited` (Text geändert) und `attribution_auto` (automatische Zuordnung unter
-  einem von Hand gesetzten Sprecher).
+- Kuratierte Wörter tragen bei Bedarf `edited`, `attribution_auto`, `uncertain`, `kind`, `reading`, `span` und
+  `replaces`.
 
 ## 8. Universeller Player und Weitergabepaket
 
@@ -268,35 +296,84 @@ Netzanfragen, kein Server). Sie liegt in `INTAKE:narratives/` und kann beliebig 
   abschaltbares Mitscrollen, Suche, Kopieren, TXT-Download; rekonstruierte Sprecherzuordnung dezent punktiert
   unterstrichen. Daten werden als nicht vertrauenswürdig behandelt (Formprüfung, nur `textContent`).
 
-**Editormodus** (ADR-0037): Sprecher von Turns und Wortbereichen ändern, Turns teilen und verbinden, Personen benennen,
-hinzufügen und bestätigen, Wörter ersetzen, löschen, ohne Zeit einfügen, teilen und zusammenführen. Dazu kommen eine
-Prüfliste (ASR-Reparaturen, offene ASR- und Audiobefunde) mit Vermerken, Interviewstatus sowie Rückgängig und
-Wiederholen. Gespeichert wird als Download von `transcript.corrections.json` und per Import wieder geladen. Wo der
-Browser es erlaubt, kann zusätzlich direkt in den Ordner geschrieben werden. Kein `localStorage`. Die Datei kommt mit
-`curate … import` in die Ablage. Die Semantik ist dieselbe wie in Python; gemeinsame synthetische Fixtures prüfen das
-(`examples/synthetic/curation/`).
+**Editormodus** (ADR-0037, ADR-0038). Die Leiste für ausgewählte Wörter ist gegliedert:
+
+- **Hablante:** Sprecherzuordnung;
+- **Texto:** Corregir, Insertar, Anotar, Eliminar, Dudosa;
+- **Estructura:** Dividir turno, Unir turnos, Párrafo;
+- **Más:** seltene Aktionen.
+
+Speicherstatus, „Guardar“ und „Versiones“ stehen in der Editorleiste darüber und sind auch ohne Auswahl sichtbar.
+
+Dazu kommen eine Prüfliste (ASR-Reparaturen, offene ASR- und Audiobefunde, belassene Normalisierungen) mit Vermerken,
+der Interviewstatus sowie Rückgängig und Wiederholen.
+
+**Ansichten:** „Completa“ ist die vollständige Fassung und Bearbeitungsgrundlage. „Lectura“ ist ein reversibler Filter,
+der nur eindeutige Rezeptionssignal-Turns ausblendet (ADR-0038 §6).
+
+**Speichern:**
+- **Edge/Chrome:** „Abrir entrevista“ fragt einmal nach Lese- und Schreibrecht für den gewählten Ordner. Der Editor legt
+  `curation/` selbst an, lädt die aktuelle Revision, sichert nach kurzer Ruhe in `draft.json` zwischen und schreibt
+  mit „Guardar“/Strg+S eine Revision. Erfolg meldet er erst nach Zurücklesen und Prüfsummenprüfung. Hat sich die
+  Revisionskette seit dem Öffnen geändert, entsteht ein eigener Zweig mit Hinweis; nichts wird überschrieben.
+- **Firefox** oder ohne Schreibrecht: Lesen wie bisher. „Guardar“ lädt die Revisionsdatei herunter; sie gehört nach
+  `<Interview>/curation/revisions/` oder wird mit `curate … import` übernommen.
+- Kein Server, kein `localStorage`, keine Netzanfragen.
+
+Die Semantik ist dieselbe wie in Python. Gemeinsame synthetische Fixtures in `examples/synthetic/curation/` prüfen
+das, einschließlich der Prüfsummen.
 
 **`transcript.player.json`** (`mares-player-transcript/v2`) ist die reduzierte Wiedergabefassung: Titel, Dauer, Status,
 Sprecher (Schlüssel, Art, Name, bestätigt), Turns mit Wörtern `[Text, Start, Ende, Kennzeichen, ID]`, Basis-Digest,
 Prüfliste, TXT. Kennzeichen sind Bits: 1 rekonstruiert, 2 Sprecher von Hand, 4 Text geändert, 8 von Hand eingefügt,
-16 aus ASR-Reparatur. Sie enthält keine Hashes außer dem Basis-Digest, keine Originaldateinamen, Pfade, Modellangaben oder
+16 aus ASR-Reparatur, 32 unsicher, 64 Annotation, 128 normalisiert, 256/512 Lesekennzeichen Rezeptionssignal/Inhalt.
+Ein Token ohne Zeit kann als sechstes Element seinen Zeitbereich tragen; eine kuratierte Fassung nennt ihre `revision`.
+Sie enthält keine Hashes außer dem Basis-Digest, keine Originaldateinamen, Pfade, Modellangaben oder
 Wahrscheinlichkeiten. v1-Dateien bleiben lesbar. Der Player öffnet für den internen Gebrauch auch das kanonische
 `transcript.json` (v1, v2).
 
-Minimales Weitergabepaket je Interview: `audio_playback.mp3` + `transcript.player.json` (TXT/Markdown optional); der
-Player wird einmal verteilt. `export <Serie> --interview <ID> … --to <leerer Ordner>` stellt genau dieses Paket
-zusammen (Player + je Interview die beiden Dateien) und prüft vorher, dass alle Stufen aktuell sind. **Auch das reduzierte Paket enthält personenbezogene Forschungsdaten** – die Reduktion der
+**Pakete.** `export <Serie> --interview <ID> … --to <Ordner>` stellt zusammen:
+
+- den Player;
+- je Interview `audio_playback.mp3`, `transcript.player.json` und `curation/` (Revisionen und ihre Grundlagen), damit
+  der Editor dort weiterarbeitet.
+
+Mit `--without-curation` entsteht ein reines Lesepaket. Vorher wird geprüft, dass alle Stufen aktuell sind.
+`--update` erneuert ein bestehendes Paket: Geänderte abgeleitete Dateien wandern dort nach `superseded/`, Revisionen
+werden nur ergänzt. Hält das Paket Revisionen, die die Ablage nicht kennt, verweigert `export` das; zuerst holt
+`curate … sync --with <Paket>/<ID>` sie in die zentrale Ablage. **Auch das reduzierte Paket enthält personenbezogene Forschungsdaten** – die Reduktion der
 Metadaten ist keine Anonymisierung. Die Weitergabe ist eine Entscheidung der Projektleitung und geschieht nicht
 automatisch.
 
-**Browser** (geprüft 2026-12-03, Windows, `file://`): Edge 158, Chrome 158, Firefox 159 – Ordnerauswahl, Serie,
-Einzelpaar, Wiedergabe und Export bestehen jeweils dieselben 38 automatischen Browsertests. Der Editormodus (v1.2) ist
-mit synthetischen Daten in Edge 158 und Firefox 159 geprüft: Gleichheit mit Python an allen gemeinsamen Fixtures,
-Rundlauf Download → Import, Warnungen bei ungesicherten Änderungen, keine Netzanfragen, Bearbeitungszeit bei 7000
-Wörtern meist unter 15 ms. Nicht geprüft: Safari,
-mobile Browser, der native Ordnerdialog selbst (Playwright umgeht ihn). Ein sehr großer Serienordner (mit allen
-FLAC-Arbeitsdateien) kann im Auswahldialog des Browsers langsam sein; einen einzelnen Interviewordner zu wählen ist
-schnell. Kein Drag-and-drop.
+**Browser** (geprüft 2026-12-17, Windows, `file://`; Stand v1.3):
+
+- Edge 159 (Chromium) und Firefox 162 bestehen je 201 automatische Browsertests: Lesen, Serie, Wiedergabe, Export und
+  Editor.
+- Gleichheit mit Python an allen gemeinsamen Fixtures, einschließlich Revisionsprüfsummen und Lesefassung.
+- Etwa 20 Speicherszenarien, jeweils von Python geprüft:
+  - Laden der Spitze, Zwischensicherung, Wiederaufnahme nach Absturz;
+  - Schreibfehler in vier Formen;
+  - veraltete Spitze, konkurrierende Stände, Wiederherstellen, beschädigte Dateien, Migration;
+  - Download ohne Schreibrecht.
+- Keine Netzanfragen; die Bearbeitungszeit bei 7000 Wörtern bleibt meist unter 15 ms.
+
+In diesen Szenarien ist das Dateisystem eine **Simulation im Browser**, weil Playwright den nativen Dialog umgeht und
+OPFS unter `file://` in Edge nicht verfügbar ist.
+
+**Echter Speicherweg:** Einmal per UI-Automatisierung geprüft, mit synthetischem Ordner, Edge 159, Windows 11.
+
+- Nativer Dialog „Ordner auswählen“, Berechtigungsabfrage „Zulassen“.
+- Löschen eines Wortes, Strg+S.
+- Revision, Basis und Entwurf liegen danach auf der Platte; Python liest die Revision als gültig.
+- Neues Öffnen in einem frischen Browser zeigt den gespeicherten Stand.
+
+Nicht geprüft:
+- echte Schreibfehler auf der Platte;
+- Safari und mobile Browser;
+- Firefox mit echtem Schreibzugriff (Firefox hat keine Ordnerauswahl mit Schreibrecht).
+
+Ein sehr großer Serienordner (mit allen FLAC-Arbeitsdateien) kann im Auswahldialog langsam sein; einen einzelnen
+Interviewordner zu wählen ist schnell. Kein Drag-and-drop.
 
 ## 9. Bedienung
 
@@ -315,10 +392,16 @@ python -m mares.transcription speakers <Serie> <ID> --merge SPEAKER_03=SPEAKER_0
 python -m mares.transcription loss <Serie> <ID>      # Absenkungsbefunde von RE-USE anzeigen
 python -m mares.transcription loss <Serie> <ID> --set reuse@123.45=background --by <Kürzel>
 python -m mares.transcription loss <Serie> <ID> --all-open reviewed_no_repair --basis "Hörprüfung" --by <Kürzel>
-python -m mares.transcription curate <Serie> <ID> status          # Korrekturen: Stand, Konflikte
-python -m mares.transcription curate <Serie> <ID> validate <Datei>   # Editor-Download prüfen
-python -m mares.transcription curate <Serie> <ID> import <Datei> --by <Kürzel>   # übernehmen (vorige → superseded/)
+python -m mares.transcription curate <Serie> <ID> status          # Spitze, Verlauf, konkurrierende Stände, Entwurf
+python -m mares.transcription curate <Serie> <ID> history         # Revisionskette
+python -m mares.transcription curate <Serie> <ID> validate <Datei>   # Revision oder v1.2-Datei prüfen
+python -m mares.transcription curate <Serie> <ID> import <Datei> --by <Kürzel>   # Revision (z. B. aus Firefox) übernehmen
+python -m mares.transcription curate <Serie> <ID> sync --with <Ordner>   # mit Arbeitskopie abgleichen (nur ergänzen)
+python -m mares.transcription curate <Serie> <ID> restore <Revision> --by <Kürzel>   # früheren Stand wiederherstellen
+python -m mares.transcription curate <Serie> <ID> resolve <Revision> --by <Kürzel>   # konkurrierende Stände auflösen
+python -m mares.transcription curate <Serie> <ID> rebase --by <Kürzel> [--drop-conflicts]   # auf neue ASR-Basis übertragen
 python -m mares.transcription curate <Serie> <ID> apply           # kuratierte Fassung und Exporte neu
+python -m mares.transcription export <Serie> --interview <ID> --to <Paket> --update   # Paket erneuern
 python -m mares.transcription export <Serie> --interview <ID> --to <leerer Ordner>   # Weitergabepaket
 python -m mares.transcription select <Serie> <ID> --studio original --by <Kürzel>   # Hörfassung von Hand festlegen
 python -m mares.transcription render <Serie>         # Transkript, Exporte, Player-Daten, Seiten neu, ohne GPU
@@ -338,16 +421,25 @@ python -m mares.transcription run <Serie> --redo master   # eine Stufengruppe ge
 **ASR-Vollständigkeit prüfen:** nach `run` den Bericht (`processing_report.md`, Zeile „ASR completeness“) und
 `asr_completeness_review.html` ansehen. Offene Befunde anhören und, wo nötig, im Editor ergänzen.
 
-**Korrigieren:** `MARES_Player.html` öffnen → Interviewordner wählen → „Modo edición“ → Änderungen → „Descargar
-correcciones“ (Download) →
-`curate … validate <Datei>` → `curate … import <Datei> --by <Kürzel>` → `render`. Meldet `render` Konflikte, zeigt
-`curate … status` die betroffenen Operationen; eine Person entscheidet im Editor (Operation verwerfen oder neu setzen).
+**Korrigieren (Edge/Chrome):**
+1. `MARES_Player.html` öffnen, „Abrir entrevista“ wählen und den Interview- oder Serienordner auswählen.
+2. Die Schreibfreigabe bestätigen. Die vorhandene Kuratierung lädt automatisch.
+3. „Modo edición“ einschalten und korrigieren. Der Editor sichert zwischen.
+4. „Guardar“ oder Strg+S schreibt eine Revision.
+5. Beim nächsten Öffnen geht es am letzten Stand weiter.
+
+Danach holt `curate … sync --with <Ordner>` (nur für Arbeitskopien außerhalb der Ablage) und `render` die Arbeit in
+die zentrale Ablage und die Exporte. Anleitung: [Kuratierung im Player](../methodology/anleitung-kuratierung.md).
 
 ## 10. Grenzen
 
 - Automatische Transkripte und Sprecherrollen sind nicht menschlich geprüft. ASR-Vergleiche sind diagnostisch, keine WER.
-- Der Editor ist an synthetischen Daten automatisch getestet (Edge, Firefox). An den echten Interviews liegen noch keine
-  menschlichen Korrekturen vor. Paralleles Bearbeiten durch mehrere Personen wird nicht zusammengeführt.
+- Paralleles Bearbeiten durch mehrere Personen wird erkannt und erhalten (konkurrierende Stände), aber nicht
+  zusammengeführt.
+- Automatisches Speichern gibt es nur in Chromium-Browsern (File System Access API); Firefox speichert per Download.
+- Die Kuratierung liegt in der Übergangsablage ohne Backup (Storage-Vertrag §4.4).
+- Die Normalisierung kennt eine Regel (*mhm*); Paare, deren Hälften verschiedenen Sprechern zugeordnet sind, bleiben zur
+  Entscheidung offen.
 - ASR-Vollständigkeit: Die Schwellen sind an zwei Pilotinterviews und einem kontrollierten Entfernungstest geprüft, nicht
   validiert. Kurze Auslassungen in beiden ASR-Läufen und Lücken am Aufnahmeende werden nur teilweise erkannt.
 - Keine Pseudonymisierung der Transkripttexte; Namen, die im Gespräch fallen, stehen im Transkript.

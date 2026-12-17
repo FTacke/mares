@@ -195,7 +195,10 @@ def processing_report(ctx) -> str:
                 lines.append(f"- Transkript (v2, Speaker Continuity mares-sc1, erwartete Sprecher: {d.get('expected_speakers') or 'unbekannt'}): "
                              f"{d['words']} Wörter, {d['turns']} Turns, {mt['contributions']} Beiträge, {mt['one_word_contributions']} Ein-Wort-Beiträge, "
                              f"{mt['unk_contributions']} UNK-Beiträge; ursprünglich ohne Sprecher {mt['originally_unassigned_share']:.1%}, "
-                             f"rekonstruiert {mt['reconstructed_share']:.1%}, weiterhin ohne Sprecher {mt['unresolved_share']:.1%}; Regeln {d['rules']}")
+                             f"rekonstruiert {mt['reconstructed_share']:.1%}, weiterhin ohne Sprecher {mt['unresolved_share']:.1%}; Regeln {d['rules']}"
+                             + (f"; Normalisierung (mares-normalize/v1): {d['normalization']['applied']} Hörersignale zu mhm, "
+                                f"{d['normalization']['absorbed']} ASR-Teilwörter aufgenommen, {d['normalization']['skipped']} Kandidaten belassen"
+                                if d.get("normalization") else ""))
             else:
                 lines.append(f"- Transkript: {d['words']} Wörter, {d['turns']} Turns, WSA1-Entscheidungen {d.get('decisions')}, "
                              f"nicht zugeordnet {d['unassigned_share']:.1%}, ohne Zeit {d['untimed_words']}")
@@ -208,8 +211,11 @@ def processing_report(ctx) -> str:
         rd = m.stages.get("render")
         if rd and rd.details.get("curation"):
             c = rd.details["curation"]
-            lines.append(f"- Menschliche Kuratierung: {c['applied']} Korrekturen angewendet (transcript.corrections.json); "
-                         f"Basis {'unverändert' if c['base_matches'] else 'geändert, Korrekturen einzeln geprüft'}")
+            if "revision" in c:
+                lines.append(f"- Menschliche Kuratierung: Revision {c['revision']}, {c['applied']} Korrekturen angewendet "
+                             f"(curation/revisions/, ADR-0038)")
+            else:  # v1.2 record
+                lines.append(f"- Menschliche Kuratierung: {c['applied']} Korrekturen angewendet (transcript.corrections.json)")
         elif rd:
             lines.append("- Menschliche Kuratierung: keine Korrekturen (automatische Fassung)")
         pb = m.stages.get("playback")

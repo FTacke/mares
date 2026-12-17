@@ -64,6 +64,27 @@ WORD_FIELDS = WORD_FIELDS_V1 | {"acoustic_speaker", "wsa1", "wsa1_speaker", "rul
 # only in a curated transcript (ADR-0037): ``edited`` (text changed by a person, ``true``) and ``attribution_auto``
 # (the automatic attribution under a manual speaker, kept so the mark "reconstructed" is not lost)
 WORD_FIELDS_CURATED = {"edited", "attribution_auto"}
+# v1.3 (ADR-0038), optional: normalisation of the automatic transcript (``asr_text``, ``norm``, ``absorbed``,
+# :mod:`.normalize`) and, in a curated transcript, ``uncertain`` (true), ``kind`` (``annotation``: not a spoken
+# word), ``reading`` (``reception``/``content``: a person's mark for the reading view), ``span`` (coarse interval
+# of an untimed token) and ``replaces`` (ids of the words a replacement took away)
+WORD_FIELDS_CURATED = WORD_FIELDS_CURATED | {"asr_text", "norm", "absorbed", "uncertain", "kind", "reading", "span", "replaces"}
+_TRAIL = ",.;:!?…"
+
+
+def display(word: dict[str, Any]) -> str:
+    """How a word appears in turn texts and exports: an uncertain word as ``[¿word?]`` (punctuation after it
+    stays outside), everything else as written."""
+    text = word["text"]
+    if not word.get("uncertain") or word.get("kind") == "annotation":
+        return text
+    core = text.rstrip(_TRAIL)
+    return f"[¿{core}?]{text[len(core):]}" if core else text
+
+
+def is_word(word: dict[str, Any]) -> bool:
+    """A spoken word (annotations such as ``[risas]`` are not; they never count as words)."""
+    return word.get("kind") != "annotation"
 TURN_FIELDS = {"id", "speaker", "start", "end", "text", "word_ids", "continues", "overlap", "uncertain"}
 ATTRIBUTIONS_V1 = {"assigned", "overlap", "unassigned"}
 ATTRIBUTIONS = ATTRIBUTIONS_V1 | {"reconstructed", "manual"}  # manual: set by a person (curation, ADR-0037)
@@ -166,7 +187,7 @@ def validate(doc: dict[str, Any]) -> None:
                     problems.append(f"turn {turn['id']}: word {wid} has another speaker")
         if turn["start"] is not None and turn["end"] is not None and turn["end"] < turn["start"]:
             problems.append(f"turn {turn['id']}: end before start")
-        expected = " ".join(words[w]["text"] for w in turn["word_ids"] if w in words)
+        expected = " ".join(display(words[w]) for w in turn["word_ids"] if w in words)
         if turn["text"] != expected:
             problems.append(f"turn {turn['id']}: text does not equal its words")
     missing = set(words) - used

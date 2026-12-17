@@ -1,0 +1,267 @@
+[
+ {
+  "name": "first",
+  "doc": {
+   "revision": "0001_XX_6fd3f917",
+   "schema": "mares-curation-revision/v1",
+   "interview_id": "synth_0000",
+   "seq": 1,
+   "parent": null,
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "by": "XX",
+   "saved_at": "0000-01-01T10:00:00Z",
+   "kind": "edit",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "text",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "word": "w000012",
+     "prev": "rio.",
+     "text": "río."
+    }
+   ],
+   "integrity": {
+    "payload_sha256": "6fd3f9171a8605dee65f5fe3868c016a1195203ca7adc07fa0a3855b72e3cecb"
+   }
+  },
+  "valid": true
+ },
+ {
+  "name": "second",
+  "doc": {
+   "revision": "0002_XY_f4edf631",
+   "schema": "mares-curation-revision/v1",
+   "interview_id": "synth_0000",
+   "seq": 2,
+   "parent": {
+    "revision": "0001_XX_6fd3f917",
+    "sha256": "6fd3f9171a8605dee65f5fe3868c016a1195203ca7adc07fa0a3855b72e3cecb"
+   },
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "by": "X.Y",
+   "saved_at": "0000-01-01T10:05:00Z",
+   "kind": "edit",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "text",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "word": "w000012",
+     "prev": "rio.",
+     "text": "río."
+    },
+    {
+     "id": "c0002",
+     "op": "insert",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "after": "w000021",
+     "new": [
+      {
+       "id": "m0001",
+       "text": "juntos"
+      }
+     ],
+     "speaker": "SPEAKER_00",
+     "span": [
+      10.5,
+      11.0
+     ]
+    },
+    {
+     "id": "c0003",
+     "op": "speaker_label",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "speaker": "SPEAKER_01",
+     "label": "ENTREVISTADORA Ñ"
+    }
+   ],
+   "note": "«nota» — 2.0 s",
+   "integrity": {
+    "payload_sha256": "f4edf6315b1cc09aa6a0eb3dc8c9ac02d9c39af874ee95cb85ba1e9edcfa33c0"
+   }
+  },
+  "valid": true
+ },
+ {
+  "name": "migration",
+  "doc": {
+   "revision": "0001_XX_d1999658",
+   "schema": "mares-curation-revision/v1",
+   "interview_id": "synth_0000",
+   "seq": 1,
+   "parent": null,
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "by": "XX",
+   "saved_at": "0000-01-01T09:00:00Z",
+   "kind": "migration",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "text",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "word": "w000012",
+     "prev": "rio.",
+     "text": "río."
+    },
+    {
+     "id": "c0002",
+     "op": "insert",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "after": "w000021",
+     "new": [
+      {
+       "id": "m0001",
+       "text": "juntos"
+      }
+     ],
+     "speaker": "SPEAKER_00",
+     "span": [
+      10.5,
+      11.0
+     ]
+    }
+   ],
+   "source": {
+    "file": "transcript.corrections.json",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "imported": null
+   },
+   "integrity": {
+    "payload_sha256": "d1999658ece9888411a204d47607e11c647fc31c3c42db54759cae3fb749dfb9"
+   }
+  },
+  "valid": true
+ },
+ {
+  "name": "tampered",
+  "doc": {
+   "revision": "0002_XY_f4edf631",
+   "schema": "mares-curation-revision/v1",
+   "interview_id": "synth_0000",
+   "seq": 2,
+   "parent": {
+    "revision": "0001_XX_6fd3f917",
+    "sha256": "6fd3f9171a8605dee65f5fe3868c016a1195203ca7adc07fa0a3855b72e3cecb"
+   },
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "by": "X.Y",
+   "saved_at": "0000-01-01T10:05:00Z",
+   "kind": "edit",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "text",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "word": "w000012",
+     "prev": "rio.",
+     "text": "rio"
+    },
+    {
+     "id": "c0002",
+     "op": "insert",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "after": "w000021",
+     "new": [
+      {
+       "id": "m0001",
+       "text": "juntos"
+      }
+     ],
+     "speaker": "SPEAKER_00",
+     "span": [
+      10.5,
+      11.0
+     ]
+    },
+    {
+     "id": "c0003",
+     "op": "speaker_label",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "speaker": "SPEAKER_01",
+     "label": "ENTREVISTADORA Ñ"
+    }
+   ],
+   "note": "«nota» — 2.0 s",
+   "integrity": {
+    "payload_sha256": "f4edf6315b1cc09aa6a0eb3dc8c9ac02d9c39af874ee95cb85ba1e9edcfa33c0"
+   }
+  },
+  "valid": false
+ },
+ {
+  "name": "draft",
+  "doc": {
+   "schema": "mares-curation-draft/v1",
+   "interview_id": "synth_0000",
+   "parent": {
+    "revision": "0002_XY_f4edf631",
+    "sha256": "f4edf6315b1cc09aa6a0eb3dc8c9ac02d9c39af874ee95cb85ba1e9edcfa33c0"
+   },
+   "base": {
+    "digest": "b218bad83be6507c6ab43eb646ce2f57046985b81d0a14fb19ce54f992e2f9a4"
+   },
+   "by": "XX",
+   "saved_at": "0000-01-01T10:06:00Z",
+   "operations": [
+    {
+     "id": "c0001",
+     "op": "text",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "word": "w000012",
+     "prev": "rio.",
+     "text": "río."
+    },
+    {
+     "id": "c0002",
+     "op": "insert",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "after": "w000021",
+     "new": [
+      {
+       "id": "m0001",
+       "text": "juntos"
+      }
+     ],
+     "speaker": "SPEAKER_00",
+     "span": [
+      10.5,
+      11.0
+     ]
+    },
+    {
+     "id": "c0003",
+     "op": "speaker_label",
+     "by": "XX",
+     "at": "0000-01-01T00:00:00Z",
+     "speaker": "SPEAKER_01",
+     "label": "ENTREVISTADORA Ñ"
+    }
+   ],
+   "integrity": {
+    "payload_sha256": "20ddf1cd4c21557b332257fcb9f48abbb777ffb9fe956111a3861772f17252c6"
+   }
+  },
+  "valid": true,
+  "draft": true
+ }
+]

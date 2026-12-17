@@ -42,20 +42,30 @@ import re
 from typing import Any
 
 SCHEMA = "mares-transcript-corrections/v1"
+# v1.2 kept the operations in one file next to the transcript; since v1.3 they live in revisions
+# (:mod:`.revisions`). The name stays known for the migration of such files.
 FILE = "transcript.corrections.json"
 CURATED = "transcript.curated.json"
-# the automatic player data next to a curated transcript.player.json: the base on which the editor
-# continues the curation (it applies transcript.corrections.json to it again)
-AUTO_PLAYER = "transcript.auto.player.json"
-OPS = ("set_speaker", "break", "join", "text", "delete", "insert", "split_word", "merge_words",
+AUTO_PLAYER = "transcript.auto.player.json"  # v1.2 only; replaced by curation/bases/ (ADR-0038)
+OPS = ("set_speaker", "break", "join", "text", "delete", "insert", "split_word", "merge_words", "replace", "mark",
        "speaker_label", "speaker_confirm", "speaker_add", "review", "interview_review")
+MARKS = ("uncertain", "reception", "content")
+# an annotation token (ADR-0038 §5): not a spoken word, text in square brackets
+ANNOTATION = re.compile(r"^\[[^\[\]\n\r\t]{1,40}\]\Z")
+ANNOTATIONS = ("[inaudible]", "[pausa]", "[risas]", "[llanto]", "[tos]", "[suspiro]", "[ruido]")  # offered by the editor
+# reading view (Lectura): what may count as a pure reception signal (ADR-0038 §6)
+RECEPTION = frozenset({"mhm", "ajá", "aja", "sí", "si", "ya", "vale", "claro", "ok", "okey", "ah", "aha"})
+RECEPTION_MAX_TOKENS = 3
 BREAK_KINDS = ("paragraph", "turn")
 REVIEW_STATES = ("checked", "accepted", "open")
 INTERVIEW_REVIEW = ("unreviewed", "in_review", "reviewed")
 # word marks (bit flags, also in the player data): 1 speaker reconstructed from context, 2 speaker
 # set by a person, 4 text changed by a person, 8 inserted by a person, 16 inserted by the automatic
-# ASR repair
-FLAGS = {"reconstructed": 1, "manual_speaker": 2, "edited": 4, "manual_word": 8, "asr_repair": 16}
+# ASR repair; since v1.3 (ADR-0038) 32 uncertain, 64 annotation, 128 normalised (mares-normalize), 256 marked as a
+# reception signal, 512 marked as content (both by a person, for the reading view)
+FLAGS = {"reconstructed": 1, "manual_speaker": 2, "edited": 4, "manual_word": 8, "asr_repair": 16,
+         "uncertain": 32, "annotation": 64, "normalized": 128, "reception": 256, "content": 512}
+MARK_FLAGS = {"uncertain": 32, "reception": 256, "content": 512}
 _ID = re.compile(r"^[A-Za-z0-9_.:@-]{1,64}\Z")  # \Z: no trailing newline
 MAX_TEXT = 200
 
@@ -79,9 +89,16 @@ def model_from_transcript(doc: dict[str, Any]) -> dict[str, Any]:
             | (FLAGS["edited"] if w.get("edited") else 0) \
             | (FLAGS["asr_repair"] if w.get("origin", "asr") not in ("asr", "manual") else 0) \
             | (FLAGS["manual_speaker"] if w.get("attribution") == "manual" or w.get("rule") == "manual" else 0) \
-            | (FLAGS["manual_word"] if w.get("origin") == "manual" else 0)
+            | (FLAGS["manual_word"] if w.get("origin") == "manual" else 0) \
+            | (FLAGS["uncertain"] if w.get("uncertain") else 0) \
+            | (FLAGS["annotation"] if w.get("kind") == "annotation" else 0) \
+            | (FLAGS["normalized"] if w.get("norm") else 0) \
+            | (FLAGS["reception"] if w.get("reading") == "reception" else 0) \
+            | (FLAGS["content"] if w.get("reading") == "content" else 0)
         words.append({"id": w["id"], "text": w["text"], "start": w["start"], "end": w["end"], "timed": bool(w["timed"]),
-                      "speaker": w["speaker"], "flags": flags})
+                      "speaker": w["speaker"], "flags": flags,
+                      **({"span": list(w["span"])} if w.get("span") else {}),
+                      **({"replaces": list(w["replaces"])} if w.get("replaces") else {})})
     breaks = {t["word_ids"][0]: "auto" for t in doc["turns"] if t["continues"]}
     return {"speakers": speakers, "words": words, "breaks": breaks, "joins": [], "review": {}, "interview_review": None}
 
@@ -94,11 +111,12 @@ def model_from_player(data: dict[str, Any]) -> dict[str, Any]:
                 for k, v in sorted(data["speakers"].items()) if k != "UNK"}
     words, breaks = [], {}
     for turn in data["turns"]:
-        for i, (text, start, end, flags, wid) in enumerate(turn["w"]):
+        for i, entry in enumerate(turn["w"]):
+            text, start, end, flags, wid = entry[:5]
             if i == 0 and turn["c"]:
                 breaks[wid] = "auto"
             words.append({"id": wid, "text": text, "start": start, "end": end, "timed": start is not None,
-                          "speaker": turn["k"], "flags": flags})
+                          "speaker": turn["k"], "flags": flags, **({"span": list(entry[5])} if len(entry) > 5 and entry[5] else {})})
     return {"speakers": speakers, "words": words, "breaks": breaks, "joins": [], "review": {}, "interview_review": None}
 
 
@@ -140,6 +158,26 @@ def _need(cond: bool, problems: list[str], message: str) -> None:
 
 def _text_ok(value: Any) -> bool:
     return isinstance(value, str) and 0 < len(value) <= MAX_TEXT and value == value.strip() and not any(ch in value for ch in "\n\r\t")
+
+
+def _token_ok(token: dict[str, Any]) -> bool:
+    """A new word or annotation token: one line of text; an annotation is ``[…]``, a word is not."""
+    kind = token.get("kind", "word")
+    if kind == "annotation":
+        return isinstance(token.get("text"), str) and bool(ANNOTATION.match(token["text"]))
+    return kind == "word" and _text_ok(token.get("text")) and not ANNOTATION.match(token["text"])
+
+
+def replace_case(words: list[str], new: list[dict[str, Any]]) -> str:
+    """How a replacement keeps times: ``each`` (word for word), ``one`` (several words -> one) or
+    ``span`` (new tokens without own times, the interval of the replaced words as ``span``)."""
+    if any(t.get("kind") == "annotation" for t in new):
+        return "span"
+    if len(new) == len(words):
+        return "each"
+    if len(new) == 1:
+        return "one"
+    return "span"
 
 
 def validate(doc: Any) -> None:
@@ -191,7 +229,7 @@ def validate(doc: Any) -> None:
             _need("after" in op and (op["after"] is None or (isinstance(op["after"], str) and _ID.match(op["after"]))), problems,
                   f"{where}: after (a word id, or null for the beginning)")
             _need(isinstance(ws, list) and 0 < len(ws) <= 200 and all(isinstance(w, dict) and isinstance(w.get("id"), str)
-                                                                       and re.fullmatch(r"m[0-9A-Za-z_.-]{1,40}", w["id"]) and _text_ok(w.get("text"))
+                                                                       and re.fullmatch(r"m[0-9A-Za-z_.-]{1,40}", w["id"]) and _token_ok(w)
                                                                        for w in ws) and len({w["id"] for w in ws}) == len(ws), problems,
                   f"{where}: new words need distinct ids m… and text")
             span = op.get("span")
@@ -201,6 +239,27 @@ def validate(doc: Any) -> None:
             _need(isinstance(op.get("speaker"), str) and bool(_ID.match(op.get("speaker", ""))), problems, f"{where}: speaker")
             _need(isinstance(op.get("label"), str) and re.fullmatch(r"[A-Za-z0-9_ÁÉÍÓÚÑáéíóúñ .-]{1,32}", op.get("label", "")) is not None,
                   problems, f"{where}: label")
+        if kind == "replace":
+            ws, prev, new = op.get("words"), op.get("prev"), op.get("new")
+            ok = (isinstance(ws, list) and 0 < len(ws) <= 200 and all(isinstance(i, str) and _ID.match(i) for i in ws)
+                  and len(ws) == len(set(ws)) and isinstance(prev, list) and len(prev) == len(ws) and all(isinstance(t, str) for t in prev)
+                  and isinstance(new, list) and 0 < len(new) <= 200 and all(isinstance(t, dict) and isinstance(t.get("id"), str) and _token_ok(t) for t in new)
+                  and len({t["id"] for t in new}) == len(new))
+            _need(ok, problems, f"{where}: replace needs words, prev (their texts) and new tokens with id and text")
+            if ok:
+                case = replace_case(ws, new)
+                if case == "each":
+                    _need([t["id"] for t in new] == ws, problems, f"{where}: a word-for-word replacement keeps the word ids")
+                elif case == "one":
+                    _need(new[0]["id"] == ws[0], problems, f"{where}: a replacement by one word keeps the id of the first")
+                else:
+                    _need(all(re.fullmatch(r"m[0-9A-Za-z_.-]{1,40}", t["id"]) for t in new), problems, f"{where}: new tokens need ids m…")
+        if kind == "mark":
+            ws, prev = op.get("words"), op.get("prev")
+            _need(isinstance(ws, list) and ws and all(isinstance(i, str) and _ID.match(i) for i in ws) and len(ws) == len(set(ws))
+                  and isinstance(prev, list) and len(prev) == len(ws) and all(isinstance(b, bool) for b in prev), problems,
+                  f"{where}: mark needs words and prev (their current state)")
+            _need(op.get("mark") in MARKS and isinstance(op.get("value"), bool), problems, f"{where}: mark must be one of {MARKS} with value true/false")
         if kind == "speaker_confirm":
             _need(isinstance(op.get("speaker"), str), problems, f"{where}: speaker")
         if kind == "review":
@@ -292,7 +351,8 @@ def _apply_one(m: dict[str, Any], op: dict[str, Any]) -> str | None:
         if speaker is not None and speaker not in m["speakers"]:
             return "unknown speaker"
         new = [{"id": w["id"], "text": w["text"], "start": None, "end": None, "timed": False, "speaker": speaker,
-                "flags": FLAGS["manual_word"], **({"span": list(op["span"])} if op.get("span") else {})} for w in op["new"]]
+                "flags": FLAGS["manual_word"] | (FLAGS["annotation"] if w.get("kind") == "annotation" else 0),
+                **({"span": list(op["span"])} if op.get("span") else {})} for w in op["new"]]
         m["words"][at:at] = new
         return None
     if kind == "split_word":
@@ -330,6 +390,72 @@ def _apply_one(m: dict[str, Any], op: dict[str, Any]) -> str | None:
             m["breaks"].pop(w["id"], None)
         m["words"][positions[0]:positions[-1] + 1] = [merged]
         return None
+    if kind == "replace":
+        ws = words_of(op["words"])
+        if ws is None:
+            return "word not found"
+        positions = [index[i] for i in op["words"]]
+        if positions != list(range(positions[0], positions[0] + len(positions))):
+            return "words to replace are not neighbours"
+        if [w["text"] for w in ws] != op["prev"]:
+            return "text of a word changed since the correction was made"
+        if len({w["speaker"] for w in ws}) != 1:
+            return "words to replace belong to different speakers"
+        case = replace_case(op["words"], op["new"])
+        if case == "each":
+            for w, t in zip(ws, op["new"]):
+                if w["text"] != t["text"]:
+                    w["text"] = t["text"]
+                    w["flags"] |= FLAGS["edited"]
+            return None
+        first, last = ws[0], ws[-1]
+        if case == "one":
+            timed = first["timed"] and last["timed"]
+            merged = {**first, "text": op["new"][0]["text"], "start": first["start"] if timed else None,
+                      "end": last["end"] if timed else None, "timed": timed, "flags": first["flags"] | FLAGS["edited"]}
+            if not timed:
+                merged["span"] = _span_of(ws)
+                if merged["span"] is None:
+                    del merged["span"]
+            for w in ws[1:]:
+                m["breaks"].pop(w["id"], None)
+                if w["id"] in m["joins"]:
+                    m["joins"].remove(w["id"])
+            m["words"][positions[0]:positions[-1] + 1] = [merged]
+            return None
+        new_ids = [t["id"] for t in op["new"]]
+        if any(i in index and i not in op["words"] for i in new_ids):
+            return "new token id already exists"
+        span = _span_of(ws)
+        keep = FLAGS["manual_speaker"]  # new tokens are a person's words: no automatic marks carried over
+        tokens = [{"id": t["id"], "text": t["text"], "start": None, "end": None, "timed": False, "speaker": first["speaker"],
+                   "flags": (first["flags"] & keep) | FLAGS["edited"] | FLAGS["manual_word"]
+                   | (FLAGS["annotation"] if t.get("kind") == "annotation" else 0),
+                   **({"span": span} if span else {}), "replaces": list(op["words"])} for t in op["new"]]
+        kind_before = m["breaks"].pop(first["id"], None)
+        for w in ws[1:]:
+            m["breaks"].pop(w["id"], None)
+        for w in ws:
+            if w["id"] in m["joins"]:
+                m["joins"].remove(w["id"])
+        if kind_before:
+            m["breaks"][tokens[0]["id"]] = kind_before
+        m["words"][positions[0]:positions[-1] + 1] = tokens
+        return None
+    if kind == "mark":
+        ws = words_of(op["words"])
+        if ws is None:
+            return "word not found"
+        bit = MARK_FLAGS[op["mark"]]
+        if [bool(w["flags"] & bit) for w in ws] != op["prev"]:
+            return "mark of a word changed since the correction was made"
+        other = {"reception": MARK_FLAGS["content"], "content": MARK_FLAGS["reception"]}.get(op["mark"], 0)
+        for w in ws:
+            if op["value"]:
+                w["flags"] = (w["flags"] | bit) & ~other
+            else:
+                w["flags"] &= ~bit
+        return None
     if kind == "speaker_add":
         if op["speaker"] in m["speakers"]:
             return "speaker exists already"
@@ -354,6 +480,14 @@ def _apply_one(m: dict[str, Any], op: dict[str, Any]) -> str | None:
     return f"unknown op {kind}"
 
 
+def _span_of(ws: list[dict[str, Any]]) -> list[float] | None:
+    """The time interval of the words a replacement takes away (own times or their spans)."""
+    starts = [w["start"] if w["timed"] else (w.get("span") or [None])[0] for w in ws]
+    ends = [w["end"] if w["timed"] else (w.get("span") or [None, None])[1] for w in ws]
+    starts, ends = [x for x in starts if x is not None], [x for x in ends if x is not None]
+    return [min(starts), max(ends)] if starts and ends else None
+
+
 def apply(model: dict[str, Any], corrections: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     """Apply a corrections file to the edit model of its automatic transcript.
 
@@ -372,9 +506,46 @@ def apply(model: dict[str, Any], corrections: dict[str, Any]) -> tuple[dict[str,
     return m, {"base_matches": corrections["base"]["digest"] == digest(model), "applied": applied, "conflicts": conflicts}
 
 
+def _bare(text: str) -> str:
+    return text.strip().strip("¿¡,.;:!?…\"'“”«»()").lower()
+
+
+def reading_hidden(model: dict[str, Any]) -> list[bool]:
+    """Per derived turn: hidden in the reading view (Lectura)? A pure display filter (ADR-0038 §6).
+
+    A person's mark decides first (``content`` on any word -> shown; ``reception`` on every spoken word ->
+    hidden). Otherwise a turn is hidden only when it is clearly a reception signal: 1 to
+    :data:`RECEPTION_MAX_TOKENS` spoken words, all in :data:`RECEPTION`, no question mark, between two
+    turns of the same other person, and the turn before does not end with a question.
+    """
+    by_id = {w["id"]: w for w in model["words"]}
+    ts = turns(model)
+    out = []
+    for k, t in enumerate(ts):
+        ws = [by_id[i] for i in t["word_ids"]]
+        spoken = [w for w in ws if not w["flags"] & FLAGS["annotation"]]
+        if any(w["flags"] & FLAGS["content"] for w in ws) or not spoken:
+            out.append(False)
+            continue
+        if all(w["flags"] & FLAGS["reception"] for w in spoken):
+            out.append(True)
+            continue
+        before, after = (ts[k - 1] if k > 0 else None), (ts[k + 1] if k + 1 < len(ts) else None)
+        auto = (t["speaker"] is not None and len(spoken) <= RECEPTION_MAX_TOKENS
+                and all(_bare(w["text"]) in RECEPTION for w in spoken) and not any("?" in w["text"] for w in spoken)
+                and before is not None and after is not None and before["speaker"] == after["speaker"]
+                and before["speaker"] not in (None, t["speaker"])
+                and "?" not in by_id[before["word_ids"][-1]]["text"])
+        out.append(auto)
+    return out
+
+
 def labels_of_lines(model: dict[str, Any]) -> list[tuple[str, str]]:
     """``(label, text)`` per derived turn -- what a reader sees; used to compare player and Python."""
-    text = {w["id"]: w["text"] for w in model["words"]}
+    from .transcript import display
+
+    text = {w["id"]: display({"text": w["text"], "uncertain": bool(w["flags"] & FLAGS["uncertain"]),
+                              "kind": "annotation" if w["flags"] & FLAGS["annotation"] else "word"}) for w in model["words"]}
     out = []
     for t in turns(model):
         label = model["speakers"][t["speaker"]]["label"] if t["speaker"] is not None else "UNK"
@@ -388,6 +559,7 @@ def to_transcript(auto: dict[str, Any], model: dict[str, Any], corrections: dict
                   corrections_sha256: str) -> dict[str, Any]:
     """The curated canonical transcript: the automatic one with the applied decisions (same schema)."""
     from .structure import speakers_status
+    from .transcript import display
     from .transcript import t as rt
 
     before = {w["id"]: w for w in auto["words"]}
@@ -410,6 +582,20 @@ def to_transcript(auto: dict[str, Any], model: dict[str, Any], corrections: dict
                     "timed": w["timed"], "speaker": w["speaker"]})
         if w["flags"] & FLAGS["edited"]:
             out["edited"] = True
+        for key in ("uncertain", "kind", "reading", "span", "replaces"):
+            out.pop(key, None)
+        if w["flags"] & FLAGS["uncertain"]:
+            out["uncertain"] = True
+        if w["flags"] & FLAGS["annotation"]:
+            out["kind"] = "annotation"
+        if w["flags"] & FLAGS["reception"]:
+            out["reading"] = "reception"
+        elif w["flags"] & FLAGS["content"]:
+            out["reading"] = "content"
+        if not w["timed"] and w.get("span"):
+            out["span"] = [rt(w["span"][0]), rt(w["span"][1])]
+        if w.get("replaces"):
+            out["replaces"] = list(w["replaces"])
         if manual_speaker:
             if src is not None and src.get("attribution") == "reconstructed":
                 out["attribution_auto"] = "reconstructed"
@@ -437,7 +623,7 @@ def to_transcript(auto: dict[str, Any], model: dict[str, Any], corrections: dict
         timed = [by_id[i] for i in tr["word_ids"] if by_id[i]["timed"]]
         out_turns.append({"id": f"t{k:04d}", "speaker": tr["speaker"], "start": timed[0]["start"] if timed else None,
                           "end": max(w["end"] for w in timed) if timed else None,
-                          "text": " ".join(by_id[i]["text"] for i in tr["word_ids"]), "word_ids": list(tr["word_ids"]),
+                          "text": " ".join(display(by_id[i]) for i in tr["word_ids"]), "word_ids": list(tr["word_ids"]),
                           "continues": tr["continues"], "overlap": any(by_id[i]["overlap"] for i in tr["word_ids"]),
                           "uncertain": tr["speaker"] is None})
     used = {w["speaker"] for w in words if w["speaker"] is not None}

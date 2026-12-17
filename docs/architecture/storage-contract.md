@@ -210,6 +210,25 @@ ADR-0034, dazu der universelle Player `INTAKE:narratives/MARES_Player.html`;
 [`narratives.md`](narratives.md) §1). Die Originale bleiben in `INTAKE:inbox/<Serie>/`. Die Serienablage ist weder
 erhalten noch gesichert; ist `PRIMARY` konfiguriert, verweigert das Modul die Arbeit.
 
+**Menschliche Kuratierung ist Primärarbeit, kein Derivat** ([ADR-0038](../decisions/ADR-0038_2026-12-17_kuratierung-revisionen-konventionen.md)).
+Je Interview liegt sie unter `<Interview>/curation/`:
+
+- `revisions/`: unveränderliche Revisionen mit Prüfsumme, nie überschrieben;
+- `bases/`: die automatische Grundlage jeder Revision;
+- `received/`: unverändert gesicherte Eingänge;
+- `draft.json`: die Zwischensicherung des Editors.
+
+Für die Kuratierung gilt:
+
+- Sie lässt sich **nicht** aus Modellen oder Originalen neu erzeugen. Sie gehört in den Umfang jeder künftigen Erhaltung
+  und Sicherung, auf derselben Stufe wie die Originale. Ihr Ziel ist `PRIMARY` (Ort im Layout bei dessen Einrichtung,
+  voraussichtlich unter `derived/transcripts/` mit eigener Kennzeichnung als menschliche Arbeit).
+- Bis dahin liegt sie in der Übergangsablage **ohne Backup**. Das ist ein offenes Risiko, keine Lösung.
+- Arbeitskopien in einem Austausch- oder Lehrordner werden mit `curate … sync` mit der zentralen Ablage abgeglichen.
+  Dabei werden nur fehlende Dateien kopiert, nichts überschrieben, und unterschiedliche Inhalte unter gleichem Namen
+  sind ein Konflikt.
+- Ein solcher Ordner wird nicht stillschweigend als Datenquelle benutzt (Regel 8).
+
 Beide liegen außerhalb jedes Git-Checkouts. `INTAKE` kann die einzige Kopie einer noch nicht
 erhaltenen Datei enthalten und wird deshalb nie automatisch bereinigt.
 

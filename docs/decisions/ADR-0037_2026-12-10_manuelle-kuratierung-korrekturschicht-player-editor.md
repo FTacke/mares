@@ -1,6 +1,6 @@
 # ADR-0037 – Manuelle Kuratierung: Korrekturschicht und Editormodus im Player
 
-**Datum:** 2026-12-10 · **Status:** in Kraft · ergänzt [ADR-0034](ADR-0034_2026-12-03_narrative-interviews-v1-1-reuse-speaker-continuity-player.md)
+**Datum:** 2026-12-10 · **Status:** in Kraft · ergänzt [ADR-0034](ADR-0034_2026-12-03_narrative-interviews-v1-1-reuse-speaker-continuity-player.md) · Ablage und Speicherweg ersetzt durch [ADR-0038](ADR-0038_2026-12-17_kuratierung-revisionen-konventionen.md) (Revisionen statt `transcript.corrections.json`)
 
 Aktuelle Regeln: [`narratives.md`](../architecture/narratives.md) §7, §8, §9. Vertrag im Detail: Docstring von
 [`curation.py`](../../src/mares/transcription/curation.py). Ablauf des Runs:
